@@ -136,7 +136,7 @@ var SKIP_CLIPS=['beat2'];   // clips held back until they are re-recorded
     var plan=box.querySelector('.plan');
     var tabs=[].slice.call(box.querySelectorAll('[role="tab"]'));
     var beats=[].slice.call(box.querySelectorAll('article.beat'));
-    var marks=[].slice.call(plan.querySelectorAll('.bm'));
+    var marks=plan?[].slice.call(plan.querySelectorAll('.bm')):[];
     var cur=0;
     // All beats share one cell, so switching never changes the viewer's height.
     beats.forEach(function(a){ a.hidden=false; });
@@ -172,7 +172,7 @@ var SKIP_CLIPS=['beat2'];   // clips held back until they are re-recorded
       });
       tabs.forEach(function(t){var on=Number(t.getAttribute('data-beat'))===n;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;if(on&&opts.focus)t.focus();});
       marks.forEach(function(m){m.classList.toggle('on',Number(m.getAttribute('data-beat'))===n);});
-      plan.setAttribute('data-phase',beats[n-1].getAttribute('data-phase'));
+      if(plan) plan.setAttribute('data-phase',beats[n-1].getAttribute('data-phase'));
       // Pressing Back or Next at the foot of a long beat: bring the new beat's picture into view.
       if(opts.reveal){
         var top=beats[n-1].getBoundingClientRect().top;
@@ -239,7 +239,8 @@ var SKIP_CLIPS=['beat2'];   // clips held back until they are re-recorded
   [].forEach.call(document.querySelectorAll('a.nextp'),function(a){
     a.addEventListener('click',function(){
       var im=a.querySelector('img'); if(!im) return;
-      im.style.viewTransitionName=/exposure/.test(a.getAttribute('href'))?'shot-exposure':'shot-lantern';
+      var h=a.getAttribute('href');
+      im.style.viewTransitionName=/exposure/.test(h)?'shot-exposure':/nuclear/.test(h)?'shot-plant':'shot-lantern';
     });
   });
 
