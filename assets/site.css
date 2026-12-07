@@ -97,6 +97,9 @@ a:hover .arrow::after,.arrow:hover::after{transform:translateX(3px)}
 .card:active,.nextp:active{transform:translateY(0) scale(.995);transition-duration:60ms}
 .card figure{margin:0;position:relative;background:#000}
 .card figure img,.card figure video{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.card.wide{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.card.wide .card-body{justify-content:center}
+.card.wide .go{margin-top:0}
 .card .num{position:absolute;left:14px;top:12px;font:600 14px/1 var(--body);letter-spacing:.12em;background:rgba(14,17,22,.8);padding:6px 9px;border-radius:2px}
 .card-body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:10px;flex:1}
 .card h3{font:600 clamp(30px,2.8vw,38px)/1 var(--display)}
@@ -210,6 +213,12 @@ html[data-lang="zh"] .facts dt{letter-spacing:.04em;font-size:13.5px}
 .beat figure{margin:0;background:#000}
 .beat img,.beat video{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
 .beat figcaption{color:var(--soft);font-size:14px;line-height:1.45;padding:9px 16px 10px;border-bottom:1px solid var(--line)}
+/* a walkthrough without a plan: picture on the left, text on the right */
+.viewer.no-plan{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"tabs" "beats"}
+.no-plan .beats{border-left:0}
+.no-plan .beat{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.no-plan .beat figure{background:none}
+.no-plan .beat figcaption{border-bottom:0}
 .beat-text{padding:clamp(16px,2vw,24px) clamp(16px,2.2vw,26px) clamp(18px,2.2vw,26px);display:flex;flex-direction:column;gap:10px;flex:1}
 .beat-text .count{font:600 13px/1.2 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--lantern)}
 .beat-text h3{font:600 clamp(25px,2.4vw,31px)/1.08 var(--display)}
@@ -310,6 +319,8 @@ figcaption b{color:var(--text);font-weight:600}
 .audit .head>span:first-child{color:inherit}
 .audit .rule{font-weight:600;color:var(--lantern)}
 .audit .fix{font-weight:500}
+.audit.lead .rule{color:var(--lantern)}
+@media (min-width:921px){.audit.lead li{grid-template-columns:minmax(0,2fr) minmax(0,5fr) minmax(0,7fr)}}
 .kept{margin-top:16px;border-left:4px solid var(--lantern);background:var(--panel);padding:14px 18px;max-width:46em;border-radius:0 4px 4px 0}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
 .figs img{width:100%;border-radius:3px}
@@ -370,7 +381,7 @@ img.ld-in{transition:opacity var(--t2) var(--ease)}
 
 @media (max-width:920px){
   .hero{grid-template-columns:minmax(0,1fr);align-items:start}
-  .cards{grid-template-columns:minmax(0,1fr)}
+  .cards,.card.wide,.no-plan .beat{grid-template-columns:minmax(0,1fr)}
   .p-hero{grid-template-columns:minmax(0,1fr)}
   .p-hero .p-media{order:-1}
   .viewer{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"tabs" "plan" "beats" "key"}

@@ -1,9 +1,10 @@
 Portfolio site for Wayne Liang.
 
 Pages
-  index.html           homepage: hero, the two level cards, experience, other work, about, contact
+  index.html           homepage: hero, the three level cards, experience, other work, about, contact
   exposure.html        Exposure case study
   lantern-court.html   Lantern Court case study
+  nuclear-plant.html   Nuclear Plant case study, in progress (working title); pictures in img/np/, clips in media/np-*.mp4
   margin-of-survival.html  Margin of Survival system breakdown (linked from Other work)
   assets/site.css      styles shared by all pages
   assets/site.js       language switch, walkthrough viewer, clips, image zoom

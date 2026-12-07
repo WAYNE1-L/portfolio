@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-zh="核电站关卡 | Wayne Liang，关卡设计师">Nuclear Plant | Wayne Liang, Level Designer</title>
+<meta name="description" content="Nuclear Plant (working title): first-person photo puzzle level in Unreal Engine 5, in progress. Walkthrough, design goals and playtest changes.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Nuclear Plant | Wayne Liang, Level Designer">
+<meta property="og:description" content="Nuclear Plant (working title): first-person photo puzzle level in Unreal Engine 5, in progress. Walkthrough, design goals and playtest changes.">
+<meta property="og:url" content="https://wayne1-l.github.io/portfolio/nuclear-plant.html">
+<meta property="og:image" content="https://wayne1-l.github.io/portfolio/img/np/core-open.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0E1116">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230E1116'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23F0A030'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* pick the language before the first paint: #zh, then the last choice, then the browser's language */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('lang')}catch(e){}
+if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||''))){r.setAttribute('data-lang','zh');r.lang='zh-CN'}})();</script>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="bar-outer"><div class="wrap">
+<header class="bar">
+  <a class="name" href="index.html"><b>Wayne Liang</b><span><span data-l="en">Level Designer</span><span data-l="zh" lang="zh-CN">关卡设计师</span></span></a>
+  <nav aria-label="Site">
+    <a href="index.html#work"><span data-l="en">Work</span><span data-l="zh" lang="zh-CN">作品</span></a>
+    <a href="index.html#experience"><span data-l="en">Experience</span><span data-l="zh" lang="zh-CN">经历</span></a>
+    <a href="index.html#about"><span data-l="en">About</span><span data-l="zh" lang="zh-CN">关于</span></a>
+    <a class="resume" href="Wayne_Liang_Resume.pdf" target="_blank" rel="noopener"><span data-l="en">Resume</span><span data-l="zh" lang="zh-CN">简历</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" id="lang-en" data-setlang="en" aria-pressed="true">EN</button>
+    <button type="button" id="lang-zh" data-setlang="zh" aria-pressed="false" lang="zh-CN">中文</button>
+  </div>
+</header>
+</div></div>
+<div class="wrap">
+<section class="p-hero" aria-labelledby="p-h">
+  <div>
+    <a class="crumb" href="index.html#work">← <span data-l="en">All work</span><span data-l="zh" lang="zh-CN">全部作品</span></a>
+    <h1 id="p-h"><span data-l="en">Nuclear Plant</span><span data-l="zh" lang="zh-CN">核电站关卡</span></h1>
+    <p class="kind"><span data-l="en">First-person photo puzzle level, single-player</span><span data-l="zh" lang="zh-CN">第一人称拍照解谜关卡，单人</span></p>
+    <p class="open" style="margin-top:12px"><span data-l="en">In progress. The title is temporary.</span><span data-l="zh" lang="zh-CN">制作中，名字暂定。</span></p>
+    <p class="intent" data-l="en">You walk into an abandoned nuclear plant at night with a camera that disagrees with your eyes. What you photograph becomes real: a missing bridge comes back, boards disappear, a moving machine holds still, and digits only the lens can see become codes.</p>
+<p class="intent" data-l="zh" lang="zh-CN">夜里，你带着一台相机走进废弃的核电站，镜头里的东西和肉眼看到的不一样。拍下来，就会变成真的：断掉的桥能拍回来，挡路的封板能拍掉，来回动的机关能拍停，只有镜头里才看得见的数字能拍下来当密码。</p>
+    <p class="label did-h"><span data-l="en">What I did</span><span data-l="zh" lang="zh-CN">我负责的部分</span></p>
+    <ul class="did" data-l="en"><li>Joined my two earlier levels, Exposure and Lantern Court, into one connected site.</li><li>Laid out a single route as one loop: from the road outside, down two lifts to the lowest floor, up into the yard and back into the plant.</li><li>Rebuilt the tutorial after both early playtesters got stuck in it, then kept playing and reworking every version myself.</li></ul>
+<ul class="did" data-l="zh" lang="zh-CN"><li>把之前的两个关卡《曝光》和《灯笼院》合成一座互相连通的电站。</li><li>把路线排成一个大环、只有一条路：从厂外路边进来，坐两部电梯下到最深处，再爬上院子，绕回厂房。</li><li>早期试玩里两位玩家都卡在教学关，我先重做了它；之后每一版都亲自玩、亲自改。</li></ul>
+  </div>
+  <figure class="p-media"><img style="view-transition-name:shot-plant" src="img/np/core-open.jpg" width="1280" height="720" alt="The reactor core seen from below, split open and glowing orange inside, at the moment the last photo is taken." data-clip="media/np-reveal.mp4">
+    <figcaption><span data-l="en">The ending. The same room by eye and through the camera, then the last photo makes the accident real.</span><span data-l="zh" lang="zh-CN">结尾。同一个地方，肉眼和镜头里是两个样子；拍下最后一张，事故就成了真的。</span></figcaption></figure>
+</section>
+  <dl class="facts">
+    <div><dt><span data-l="en">Role</span><span data-l="zh" lang="zh-CN">角色</span></dt><dd><span data-l="en">Level design, solo</span><span data-l="zh" lang="zh-CN">关卡设计，独立完成</span></dd></div>
+    <div><dt><span data-l="en">Engine</span><span data-l="zh" lang="zh-CN">引擎</span></dt><dd><span data-l="en">Unreal Engine 5.8</span><span data-l="zh" lang="zh-CN">Unreal Engine 5.8</span></dd></div>
+    <div><dt><span data-l="en">Camera</span><span data-l="zh" lang="zh-CN">视角</span></dt><dd><span data-l="en">First person</span><span data-l="zh" lang="zh-CN">第一人称</span></dd></div>
+    <div><dt><span data-l="en">Status</span><span data-l="zh" lang="zh-CN">状态</span></dt><dd><span data-l="en">Playable blockout, start to finish</span><span data-l="zh" lang="zh-CN">可玩的灰盒，从开场能一路玩到结局</span></dd></div>
+    <div><dt><span data-l="en">Size</span><span data-l="zh" lang="zh-CN">规模</span></dt><dd><span data-l="en">About 20 m from the highest ground to the lowest floor</span><span data-l="zh" lang="zh-CN">地面最高处到负二层，落差约 20 米</span></dd></div>
+    <div><dt><span data-l="en">Contents</span><span data-l="zh" lang="zh-CN">内容</span></dt><dd><span data-l="en">3 codes, 2 lifts, 3 levels, 5 checkpoints</span><span data-l="zh" lang="zh-CN">3 处密码、2 部电梯、3 层、5 个存档点</span></dd></div>
+    <div><dt><span data-l="en">In-game text</span><span data-l="zh" lang="zh-CN">游戏内文字</span></dt><dd><span data-l="en">English</span><span data-l="zh" lang="zh-CN">英文</span></dd></div>
+    <div><dt><span data-l="en">Built from</span><span data-l="zh" lang="zh-CN">前身</span></dt><dd><span data-l="en"><a href="exposure.html">Exposure</a> and <a href="lantern-court.html">Lantern Court</a></span><span data-l="zh" lang="zh-CN"><a href="exposure.html">《曝光》</a>和<a href="lantern-court.html">《灯笼院》</a></span></dd></div>
+  </dl>
+</div>
+<div class="toc-outer"><div class="wrap"><nav class="toc" aria-label="Sections">
+    <a href="#np-goals" data-go="np-goals"><span data-l="en">Goals</span><span data-l="zh" lang="zh-CN">设计目标</span></a>
+    <a href="#np-camera" data-go="np-camera"><span data-l="en">The camera</span><span data-l="zh" lang="zh-CN">相机的用法</span></a>
+    <a href="#np-walk" data-go="np-walk"><span data-l="en">Walkthrough</span><span data-l="zh" lang="zh-CN">八步走查</span></a>
+    <a href="#np-iter" data-go="np-iter"><span data-l="en">Iteration</span><span data-l="zh" lang="zh-CN">迭代</span></a>
+    <a href="#np-next" data-go="np-next"><span data-l="en">What’s next</span><span data-l="zh" lang="zh-CN">接下来</span></a>
+</nav></div></div>
+<div class="wrap"><main>
+<section class="block sub-wrap" style="border-top:0">
+  <div class="sub" id="np-goals">
+    <h3><span data-l="en">Design goals</span><span data-l="zh" lang="zh-CN">设计目标</span></h3>
+    <ol class="goals"><li><h4><span data-l="en">Let the space lead</span><span data-l="zh" lang="zh-CN">用环境带路</span></h4>
+<p data-l="en">No wayfinding text, arrows or lines on the floor. A gold column of light in the distance, a single red pipe, warm light and the way obstacles are placed lead the player. Warm light always means the next step.</p>
+<p data-l="zh" lang="zh-CN">不靠指路的文字、箭头和地面画线。远处的金色光柱、唯一的一根红色管子、暖光，还有障碍物的摆法，带着玩家走。暖光永远表示“下一步在这里”。</p></li>
+<li><h4><span data-l="en">See it first, reach it later</span><span data-l="zh" lang="zh-CN">先看见，再到达</span></h4>
+<p data-l="en">The red door, the column of light and the door to the core are all seen in passing first. Each one is reached later, when the player already knows where it is.</p>
+<p data-l="zh" lang="zh-CN">红门、光柱、堆芯区的门，都是先路过、先看见，后面才到得了。到那时，玩家已经知道它在哪。</p></li>
+<li><h4><span data-l="en">Teach one thing at a time</span><span data-l="zh" lang="zh-CN">一次只教一件事</span></h4>
+<p data-l="en">Each lesson teaches one thing. What the player learns comes back later, and gets harder each time.</p>
+<p data-l="zh" lang="zh-CN">每一课只教一件事。学会的本事后面会再用上，而且越用越难。</p></li>
+</ol>
+    <div class="figs">
+      <figure><img src="img/np/hut.jpg" width="1280" height="720" loading="lazy" alt="A small white room with a camera on a desk under a warm spotlight, and a boarded doorway on the right.">
+<figcaption><span data-l="en">Warm light marks the next step. The first one falls on the camera.</span><span data-l="zh" lang="zh-CN">暖光标出下一步。第一束，就打在相机上。</span></figcaption></figure>
+      <figure><img src="img/np/stair.jpg" width="1280" height="720" loading="lazy" alt="Stairs climbing out of the ground at night, with the gold column of light straight ahead.">
+<figcaption><span data-l="en">Coming up from the lowest floor, the stairs face the column of light.</span><span data-l="zh" lang="zh-CN">从最深处爬上来，楼梯正对着光柱。</span></figcaption></figure>
+    </div>
+  </div>
+  <div class="sub" id="np-camera">
+    <h3><span data-l="en">What the camera does</span><span data-l="zh" lang="zh-CN">相机能做什么</span></h3>
+    <p class="intro" data-l="en">Each use is taught somewhere safe, then asked for again where it is harder.</p>
+<p class="intro" data-l="zh" lang="zh-CN">每种用法先在安全的地方教会，再到更难的地方考一次。</p>
+    <ul class="audit lead">
+<li class="head" aria-hidden="true"><span><span data-l="en">The camera can</span><span data-l="zh" lang="zh-CN">相机能</span></span><span><span data-l="en">First lesson</span><span data-l="zh" lang="zh-CN">第一次学</span></span><span><span data-l="en">Where it comes back</span><span data-l="zh" lang="zh-CN">后面用在哪</span></span></li>
+<li><span class="rule"><span data-l="en">Remove things</span><span data-l="zh" lang="zh-CN">拍掉</span></span>
+<span><span data-l="en">Boards over a doorway in the tutorial.</span><span data-l="zh" lang="zh-CN">教学关里，封住门洞的封板。</span></span>
+<span class="fix"><span data-l="en">Boards behind the duty-room door, early in the plant.</span><span data-l="zh" lang="zh-CN">进厂不久，值班室门里的封板。</span></span></li>
+<li><span class="rule"><span data-l="en">Put things back</span><span data-l="zh" lang="zh-CN">拍回来</span></span>
+<span><span data-l="en">A walkway over a water trough in the tutorial, too wide to jump.</span><span data-l="zh" lang="zh-CN">教学关里，横过水槽的步道，水槽宽到跳不过去。</span></span>
+<span class="fix"><span data-l="en">A hanging beam between two buildings in the yard, then a broken bridge over the cooling pool.</span><span data-l="zh" lang="zh-CN">院子里两栋楼之间的吊梁；最后是冷却水池上的断桥。</span></span></li>
+<li><span class="rule"><span data-l="en">Read hidden codes</span><span data-l="zh" lang="zh-CN">拍出密码</span></span>
+<span><span data-l="en">A white sign beside a keypad in the tutorial.</span><span data-l="zh" lang="zh-CN">教学关里，键盘旁的一块白底牌子。</span></span>
+<span class="fix"><span data-l="en">A spot in the pool hall, then digits below ground that show up only through the camera, from two windows and a corner window.</span><span data-l="zh" lang="zh-CN">水池大厅里的一个位置；再到地下，只在镜头里出现的数字，要从两扇窗和角落的一扇窗去找。</span></span></li>
+<li><span class="rule"><span data-l="en">See through fog, stop what moves</span><span data-l="zh" lang="zh-CN">看穿雾，拍停机关</span></span>
+<span><span data-l="en">A shed in the yard, full of fog, with a piston sliding across it.</span><span data-l="zh" lang="zh-CN">院子里的工棚，满是雾，一只活塞来回横推。</span></span>
+<span class="fix"><span data-l="en">A smoke room before the core. The camera sees through the smoke to a valve by the door.</span><span data-l="zh" lang="zh-CN">堆芯前的烟雾房：举起相机看穿浓烟，才找得到门边的阀门。</span></span></li>
+</ul>
+    <div class="figs">
+      <figure><img src="img/np/shed-eye.jpg" width="1280" height="720" loading="lazy" alt="A corridor filled with white fog. Something large is barely visible in the middle.">
+<figcaption><span data-l="en">The shed by eye. The fog is on purpose.</span><span data-l="zh" lang="zh-CN">工棚，肉眼看。一片雾，是故意的。</span></figcaption></figure>
+      <figure><img src="img/np/shed-cam.jpg" width="1280" height="720" loading="lazy" alt="The same corridor through the camera: the room is clear to see and a large glowing block hangs in the middle.">
+<figcaption><span data-l="en">Through the camera, from the same spot. The glowing block in the middle is the piston, held still by a photo.</span><span data-l="zh" lang="zh-CN">同一位置，镜头里。中间发青光的大块就是活塞，拍下后暂时定住了。</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+<section class="walk" id="np-walk" aria-labelledby="walk-h">
+  <div class="walk-head">
+    <h2 id="walk-h"><span data-l="en">Walk the plant in eight beats</span><span data-l="zh" lang="zh-CN">分八步走完核电站</span></h2>
+  </div>
+  <div class="viewer no-plan">
+  <div class="tabs" role="tablist" aria-label="Beats">
+<button type="button" role="tab" data-beat="1" aria-selected="true"><b>1</b><span data-l="en">Road</span><span data-l="zh" lang="zh-CN">路边</span></button>
+<button type="button" role="tab" data-beat="2" aria-selected="false" tabindex="-1"><b>2</b><span data-l="en">Tutorial</span><span data-l="zh" lang="zh-CN">教学关</span></button>
+<button type="button" role="tab" data-beat="3" aria-selected="false" tabindex="-1"><b>3</b><span data-l="en">Into the plant</span><span data-l="zh" lang="zh-CN">进厂</span></button>
+<button type="button" role="tab" data-beat="4" aria-selected="false" tabindex="-1"><b>4</b><span data-l="en">Level B1</span><span data-l="zh" lang="zh-CN">负一层</span></button>
+<button type="button" role="tab" data-beat="5" aria-selected="false" tabindex="-1"><b>5</b><span data-l="en">Level B2</span><span data-l="zh" lang="zh-CN">负二层</span></button>
+<button type="button" role="tab" data-beat="6" aria-selected="false" tabindex="-1"><b>6</b><span data-l="en">Yard</span><span data-l="zh" lang="zh-CN">院子</span></button>
+<button type="button" role="tab" data-beat="7" aria-selected="false" tabindex="-1"><b>7</b><span data-l="en">Core</span><span data-l="zh" lang="zh-CN">堆芯区</span></button>
+<button type="button" role="tab" data-beat="8" aria-selected="false" tabindex="-1"><b>8</b><span data-l="en">Last photo</span><span data-l="zh" lang="zh-CN">最后一张</span></button>
+  </div>
+  <div class="beats">
+  <article class="beat" role="tabpanel" aria-label="Beat 1" data-beat="1">
+    <figure><img src="img/np/road.jpg" width="1280" height="720" alt="A road at night beside the plant wall: a lit entrance ahead and a gold column of light rising behind the buildings.">
+      <figcaption><span data-l="en">The first view: the entrance, and the column of light over the plant.</span><span data-l="zh" lang="zh-CN">开局第一眼：大门，和电站上方的光柱。</span></figcaption></figure>
+    <div class="beat-text">
+      <p class="count"><span data-l="en">Beat 1 of 8</span><span data-l="zh" lang="zh-CN">第 1 步，共 8 步</span></p>
+      <h3><span data-l="en">See the goal, take the camera</span><span data-l="zh" lang="zh-CN">看见目标，拿到相机</span></h3>
+      <p class="body" data-l="en">The level starts on the road outside the plant. The entrance and a gold column of light are both in view before the player moves. A warm light leads into a small hut by the gate, where the camera sits on a desk. Warm light means the next step all through the level, and this is where the player learns it.</p>
+<p class="body" data-l="zh" lang="zh-CN">关卡从厂外的路边开始。还没迈步，大门和远处的金色光柱就都在眼前。门口小屋亮着暖光，把人引进去，桌上就是相机。全关都用“暖光 = 下一步”，第一处就在这里教会。</p>
+      <div class="pager"><button type="button" data-step="-1" disabled><span data-l="en">Back</span><span data-l="zh" lang="zh-CN">上一步</span></button><button type="button" data-step="1"><span data-l="en">Next beat</span><span data-l="zh" lang="zh-CN">下一步</span></button></div>
+    </div>
+  </article>
+  <article class="beat" role="tabpanel" aria-label="Beat 2" data-beat="2" hidden>
+    <figure><img src="img/np/tut-trough.jpg" width="1280" height="720" loading="lazy" alt="A narrow pump room with walls on both sides and a long trough of blue water in the middle." data-clip="media/np-tutorial.mp4">
+      <figcaption><span data-l="en">Pull the lever and a frame rises. Through the camera the walkway is there. One photo makes it real.</span><span data-l="zh" lang="zh-CN">拉下拉杆，步道骨架升起来；镜头里步道已经在了，拍一张就成了真的。</span></figcaption></figure>
+    <div class="beat-text">
+      <p class="count"><span data-l="en">Beat 2 of 8</span><span data-l="zh" lang="zh-CN">第 2 步，共 8 步</span></p>
+      <h3><span data-l="en">Three lessons, one thing each</span><span data-l="zh" lang="zh-CN">三堂课，每课一件事</span></h3>
+      <p class="body" data-l="en">Photograph the boards on a door and they vanish. Pull a lever, and the frame of a walkway rises from a trough too wide to jump. Raise the camera to see the walkway itself, then photograph it to make it real. Photograph a white sign to get the first code. The trough is wide on purpose: the camera is the only way across.</p>
+<p class="body" data-l="zh" lang="zh-CN">拍门上的封板，封板消失。拉下拉杆，一条步道的骨架从水槽里升起来，水槽宽得跳不过去；举起相机才看到步道本身，拍下来它就成了真的。拍下白底牌子，拿到第一个密码。水槽故意做宽：想过去，只能靠相机。</p>
+      <div class="pager"><button type="button" data-step="-1"><span data-l="en">Back</span><span data-l="zh" lang="zh-CN">上一步</span></button><button type="button" data-step="1"><span data-l="en">Next beat</span><span data-l="zh" lang="zh-CN">下一步</span></button></div>
+    </div>
+  </article>
+  <article class="beat" role="tabpanel" aria-label="Beat 3" data-beat="3" hidden>
+    <figure><img src="img/np/pool.jpg" width="1280" height="720" loading="lazy" alt="A tall hall around a pool of blue-green water, with stairs on the left and a red pipe running along the ceiling.">
+      <figcaption><span data-l="en">The pool hall. The red pipe overhead leads back toward the start.</span><span data-l="zh" lang="zh-CN">水池大厅。头顶那根红色管子，一路通回开场附近。</span></figcaption></figure>
+    <div class="beat-text">
+      <p class="count"><span data-l="en">Beat 3 of 8</span><span data-l="zh" lang="zh-CN">第 3 步，共 8 步</span></p>
+      <h3><span data-l="en">Keys, a code and the red door</span><span data-l="zh" lang="zh-CN">钥匙、密码和红门</span></h3>
+      <p class="body" data-l="en">A gold key opens a gold door. In the pool hall, a photo from the right spot gives the second code, which opens the door to a red key. The only red pipe in the level leads back to a red door the player saw near the start. Inside, a lever on the wall restores power to the lift.</p>
+<p class="body" data-l="zh" lang="zh-CN">金钥匙开金门。在水池大厅站对位置拍一张，拍出第二个密码，开门拿到红钥匙。全关唯一的那根红色管子，把人带回开场附近就见过的红门。门里墙上有一根拉杆，拉下来给电梯通电，就能坐电梯下去了。</p>
+      <div class="pager"><button type="button" data-step="-1"><span data-l="en">Back</span><span data-l="zh" lang="zh-CN">上一步</span></button><button type="button" data-step="1"><span data-l="en">Next beat</span><span data-l="zh" lang="zh-CN">下一步</span></button></div>
+    </div>
+  </article>
+  <article class="beat" role="tabpanel" aria-label="Beat 4" data-beat="4" hidden>
+    <figure><img src="img/np/b1-eye.jpg" width="1280" height="720" loading="lazy" alt="Looking out of a window into a shaft: a pale pillar, bare walls, nothing written anywhere." data-clip="media/np-digits.mp4">
+      <figcaption><span data-l="en">The same window, by eye and through the camera.</span><span data-l="zh" lang="zh-CN">同一扇窗，肉眼看和镜头里看。</span></figcaption></figure>
+    <div class="beat-text">
+      <p class="count"><span data-l="en">Beat 4 of 8</span><span data-l="zh" lang="zh-CN">第 4 步，共 8 步</span></p>
+      <h3><span data-l="en">Digits only the camera can see</span><span data-l="zh" lang="zh-CN">只有镜头看得见的数字</span></h3>
+      <p class="body" data-l="en">From two windows and a corner window, the eye sees only the shaft and its pillars. Through the camera, a digit appears at each, with small dots beneath it. A dot chart by the lift shows the order, which gives the third code. An early version gave one digit per window. That was too easy, so now one digit needs the right spot, and the order has to be worked out.</p>
+<p class="body" data-l="zh" lang="zh-CN">从两扇窗和角落的一扇窗望出去，肉眼只看到井壁和柱子；举起相机，每处都显出一个数字，底下还有几个小点。电梯旁的点数对照牌标出顺序，按它排就得到第三个密码。早先是三扇窗各看一个数字，太直白；现在其中一个要站对位置才看得到，顺序也要想一下。</p>
+      <div class="pager"><button type="button" data-step="-1"><span data-l="en">Back</span><span data-l="zh" lang="zh-CN">上一步</span></button><button type="button" data-step="1"><span data-l="en">Next beat</span><span data-l="zh" lang="zh-CN">下一步</span></button></div>
+    </div>
+  </article>
+  <article class="beat" role="tabpanel" aria-label="Beat 5" data-beat="5" hidden>
+    <figure><img src="img/np/hub.jpg" width="1280" height="720" loading="lazy" alt="A round cooling-water hub at the bottom of the plant: a lit console under a ring of lights, with railings around it.">
+      <figcaption><span data-l="en">The cooling-water hub, on walkways over deep water.</span><span data-l="zh" lang="zh-CN">冷却水中枢，步道架在深水池上。</span></figcaption></figure>
+    <div class="beat-text">
+      <p class="count"><span data-l="en">Beat 5 of 8</span><span data-l="zh" lang="zh-CN">第 5 步，共 8 步</span></p>
+      <h3><span data-l="en">The lowest point, then back to the light</span><span data-l="zh" lang="zh-CN">最深处，再回到光柱下</span></h3>
+      <p class="body" data-l="en">The second lift reaches the deepest floor, a cooling-water hub on walkways over deep water. The access card is here. A straight stair then climbs north into the yard, and the first thing the player sees at the top is the column of light. Deep underground it is easy to lose your bearings, so the way out puts the goal straight ahead.</p>
+<p class="body" data-l="zh" lang="zh-CN">第二部电梯下到最深处：冷却水中枢，步道架在深水池上，通行卡就在这里。然后一段笔直朝北的楼梯爬上院子，一出楼梯口，正对着金色光柱。在地下最深处容易迷向，出口正对目标，一抬头就重新找到方向。</p>
+      <div class="pager"><button type="button" data-step="-1"><span data-l="en">Back</span><span data-l="zh" lang="zh-CN">上一步</span></button><button type="button" data-step="1"><span data-l="en">Next beat</span><span data-l="zh" lang="zh-CN">下一步</span></button></div>
+    </div>
+  </article>
+  <article class="beat" role="tabpanel" aria-label="Beat 6" data-beat="6" hidden>
+    <figure><img src="img/np/beam-before.jpg" width="1280" height="720" loading="lazy" alt="A yard at night seen from a first-floor walkway, with a boarded window on the far wall." data-clip="media/np-yard.mp4">
+      <figcaption><span data-l="en">The hanging beam, before and after the photo.</span><span data-l="zh" lang="zh-CN">吊梁，拍照前和拍照后。</span></figcaption></figure>
+    <div class="beat-text">
+      <p class="count"><span data-l="en">Beat 6 of 8</span><span data-l="zh" lang="zh-CN">第 6 步，共 8 步</span></p>
+      <h3><span data-l="en">Fog, a piston and a beam</span><span data-l="zh" lang="zh-CN">雾、活塞和吊梁</span></h3>
+      <p class="body" data-l="en">Fences and spare-parts crates close off the right and the middle to steer players left. The shed is full of fog. The camera sees through the fog, and a piston sliding across the room shows up; photograph it and it holds still long enough to pass. Then a photo turns a hanging beam into a bridge to the west building, where levers raise the yard shutter and open the way out.</p>
+<p class="body" data-l="zh" lang="zh-CN">围栏和备件箱挡住右边和中间，用来把人往左带。工棚里全是雾，举起相机能看穿雾，看得见一只来回横推的活塞；拍下它，它停一会儿，正好穿过去。接着拍下一根吊梁当桥，走到西楼，拉杆升起院子的卷帘，再打开出去的门。</p>
+      <div class="pager"><button type="button" data-step="-1"><span data-l="en">Back</span><span data-l="zh" lang="zh-CN">上一步</span></button><button type="button" data-step="1"><span data-l="en">Next beat</span><span data-l="zh" lang="zh-CN">下一步</span></button></div>
+    </div>
+  </article>
+  <article class="beat" role="tabpanel" aria-label="Beat 7" data-beat="7" hidden>
+    <figure><img src="img/np/bridge-gap.jpg" width="1280" height="720" loading="lazy" alt="A walkway over a bright cooling pool, ending in mid-air, with mist ahead." data-clip="media/np-pool.mp4">
+      <figcaption><span data-l="en">The cooling pool. One photo brings the broken bridge back.</span><span data-l="zh" lang="zh-CN">冷却水池。拍一张，断桥就回来了。</span></figcaption></figure>
+    <div class="beat-text">
+      <p class="count"><span data-l="en">Beat 7 of 8</span><span data-l="zh" lang="zh-CN">第 7 步，共 8 步</span></p>
+      <h3><span data-l="en">Back inside, to the core</span><span data-l="zh" lang="zh-CN">回到厂房，进堆芯区</span></h3>
+      <p class="body" data-l="en">Through a breached corridor and up a tower staircase, the player returns to the hall on the far side of a one-way door and uses the card to enter the core area. Ahead is a bright cooling pool with a broken bridge to photograph back, then a smoke room where the camera sees through the smoke to a valve beside the door. Turn it, and the smoke clears and the door opens.</p>
+<p class="body" data-l="zh" lang="zh-CN">穿过破口走廊、爬上塔楼楼梯，玩家回到大厅，站在单向门的另一边，刷卡进堆芯区。先是一个亮着的冷却水池，拍回断桥过水；再进烟雾房，举起相机看穿浓烟，找到门边的阀门。拧开，烟散了，门也开了。</p>
+      <div class="pager"><button type="button" data-step="-1"><span data-l="en">Back</span><span data-l="zh" lang="zh-CN">上一步</span></button><button type="button" data-step="1"><span data-l="en">Next beat</span><span data-l="zh" lang="zh-CN">下一步</span></button></div>
+    </div>
+  </article>
+  <article class="beat" role="tabpanel" aria-label="Beat 8" data-beat="8" hidden>
+    <figure><img src="img/np/core-eye.jpg" width="1280" height="720" loading="lazy" alt="Looking up at a clean white reactor core, whole, with lit panels running up its sides." data-clip="media/np-core.mp4">
+      <figcaption><span data-l="en">By eye, the core is whole. Through the camera, it has already split open.</span><span data-l="zh" lang="zh-CN">肉眼看，堆芯完好；镜头里，它已经炸开了。</span></figcaption></figure>
+    <div class="beat-text">
+      <p class="count"><span data-l="en">Beat 8 of 8</span><span data-l="zh" lang="zh-CN">第 8 步，共 8 步</span></p>
+      <h3><span data-l="en">Inside the plant, before the accident</span><span data-l="zh" lang="zh-CN">走进事故前的电站</span></h3>
+      <p class="body" data-l="en">The last door opens on the plant as it was before the accident. By eye, everything is whole. Through the camera, the core has already split open and glows orange. The player photographs a way forward, reaches the end and takes the last photo, and the accident becomes real. The whole level teaches that a photo makes things real; the ending turns that rule against the player.</p>
+<p class="body" data-l="zh" lang="zh-CN">最后一道门后面，是事故前的电站。肉眼看一切完好；镜头里，堆芯已经炸开，发着橙光。玩家用相机拍出一条路走到尽头，拍下最后一张，事故就成了真的。整关都在教“拍下来的会成真”，结尾却让这条规则酿成了事故。</p>
+      <div class="pager"><button type="button" data-step="-1"><span data-l="en">Back</span><span data-l="zh" lang="zh-CN">上一步</span></button><button type="button" data-step="1" disabled><span data-l="en">Next beat</span><span data-l="zh" lang="zh-CN">下一步</span></button></div>
+    </div>
+  </article>
+  </div>
+  </div>
+</section>
+<section class="block">
+  <div class="sub" id="np-iter">
+    <h3><span data-l="en">Iteration: from the first playtest to now</span><span data-l="zh" lang="zh-CN">迭代：从第一次试玩到现在</span></h3>
+    <p class="intro" data-l="en">In an early playtest, two first-time players tried the level. Both got stuck in the tutorial and never saw the rest. So I fixed the tutorial first.</p>
+<p class="intro" data-l="zh" lang="zh-CN">早期试玩时，两位第一次玩的玩家都卡在教学关，后面的内容一点没看到。所以我先改教学关。</p>
+    <ul class="audit">
+<li class="head" aria-hidden="true"><span><span data-l="en">Problem</span><span data-l="zh" lang="zh-CN">问题</span></span><span><span data-l="en">Rule</span><span data-l="zh" lang="zh-CN">对应原则</span></span><span><span data-l="en">Change</span><span data-l="zh" lang="zh-CN">改法</span></span></li>
+<li><span><span data-l="en">Both players stopped at the second lesson and saw nothing after it.</span><span data-l="zh" lang="zh-CN">两个人都停在第二课，后面的内容一点没看到。</span></span>
+<span class="rule"><span data-l="en">One lesson at a time</span><span data-l="zh" lang="zh-CN">一次只教一件事</span></span>
+<span class="fix"><span data-l="en">The tutorial is now three short lessons, each about one thing.</span><span data-l="zh" lang="zh-CN">教学关拆成三堂短课，每堂只讲一件事。</span></span></li>
+<li><span><span data-l="en">After taking a photo, players didn’t know what it had done.</span><span data-l="zh" lang="zh-CN">拍完照，玩家不知道这张照片有什么用。</span></span>
+<span class="rule"><span data-l="en">Say what changed</span><span data-l="zh" lang="zh-CN">说清楚发生了什么</span></span>
+<span class="fix"><span data-l="en">A line in the bottom-right corner now tells players what each photo gave them.</span><span data-l="zh" lang="zh-CN">每拍一张，右下角会说明得到了什么。</span></span></li>
+<li><span><span data-l="en">Players kept the camera raised the whole time and didn’t know what to do next.</span><span data-l="zh" lang="zh-CN">玩家一直举着相机，不知道下一步做什么。</span></span>
+<span class="rule"><span data-l="en">A tool, not a mode</span><span data-l="zh" lang="zh-CN">相机是工具</span></span>
+<span class="fix"><span data-l="en">The camera is up only while the right mouse button is held.</span><span data-l="zh" lang="zh-CN">按住右键才举起相机，松手就放下。</span></span></li>
+<li><span><span data-l="en">Signs that hide a code were hard to recognise.</span><span data-l="zh" lang="zh-CN">藏着密码的牌子不好认。</span></span>
+<span class="rule"><span data-l="en">One look, one meaning</span><span data-l="zh" lang="zh-CN">样子统一，意思统一</span></span>
+<span class="fix"><span data-l="en">Every code sign in the level now looks the same.</span><span data-l="zh" lang="zh-CN">全关的密码牌统一成一种样子。</span></span></li>
+</ul>
+    <div class="figs">
+      <figure><img src="img/np/old-gate.jpg" width="1280" height="720" loading="lazy" alt="The old second lesson: a steel grille fills the view, with a gap behind it.">
+<figcaption><span data-l="en"><b>Before.</b> The second lesson in the build they played.</span><span data-l="zh" lang="zh-CN"><b>改前。</b>他们玩的那一版的第二课。</span></figcaption></figure>
+      <figure><img src="img/np/tut-trough.jpg" width="1280" height="720" loading="lazy" alt="The second lesson now: walls on both sides and a long trough of water in the middle.">
+<figcaption><span data-l="en"><b>After.</b> The second lesson today, after this fix and a later one of my own: walls on both sides and a trough too wide to jump.</span><span data-l="zh" lang="zh-CN"><b>改后。</b>现在的第二课（这次之后我自己又改过一轮）：两边是墙，中间是跳不过去的深槽。</span></figcaption></figure>
+    </div>
+    <h4 class="h3d" style="margin-top:36px"><span data-l="en">Then my own reviews</span><span data-l="zh" lang="zh-CN">然后是我自己的复盘</span></h4>
+    <p class="intro" data-l="en">After that I played every new version myself. These changes came from those runs, not from the playtest.</p>
+<p class="intro" data-l="zh" lang="zh-CN">之后每一版我都自己从头玩一遍。下面这些改动来自这几轮复盘，和那次试玩无关。</p>
+    <ul class="audit">
+<li class="head" aria-hidden="true"><span><span data-l="en">Problem</span><span data-l="zh" lang="zh-CN">问题</span></span><span><span data-l="en">Rule</span><span data-l="zh" lang="zh-CN">对应原则</span></span><span><span data-l="en">Change</span><span data-l="zh" lang="zh-CN">改法</span></span></li>
+<li><span><span data-l="en">The goal was out of sight at the start.</span><span data-l="zh" lang="zh-CN">开场看不到目的地。</span></span>
+<span class="rule"><span data-l="en">Show the goal first</span><span data-l="zh" lang="zh-CN">先给目标</span></span>
+<span class="fix"><span data-l="en">It now starts on the road outside. The road narrows and obstacles steer the player left, toward a glass office entrance.</span><span data-l="zh" lang="zh-CN">改成从厂外路边开始。公路收窄，用障碍把人往左带，走向一扇办公楼式的玻璃大门。</span></span></li>
+<li><span><span data-l="en">In the second lesson, a fence stood around a walkway that wasn’t there yet. It read as a dead end.</span><span data-l="zh" lang="zh-CN">第二课里，步道还没出现，上面先围了栅栏，看起来像路被封死了。</span></span>
+<span class="rule"><span data-l="en">Don’t fake a dead end</span><span data-l="zh" lang="zh-CN">别让人以为路断了</span></span>
+<span class="fix"><span data-l="en">Walls on both sides and a trough too wide to jump. Pull the lever, then photograph the walkway.</span><span data-l="zh" lang="zh-CN">改成两边是墙、宽得跳不过去的深槽：先拉拉杆，再拍出步道。</span></span></li>
+<li><span><span data-l="en">Side rooms and branches around the lifts let players wander off.</span><span data-l="zh" lang="zh-CN">电梯周围有岔路和多余的房间，人容易走散。</span></span>
+<span class="rule"><span data-l="en">One path</span><span data-l="zh" lang="zh-CN">只有一条路</span></span>
+<span class="fix"><span data-l="en">One loop instead: down two lifts, up into the yard, and back into the hall behind a glass wall, through a one-way door. Areas got names, and checkpoints went down to five.</span><span data-l="zh" lang="zh-CN">改成一个大环：坐两部电梯下去，爬上院子，从玻璃墙后面绕回大厅，穿过一道单向门。各区有了名字，存档点减到 5 个。</span></span></li>
+<li><span><span data-l="en">The column of light was easy to miss.</span><span data-l="zh" lang="zh-CN">金色光柱容易被忽略。</span></span>
+<span class="rule"><span data-l="en">One clear landmark</span><span data-l="zh" lang="zh-CN">一个醒目的地标</span></span>
+<span class="fix"><span data-l="en">It is brighter now, and the whole level moved to night so it stands out.</span><span data-l="zh" lang="zh-CN">光柱调得更亮，整张图改成夜景，让它更显眼。</span></span></li>
+<li><span><span data-l="en">There were six code doors. The level turned into a hunt for codes.</span><span data-l="zh" lang="zh-CN">密码门有 6 道，整关变成了到处找密码。</span></span>
+<span class="rule"><span data-l="en">Vary the puzzles</span><span data-l="zh" lang="zh-CN">解法要有变化</span></span>
+<span class="fix"><span data-l="en">Three codes are left. The others became levers, a remote lever, and a door that opens as you walk up, with boards to photograph away.</span><span data-l="zh" lang="zh-CN">只留 3 个密码，其余换成拉杆、远程拉杆，和一扇走近就开、门里要拍掉封板的门。</span></span></li>
+<li><span><span data-l="en">Switches looked different in every room.</span><span data-l="zh" lang="zh-CN">每个房间的开关长得都不一样。</span></span>
+<span class="rule"><span data-l="en">One look, one meaning</span><span data-l="zh" lang="zh-CN">样子统一，意思统一</span></span>
+<span class="fix"><span data-l="en">Every switch is now a grey box on the wall with an orange lever, and a cable tray runs from it to the door it opens.</span><span data-l="zh" lang="zh-CN">全关的开关统一成墙上的灰色控制箱加一根橙色拉杆，一条线槽从它连到它控制的门。</span></span></li>
+<li><span><span data-l="en">It wasn’t clear what the cooling pool was for, and the valve sat at the foot of the stairs, where it got turned in passing.</span><span data-l="zh" lang="zh-CN">看不出冷却水池这一关要做什么；阀门原本在楼梯口，路过顺手一拧就开了。</span></span>
+<span class="rule"><span data-l="en">Show the purpose</span><span data-l="zh" lang="zh-CN">让人看懂目的</span></span>
+<span class="fix"><span data-l="en">The water is clear blue now, with glowing cooling parts on the floor of the pool. The valve moved into the smoke room, past the bridge.</span><span data-l="zh" lang="zh-CN">水改成透亮的青蓝色，池底放了发光的冷却组件；阀门挪进烟雾房，要先过桥、穿过烟才找得到。</span></span></li>
+</ul>
+    <div class="figs">
+      <figure><img src="img/np/old-start.jpg" width="1280" height="720" loading="lazy" alt="The old opening: the foot of a dim concrete staircase.">
+<figcaption><span data-l="en"><b>Before.</b> The old opening.</span><span data-l="zh" lang="zh-CN"><b>改前。</b>旧的开场。</span></figcaption></figure>
+      <figure><img src="img/np/road.jpg" width="1280" height="720" loading="lazy" alt="The new opening: a road at night beside the plant wall, a lit entrance and a column of light.">
+<figcaption><span data-l="en"><b>After.</b> The new opening.</span><span data-l="zh" lang="zh-CN"><b>改后。</b>新的开场。</span></figcaption></figure>
+      <figure><img src="img/np/smoke.jpg" width="1280" height="720" loading="lazy" alt="A room filled with thick white smoke. A doorway is barely visible.">
+<figcaption><span data-l="en">The smoke room, by eye. The valve is somewhere by the door.</span><span data-l="zh" lang="zh-CN">烟雾房，肉眼看。阀门就在门边某处。</span></figcaption></figure>
+      <figure><img src="img/np/smoke-clear.jpg" width="1280" height="720" loading="lazy" alt="The same room with the smoke gone: an open doorway, a lever box on the wall beside it.">
+<figcaption><span data-l="en">The same spot after the valve: the smoke is gone and the door is open.</span><span data-l="zh" lang="zh-CN">同一位置，拧开阀门之后：烟散了，门开了。</span></figcaption></figure>
+      <figure><img src="img/np/switch.jpg" width="1280" height="720" loading="lazy" alt="A plain door with a grey box on the wall beside it, an orange lever on the box and a cable tray running from it to the door.">
+<figcaption><span data-l="en">Every switch in the level now looks like this.</span><span data-l="zh" lang="zh-CN">现在全关的开关都长这样。</span></figcaption></figure>
+      <figure><img src="img/np/b1-chart.jpg" width="1280" height="720" loading="lazy" alt="A keypad on a pillar marked Pump Hall Lift, with a small chart below it: one, two and three square dots.">
+<figcaption><span data-l="en">The chart by the second lift. Order the digits by their dots.</span><span data-l="zh" lang="zh-CN">第二部电梯旁的对照牌：按点数给数字排序。</span></figcaption></figure>
+    </div>
+    <p class="kept" data-l="en"><strong>Not tested yet.</strong> Nobody new has played this version, so I don’t know yet whether these changes worked.</p>
+<p class="kept" data-l="zh" lang="zh-CN"><strong>还没验证。</strong>这一版还没有新玩家试玩过，改得对不对，要等下一次试玩才知道。</p>
+  </div>
+  <div class="sub two" id="np-next">
+    <div class="stack">
+      <h3 class="h3d"><span data-l="en">What’s next</span><span data-l="zh" lang="zh-CN">接下来</span></h3>
+      <ul class="next" data-l="en"><li>A playtest with people who have never seen the level. First thing to watch: do they get through the tutorial without help?</li><li>Another round of changes from what they do.</li><li>A recorded walkthrough and a build to download.</li></ul>
+<ul class="next" data-l="zh" lang="zh-CN"><li>找没见过这一关的人来试玩。先看一件事：没人提示，能不能走出教学关。</li><li>按他们的表现再改一轮。</li><li>录通关视频，放出可以下载的试玩版。</li></ul>
+    </div>
+    <div class="stack">
+      <h3 class="h3d"><span data-l="en">How I work</span><span data-l="zh" lang="zh-CN">工作方式</span></h3>
+      <p data-l="en">This is a solo project. I build the level as a playable blockout in Unreal Engine 5, and play every version to decide what stays and what gets reworked.</p>
+<p data-l="zh" lang="zh-CN">这是我一个人的项目。我在 Unreal Engine 5 里把关卡做成可玩的灰盒，每一版都亲自玩一遍，决定哪些留下、哪些重做。</p>
+    </div>
+  </div>
+</section>
+<section class="block" aria-labelledby="next-h">
+  <p class="label" id="next-h" style="margin-bottom:14px"><span data-l="en">Next level</span><span data-l="zh" lang="zh-CN">下一个关卡</span></p>
+  <a class="nextp" href="exposure.html">
+    <div>
+      <h3><span data-l="en">Exposure</span><span data-l="zh" lang="zh-CN">曝光</span></h3>
+      <p class="soft"><span data-l="en">First-person photo puzzle level, single-player</span><span data-l="zh" lang="zh-CN">第一人称拍照解谜关卡，单人</span></p>
+      <span class="go arrow"><span data-l="en">Read the case study </span><span data-l="zh" lang="zh-CN">看完整拆解 </span></span>
+    </div>
+    <img src="img/pt/pond-eye.jpg" width="1280" height="720" loading="lazy" alt="The pond in the reactor hall in Exposure: six pale pillars standing in the water, a yellow crane overhead.">
+  </a>
+</section>
+<section class="contact" id="contact" aria-labelledby="contact-h">
+  <div>
+    <p class="label acc"><span data-l="en">Open to level design roles</span><span data-l="zh" lang="zh-CN">正在找关卡设计方向的工作</span></p>
+    <h2 id="contact-h" style="margin-top:10px"><span data-l="en">Let’s talk levels.</span><span data-l="zh" lang="zh-CN">聊聊关卡吧。</span></h2>
+    <p class="mail-row"><a class="mail" href="mailto:liangweijun1103@gmail.com">liangweijun1103@gmail.com</a>
+      <button type="button" class="copy" data-copy="liangweijun1103@gmail.com"><span class="idle"><span data-l="en">Copy</span><span data-l="zh" lang="zh-CN">复制</span></span><span class="done" aria-hidden="true"><span data-l="en">Copied ✓</span><span data-l="zh" lang="zh-CN">已复制 ✓</span></span></button></p>
+  </div>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/weijun-liang-2b437a2a6/" target="_blank" rel="noopener">LinkedIn</a></li>
+    <li><a href="https://github.com/WAYNE1-L" target="_blank" rel="noopener">GitHub</a></li>
+    <li><a href="Wayne_Liang_Resume.pdf" target="_blank" rel="noopener"><span data-l="en">Resume (PDF)</span><span data-l="zh" lang="zh-CN">简历（PDF）</span></a></li>
+  </ul>
+</section>
+</main>
+<footer>
+  <span>© 2026 Wayne Liang</span>
+  <span><span data-l="en">Salt Lake City, Utah</span><span data-l="zh" lang="zh-CN">美国犹他州盐湖城</span></span>
+</footer>
+</div>
+<dialog class="zoom" id="zoom" aria-label="Enlarged image"><div class="zoom-stage"></div><p class="zoom-cap"></p><button type="button" class="zoom-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></dialog>
+<script src="assets/site.js"></script>
+</body>
+</html>

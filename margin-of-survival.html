@@ -121,14 +121,14 @@ if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||'
         <h4 class="h3d"><span data-l="en">What Next Day does</span><span data-l="zh" lang="zh-CN">按下“下一天”之后</span></h4>
         <ol class="next" data-l="en">
   <li>The daily cost comes out of your cash, then goes up for tomorrow.</li>
-  <li>Every price moves: its own daily swing, plus the news that was shown the day before.</li>
+  <li>Every price moves: by the news shown the day before, or by its own daily swing if there was none.</li>
   <li>If cash is below zero, your goods are sold off to cover it, the most expensive first. With the credit line, this starts at $5,000 below zero.</li>
   <li>Still short with nothing left to sell: the run ends.</li>
   <li>After day 28, your total assets decide the ending.</li>
 </ol>
 <ol class="next" data-l="zh" lang="zh-CN">
   <li>先从现金里扣掉当天的成本，明天的成本随即上调。</li>
-  <li>所有价格刷新：商品自身的日常波动，加上前一天预告的新闻影响。</li>
+  <li>所有价格刷新：有前一天预告的新闻就按新闻走，没有就按日常波动走。</li>
   <li>现金低于零时，系统从最贵的商品开始强制卖出抵债；有信用额度的话，透支超过 5,000 美元才开始。</li>
   <li>卖光了还是不够，这一局就结束。</li>
   <li>第 28 天结束后，按总资产决定结局。</li>
@@ -144,16 +144,16 @@ if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||'
     <ul class="audit">
   <li class="head" aria-hidden="true"><span><span data-l="en">Sector and goods</span><span data-l="zh" lang="zh-CN">板块与商品</span></span><span><span data-l="en">Normal swing</span><span data-l="zh" lang="zh-CN">日常波动</span></span><span><span data-l="en">Its job in the market</span><span data-l="zh" lang="zh-CN">在市场里的作用</span></span></li>
   <li><span><span data-l="en"><b>Wall Street and big industry.</b> Quantum AI Chip, Diet Shot, Defense Contract</span><span data-l="zh" lang="zh-CN"><b>华尔街与大企业。</b>量子 AI 芯片、减肥神药、国防订单</span></span>
-    <span class="rule"><span data-l="en">Up to ±5% a day</span><span data-l="zh" lang="zh-CN">每天最多 ±5%</span></span>
+    <span class="rule"><span data-l="en">About ±5% a day</span><span data-l="zh" lang="zh-CN">每天约 ±5%</span></span>
     <span class="fix"><span data-l="en">Steady. Where cautious money sits. Moves on policy, tech and war headlines.</span><span data-l="zh" lang="zh-CN">稳。谨慎的钱放在这里，受政策、科技和战争新闻影响。</span></span></li>
   <li><span><span data-l="en"><b>Crypto casino.</b> Doge Rocket Coin, Bored Monkey NFT, Rug Pull Token</span><span data-l="zh" lang="zh-CN"><b>加密赌场。</b>狗头火箭币、无聊猴 NFT、跑路代币</span></span>
-    <span class="rule"><span data-l="en">Up to ±25% a day</span><span data-l="zh" lang="zh-CN">每天最多 ±25%</span></span>
+    <span class="rule"><span data-l="en">About ±25% a day</span><span data-l="zh" lang="zh-CN">每天约 ±25%</span></span>
     <span class="fix"><span data-l="en">Wild. It can make a run or end one. The Rug Pull Token is the only good that can fall to zero.</span><span data-l="zh" lang="zh-CN">疯。能让你翻身，也能让你出局。跑路代币是唯一会归零的商品。</span></span></li>
   <li><span><span data-l="en"><b>Trends.</b> Viral Indie Game, VR Headset, Cancel Insurance</span><span data-l="zh" lang="zh-CN"><b>潮流。</b>爆款独立游戏、VR 头显、取消文化保险</span></span>
-    <span class="rule"><span data-l="en">Up to ±10% a day</span><span data-l="zh" lang="zh-CN">每天最多 ±10%</span></span>
+    <span class="rule"><span data-l="en">About ±10% a day</span><span data-l="zh" lang="zh-CN">每天约 ±10%</span></span>
     <span class="fix"><span data-l="en">Driven by hype. Quiet until a headline lands, then it moves fast.</span><span data-l="zh" lang="zh-CN">靠热度驱动。平时安静，新闻一来就动得很快。</span></span></li>
   <li><span><span data-l="en"><b>Doomsday.</b> Gold Bar, 5.56mm Ammo, MRE Rations</span><span data-l="zh" lang="zh-CN"><b>末日储备。</b>金条、5.56 毫米子弹、军用口粮</span></span>
-    <span class="rule"><span data-l="en">Up to ±5% a day</span><span data-l="zh" lang="zh-CN">每天最多 ±5%</span></span>
+    <span class="rule"><span data-l="en">About ±5% a day</span><span data-l="zh" lang="zh-CN">每天约 ±5%</span></span>
     <span class="fix"><span data-l="en">The hedge. Barely moves on a normal day, climbs on war and panic, and falls when peace breaks out.</span><span data-l="zh" lang="zh-CN">避险。平时几乎不动，战争和恐慌时上涨，世界和平时下跌。</span></span></li>
 </ul>
     <div class="two" style="margin-top:28px">
@@ -192,25 +192,25 @@ if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||'
 
   <div class="sub" id="w-prices">
     <h3><span data-l="en">How a price moves</span><span data-l="zh" lang="zh-CN">价格怎么动</span></h3>
-    <p class="intro" data-l="en">Every good has its own daily range. A headline adds a second range on top. The game adds the two together and rolls once inside the result. Strong news settles the direction, and the size stays a gamble.</p>
-<p class="intro" data-l="zh" lang="zh-CN">每种商品有自己的日常波动区间，新闻再叠加一个区间。游戏把两个区间相加，在结果里随机取一次。够强的新闻能定下方向，涨跌多少仍然要赌。</p>
+    <p class="intro" data-l="en">Every good has its own daily range. When a headline hits it, the game rolls inside the headline’s range instead. The player can read which way the news will push, and only the size is a gamble. Rumors can go either way.</p>
+<p class="intro" data-l="zh" lang="zh-CN">每种商品有自己的日常波动区间。有新闻影响它时，改成在新闻给的区间里随机取一次。玩家看新闻就知道它往哪边推，推多少仍然要赌。只有谣言，两边都有可能。</p>
     <div class="two" style="margin-top:20px">
-      <figure><svg class="chart" viewBox="0 0 640 262" role="img" aria-label="A chip that normally moves between minus 5 and plus 5 percent a day, plus a headline worth plus 10 to plus 20, gives a range of plus 5 to plus 25 percent for tomorrow."><path class="zero" d="M190 14V222"/><text class="k" x="60" y="34" data-l="en">Quantum AI Chip on a normal day</text><text class="k" x="60" y="34" data-l="zh" lang="zh-CN">量子 AI 芯片，平常的一天</text><rect class="b0" x="125" y="42" width="130" height="22" rx="2"/><text class="n" x="117" y="58" text-anchor="end">-5%</text><text class="n" x="263" y="58">+5%</text><text class="k" x="60" y="100" data-l="en">Headline: “AI passes a new test”</text><text class="k" x="60" y="100" data-l="zh" lang="zh-CN">新闻：“AI 通过新测试”</text><rect class="b1" x="320" y="108" width="130" height="22" rx="2"/><text class="n" x="312" y="124" text-anchor="end">+10%</text><text class="n" x="458" y="124">+20%</text><text class="k" x="60" y="166" data-l="en">Tomorrow: the two ranges added, then one roll inside</text><text class="k" x="60" y="166" data-l="zh" lang="zh-CN">明天：两个区间相加，再在里面随机一次</text><rect class="b2" x="255" y="174" width="260" height="22" rx="2"/><text class="n" x="247" y="190" text-anchor="end">+5%</text><text class="n" x="523" y="190">+25%</text><g class="ax"><path d="M60 222H580"/><path d="M60 222v8"/><text class="n" x="60" y="248" text-anchor="middle">-10%</text><path d="M190 222v8"/><text class="n" x="190" y="248" text-anchor="middle">0</text><path d="M320 222v8"/><text class="n" x="320" y="248" text-anchor="middle">+10%</text><path d="M450 222v8"/><text class="n" x="450" y="248" text-anchor="middle">+20%</text><path d="M580 222v8"/><text class="n" x="580" y="248" text-anchor="middle">+30%</text></g></svg>
-        <figcaption><span data-l="en">A −5% to +5% good plus a +10% to +20% headline moves between +5% and +25% tomorrow. Two numbers per headline are all I need to tune it.</span><span data-l="zh" lang="zh-CN">日常波动 −5% 到 +5% 的商品，遇上 +10% 到 +20% 的新闻，明天的涨幅落在 +5% 到 +25% 之间。每条新闻只要调两个数。</span></figcaption></figure>
+      <figure><svg class="chart" viewBox="0 0 640 262" role="img" aria-label="Quantum AI Chip: on a day without news it moves between minus 7 and plus 7 percent. The headline about the Suez Canal moves it plus 10 to plus 15 percent instead. A second headline about a hit indie game adds 15 to 25, for a total of plus 25 to plus 40."><path class="zero" d="M164 14V222"/><text class="k" x="60" y="34" data-l="en">Quantum AI Chip, a day without news</text><text class="k" x="60" y="34" data-l="zh" lang="zh-CN">量子 AI 芯片，没有新闻的一天</text><rect class="b0" x="91" y="42" width="146" height="22" rx="2"/><text class="n" x="83" y="58" text-anchor="end">-7%</text><text class="n" x="245" y="58">+7%</text><text class="k" x="60" y="100" data-l="en">“Suez Canal blocked again…”</text><text class="k" x="60" y="100" data-l="zh" lang="zh-CN">新闻：“苏伊士运河又堵了”</text><rect class="b1" x="268" y="108" width="52" height="22" rx="2"/><text class="n" x="260" y="124" text-anchor="end">+10%</text><text class="n" x="328" y="124">+15%</text><text class="k" x="60" y="166" data-l="en">Plus “Streamers cannot stop playing this indie game!”</text><text class="k" x="60" y="166" data-l="zh" lang="zh-CN">再加一条：“主播们停不下来这款独立游戏！”</text><rect class="b2" x="424" y="174" width="156" height="22" rx="2"/><text class="n" x="416" y="190" text-anchor="end">+25%</text><text class="n" x="588" y="190">+40%</text><g class="ax"><path d="M60 222H580"/><path d="M60 222v8"/><text class="n" x="60" y="248" text-anchor="middle">-10%</text><path d="M164 222v8"/><text class="n" x="164" y="248" text-anchor="middle">0</text><path d="M268 222v8"/><text class="n" x="268" y="248" text-anchor="middle">+10%</text><path d="M372 222v8"/><text class="n" x="372" y="248" text-anchor="middle">+20%</text><path d="M476 222v8"/><text class="n" x="476" y="248" text-anchor="middle">+30%</text><path d="M580 222v8"/><text class="n" x="580" y="248" text-anchor="middle">+40%</text></g></svg>
+        <figcaption><span data-l="en">A good near its base price. News replaces the normal swing, and headlines that hit the same good add up. Two numbers per headline are all I need to tune it.</span><span data-l="zh" lang="zh-CN">以价格在基础价附近的商品为例。新闻一来，就不再算日常波动；几条新闻影响同一种商品时，涨跌相加。每条新闻只要调两个数。</span></figcaption></figure>
       <div class="stack">
         <h4 class="h3d"><span data-l="en">Rules that keep prices in bounds</span><span data-l="zh" lang="zh-CN">防止价格失控的规则</span></h4>
         <ul class="next" data-l="en">
   <li><b>Trends.</b> Without news, a good drifts one way for 2 to 4 days, then picks a new direction.</li>
   <li><b>Pull to base.</b> More than 30% away from its base price, a good is pulled back, harder the further it has gone.</li>
   <li><b>Rebound.</b> A crash of 38% or more in one day sets up a bounce the next day.</li>
-  <li><b>Ceiling.</b> No price passes 5 times its base, or 15 times for crypto. A good that touches the ceiling turns down.</li>
+  <li><b>Ceiling.</b> Most goods stop at 5 times their base price. The three crypto goods have their own limits, from 3.2 to 15 times. A price that goes past its limit is knocked back and starts to fall.</li>
   <li><b>Soft floor.</b> Below 15% of its base price, each drop is cushioned. Bad news can still push a price down to 5% of base. The one exception is the Rug Pull Token, which can hit zero.</li>
 </ul>
 <ul class="next" data-l="zh" lang="zh-CN">
   <li><b>趋势。</b>没有新闻时，商品朝一个方向走 2 到 4 天，再重新选方向。</li>
   <li><b>向基础价回归。</b>偏离基础价超过 30% 后会被往回拉，偏得越远拉得越狠。</li>
   <li><b>反弹。</b>单日暴跌 38% 以上，第二天会有一次反弹。</li>
-  <li><b>价格上限。</b>任何价格不超过基础价的 5 倍，加密类是 15 倍；碰到上限就掉头。</li>
+  <li><b>价格上限。</b>大多数商品最高到基础价的 5 倍；三种加密商品各有各的上限，从 3.2 倍到 15 倍。一旦超过上限，价格会被压回来，并开始下跌。</li>
   <li><b>软下限。</b>跌破基础价的 15% 后，跌幅会被缓冲；但坏消息仍能把价格压到基础价的 5%。唯一的例外是跑路代币，它可以直接归零。</li>
 </ul>
       </div>
@@ -265,7 +265,7 @@ if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||'
   <li class="head" aria-hidden="true"><span><span data-l="en">Problem</span><span data-l="zh" lang="zh-CN">问题</span></span><span><span data-l="en">Rule</span><span data-l="zh" lang="zh-CN">对应原则</span></span><span><span data-l="en">Change</span><span data-l="zh" lang="zh-CN">改法</span></span></li>
   <li><span><span data-l="en">In my first spec, a headline changed the <em>chance</em> of a rise, from 50% to 80%. Players couldn’t tell how big the move would be, and good news could still lose them money.</span><span data-l="zh" lang="zh-CN">第一版规格里，新闻改变的是上涨的<em>概率</em>，比如从 50% 提到 80%。玩家看不出会涨多少，好消息也可能让他们亏钱。</span></span>
     <span class="rule"><span data-l="en">Readable news</span><span data-l="zh" lang="zh-CN">新闻要读得懂</span></span>
-    <span class="fix"><span data-l="en">Ranges instead of chances, as in the chart above. Strong news now settles the direction, and only the size is left to luck.</span><span data-l="zh" lang="zh-CN">把概率换成上面那张图里的区间叠加。够强的新闻现在能定下方向，只有涨跌多少还看运气。</span></span></li>
+    <span class="fix"><span data-l="en">Ranges instead of chances, as in the chart above. Players can now see which way a headline pushes, and only the size is left to luck.</span><span data-l="zh" lang="zh-CN">把概率换成涨跌区间，就是上面那张图。现在玩家看得出新闻往哪边推，只有推多少还看运气。</span></span></li>
   <li><span><span data-l="en">Bills were fixed: $100 a day, $1,000 rent each week, a $5,000 loan due on day 28. A player could sit on cash for two weeks, and the run came down to one final check.</span><span data-l="zh" lang="zh-CN">账单是固定的：每天 100 美元、每周房租 1,000 美元、第 28 天还 5,000 美元贷款。玩家可以攥着现金撑两周，一整局的胜负只看最后一次结算。</span></span>
     <span class="rule"><span data-l="en">Pressure every day</span><span data-l="zh" lang="zh-CN">每天都有压力</span></span>
     <span class="fix"><span data-l="en">One daily cost that starts at $30 and rises every night. The ending is read from total assets, in three tiers.</span><span data-l="zh" lang="zh-CN">只留一项每日成本，从 30 美元起步，每晚上涨。结局改成按总资产分三档。</span></span></li>
@@ -301,7 +301,7 @@ STEP 3: ROLL THE DICE
 
 STEP 4: UPDATE PRICE
    - New_Price = Old_Price * (1 + Percent_Change / 100)</pre>
-        <figcaption><span data-l="en">From the trading-logic spec I wrote for the engineer in February 2026: the daily price update.</span><span data-l="zh" lang="zh-CN">摘自我 2026 年 2 月写给程序的交易逻辑规格：每日价格刷新。</span></figcaption></figure>
+        <figcaption><span data-l="en">From the trading-logic spec I wrote for the engineer in February 2026. The finished game changed step 2: news replaces the base range and no longer adds to it.</span><span data-l="zh" lang="zh-CN">摘自我 2026 年 2 月写给程序的交易逻辑规格。成品改了第 2 步：新闻取代日常区间，不再相加。</span></figcaption></figure>
     </div>
   </div>
 </section>
