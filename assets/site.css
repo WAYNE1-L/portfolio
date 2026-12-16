@@ -320,10 +320,11 @@ figcaption b{color:var(--text);font-weight:600}
 .audit .rule{font-weight:600;color:var(--lantern)}
 .audit .fix{font-weight:500}
 .audit.lead .rule{color:var(--lantern)}
-@media (min-width:921px){.audit.lead li{grid-template-columns:minmax(0,2fr) minmax(0,5fr) minmax(0,7fr)}}
+@media (min-width:921px){.audit.lead li{grid-template-columns:minmax(0,2fr) minmax(0,5fr) minmax(0,7fr)}.audit.four li{grid-template-columns:minmax(0,2fr) minmax(0,4fr) minmax(0,4fr) minmax(0,5fr)}}
+.audit .mh{display:none;font-style:normal;font-weight:600;color:var(--soft)}
 .kept{margin-top:16px;border-left:4px solid var(--lantern);background:var(--panel);padding:14px 18px;max-width:46em;border-radius:0 4px 4px 0}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
-.figs img{width:100%;border-radius:3px}
+.figs img,.figs video{width:100%;border-radius:3px}
 .figs .wide{grid-column:1/-1}
 table.metrics{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums}
 .metrics th,.metrics td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:16px}
@@ -399,6 +400,7 @@ img.ld-in{transition:opacity var(--t2) var(--ease)}
   .goals{grid-template-columns:minmax(0,1fr)}
   .audit li{grid-template-columns:minmax(0,1fr)}
   .audit .head{display:none}
+  .audit .mh{display:inline}
   .audit .rule{font-size:15px}
   .two{grid-template-columns:minmax(0,1fr)}
   .views{grid-template-columns:minmax(0,1fr)}
