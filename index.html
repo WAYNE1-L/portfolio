@@ -11,10 +11,9 @@
 <meta property="og:url" content="https://wayne1-l.github.io/portfolio/">
 <meta property="og:image" content="https://wayne1-l.github.io/portfolio/img/b8.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0E1116">
+<meta name="theme-color" content="#08090A">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230E1116'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23F0A030'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>/* old addresses from the single-page version */
 (function(){var m={'#pt':'exposure.html#pt','#photo01':'lantern-court.html#photo01'}[location.hash];if(m)location.replace(m)})();</script>
 <script>/* pick the language before the first paint: #zh, then the last choice, then the browser's language */
@@ -63,8 +62,19 @@ if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||'
 
 <section id="work" aria-label="Selected levels" class="sub">
 <div class="cards">
+  <a class="card wide" href="nuclear-plant.html">
+    <figure><img style="view-transition-name:shot-plant" src="img/np/core-open.jpg" width="1280" height="720" alt="Nuclear Plant, the ending: the reactor core split open and glowing orange. By eye it was whole." data-clip="media/np-reveal.mp4"><span class="num">01</span></figure>
+    <div class="card-body">
+      <h3><span data-l="en">Nuclear Plant</span><span data-l="zh" lang="zh-CN">核电站关卡</span></h3>
+      <p class="kind"><span data-l="en">First-person photo puzzle level, single-player</span><span data-l="zh" lang="zh-CN">第一人称拍照解谜关卡，单人</span></p>
+      <p class="pitch" data-l="en">Exposure and Lantern Court grew into one connected site. What you photograph becomes real: a bridge comes back, boarded doors open up, and in the end the accident happens.</p>
+      <p class="pitch" data-l="zh" lang="zh-CN">《曝光》和《灯笼院》合成了一座互相连通的电站。拍下来的东西会变成真的：断桥会回来，挡路的封板会消失，最后连那场事故也成了真。</p>
+      <ul class="tags"><li>UE5</li><li><span data-l="en">Solo</span><span data-l="zh" lang="zh-CN">独立</span></li><li><span data-l="en">Puzzle</span><span data-l="zh" lang="zh-CN">解谜</span></li><li><span data-l="en">3 codes</span><span data-l="zh" lang="zh-CN">3 处密码</span></li><li><span data-l="en">Final blockout</span><span data-l="zh" lang="zh-CN">灰盒定稿</span></li></ul>
+      <span class="go arrow"><span data-l="en">Read the case study </span><span data-l="zh" lang="zh-CN">看完整拆解 </span></span>
+    </div>
+  </a>
   <a class="card" href="exposure.html">
-    <figure><img style="view-transition-name:shot-exposure" src="img/pt/pond-eye.jpg" width="1280" height="720" alt="Exposure, the pond in the reactor hall: six pale pillars to the eye. Raise the camera and dots on the pillars form the code 258." data-clip="media/exposure-reveal.mp4"><span class="num">01</span></figure>
+    <figure><img style="view-transition-name:shot-exposure" src="img/pt/pond-eye.jpg" width="1280" height="720" alt="Exposure, the pond in the reactor hall: six pale pillars to the eye. Raise the camera and dots on the pillars form the code 258." data-clip="media/exposure-reveal.mp4"><span class="num">02</span></figure>
     <div class="card-body">
       <h3><span data-l="en">Exposure</span><span data-l="zh" lang="zh-CN">曝光</span></h3>
       <p class="kind"><span data-l="en">First-person photo puzzle level, single-player</span><span data-l="zh" lang="zh-CN">第一人称拍照解谜关卡，单人</span></p>
@@ -75,24 +85,13 @@ if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||'
     </div>
   </a>
   <a class="card" href="lantern-court.html">
-    <figure><img style="view-transition-name:shot-lantern" src="img/b8.jpg" width="1280" height="720" alt="Gameplay from Lantern Court: the player crosses a pit along blue and red wall-run panels toward the goal." data-clip="media/hero.mp4"><span class="num">02</span></figure>
+    <figure><img style="view-transition-name:shot-lantern" src="img/b8.jpg" width="1280" height="720" alt="Gameplay from Lantern Court: the player crosses a pit along blue and red wall-run panels toward the goal." data-clip="media/hero.mp4"><span class="num">03</span></figure>
     <div class="card-body">
       <h3><span data-l="en">Lantern Court</span><span data-l="zh" lang="zh-CN">灯笼院</span></h3>
       <p class="kind"><span data-l="en">Interconnected shortcut level, single-player</span><span data-l="zh" lang="zh-CN">单人箱庭关卡，以捷径回环为核心</span></p>
       <p class="pitch" data-l="en">Two layers, three keys and three shortcuts. One-way doors, keyed locks and a kick-down ladder make every route bend back toward spawn.</p>
       <p class="pitch" data-l="zh" lang="zh-CN">上下两层、三把钥匙、三条捷径。单向门、带锁的门和一架可以踹下的梯子，让每条路线最后都绕回出生点。</p>
       <ul class="tags"><li><span data-l="en">UE5</span><span data-l="zh" lang="zh-CN">UE5</span></li><li><span data-l="en">Solo</span><span data-l="zh" lang="zh-CN">独立</span></li><li><span data-l="en">Shortcuts</span><span data-l="zh" lang="zh-CN">捷径回环</span></li><li><span data-l="en">~420 m route</span><span data-l="zh" lang="zh-CN">主线约 420 米</span></li><li><span data-l="en">Playable build</span><span data-l="zh" lang="zh-CN">可下载试玩</span></li></ul>
-      <span class="go arrow"><span data-l="en">Read the case study </span><span data-l="zh" lang="zh-CN">看完整拆解 </span></span>
-    </div>
-  </a>
-  <a class="card wide" href="nuclear-plant.html">
-    <figure><img style="view-transition-name:shot-plant" src="img/np/core-open.jpg" width="1280" height="720" alt="Nuclear Plant, the ending: the reactor core split open and glowing orange. By eye it was whole." data-clip="media/np-reveal.mp4"><span class="num">03</span></figure>
-    <div class="card-body">
-      <h3><span data-l="en">Nuclear Plant</span><span data-l="zh" lang="zh-CN">核电站关卡</span></h3>
-      <p class="kind"><span data-l="en">First-person photo puzzle level, single-player</span><span data-l="zh" lang="zh-CN">第一人称拍照解谜关卡，单人</span></p>
-      <p class="pitch" data-l="en">Exposure and Lantern Court grew into one connected site. What you photograph becomes real: a bridge comes back, boarded doors open up, and in the end the accident happens.</p>
-      <p class="pitch" data-l="zh" lang="zh-CN">《曝光》和《灯笼院》合成了一座互相连通的电站。拍下来的东西会变成真的：断桥会回来，挡路的封板会消失，最后连那场事故也成了真。</p>
-      <ul class="tags"><li>UE5</li><li><span data-l="en">Solo</span><span data-l="zh" lang="zh-CN">独立</span></li><li><span data-l="en">Puzzle</span><span data-l="zh" lang="zh-CN">解谜</span></li><li><span data-l="en">3 codes</span><span data-l="zh" lang="zh-CN">3 处密码</span></li><li><span data-l="en">Final blockout</span><span data-l="zh" lang="zh-CN">灰盒定稿</span></li></ul>
       <span class="go arrow"><span data-l="en">Read the case study </span><span data-l="zh" lang="zh-CN">看完整拆解 </span></span>
     </div>
   </a>
