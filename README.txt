@@ -17,6 +17,7 @@ Optional files the pages pick up by themselves:
   media/beat1.mp4 .. beat8.mp4   one clip per Lantern Court walkthrough step
 
   media/wst.mp4             Margin of Survival tutorial video; its pictures are in img/wst/
+  media/np-full.mp4         Nuclear Plant full run, 7:14, 1080p30 (poster: img/np/road.jpg)
   media/exposure-reveal.mp4 6-second loop on the Exposure card and page header: the pond by eye,
                             then through the camera (code 258). Made from img/pt/pond-eye.jpg and
                             img/pt/pond-camera.jpg, so remake it if either picture changes.

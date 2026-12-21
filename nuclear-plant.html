@@ -49,6 +49,7 @@ if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||'
 <ul class="did" data-l="zh" lang="zh-CN"><li>把之前的两个关卡《曝光》和《灯笼院》合成一座互相连通的电站。</li><li>把路线排成一个大环、只有一条路：从厂外路边进来，坐两部电梯下到最深处，再爬上院子，绕回厂房。</li><li>做了两轮试玩，每轮之后都按玩家的表现改；每一版我也都亲自玩、亲自改。</li></ul>
 <p class="cta" id="cta" hidden>
   <a class="btn" id="play-link" target="_blank" rel="noopener" hidden><span data-l="en">Download the build <small>Windows · 353 MB</small></span><span data-l="zh" lang="zh-CN">下载试玩包 <small>Windows · 353 MB</small></span></a>
+  <a class="btn alt" id="video-link" data-go="np-video" hidden><span data-l="en">Watch the full run <small>7 min</small></span><span data-l="zh" lang="zh-CN">看完整通关 <small>7 分钟</small></span></a>
 </p>
   </div>
   <figure class="p-media"><img style="view-transition-name:shot-plant" src="img/np/core-open.jpg" width="1280" height="720" alt="The reactor core seen from below, split open and glowing orange inside, at the moment the last photo is taken." data-clip="media/np-reveal.mp4">
@@ -66,6 +67,7 @@ if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||'
   </dl>
 </div>
 <div class="toc-outer"><div class="wrap"><nav class="toc" aria-label="Sections">
+    <a href="#np-video" data-go="np-video"><span data-l="en">Full run</span><span data-l="zh" lang="zh-CN">通关录像</span></a>
     <a href="#np-goals" data-go="np-goals"><span data-l="en">Goals</span><span data-l="zh" lang="zh-CN">设计目标</span></a>
     <a href="#np-camera" data-go="np-camera"><span data-l="en">The camera</span><span data-l="zh" lang="zh-CN">相机的用法</span></a>
     <a href="#np-walk" data-go="np-walk"><span data-l="en">Walkthrough</span><span data-l="zh" lang="zh-CN">八步走查</span></a>
@@ -74,6 +76,11 @@ if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||'
 </nav></div></div>
 <div class="wrap"><main>
 <section class="block sub-wrap" style="border-top:0">
+  <div class="sub" id="np-video">
+    <h3><span data-l="en">The full run</span><span data-l="zh" lang="zh-CN">完整通关</span></h3>
+    <figure class="p-media"><video controls playsinline preload="metadata" poster="img/np/road.jpg" src="media/np-full.mp4" aria-label="The final build of Nuclear Plant from the road outside to the ending, 7 minutes 14 seconds."></video>
+      <figcaption><span data-l="en">The final build from the road outside to the ending, with no cuts in between. It follows the known route, so the pace is not a first-time player’s. Mostly quiet: the level has no ambient sound.</span><span data-l="zh" lang="zh-CN">定稿版从厂外路边一直到结局，中间没有剪辑。走的是已知路线，不代表第一次玩的速度。关卡没有环境音，所以大部分时间很安静。</span></figcaption></figure>
+  </div>
   <div class="sub" id="np-goals">
     <h3><span data-l="en">Design goals</span><span data-l="zh" lang="zh-CN">设计目标</span></h3>
     <ol class="goals"><li><h4><span data-l="en">Let the space lead</span><span data-l="zh" lang="zh-CN">用环境带路</span></h4>
@@ -367,8 +374,8 @@ if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||'
   <div class="sub two" id="np-next">
     <div class="stack">
       <h3 class="h3d"><span data-l="en">What’s next</span><span data-l="zh" lang="zh-CN">接下来</span></h3>
-      <ul class="next" data-l="en"><li>One thing from the second playtest is still open: a player with a weak sense of direction mixed up neighbouring rooms. Next, each area gets its own colour or feature.</li><li>A recorded walkthrough of the final build.</li><li>A final name.</li></ul>
-<ul class="next" data-l="zh" lang="zh-CN"><li>第二次试玩里还有一条没解决：一位方向感弱的玩家分不清相邻的几间房。下一步会给每个区域一个自己的颜色或特征。</li><li>录定稿的通关视频。</li><li>定下正式名字。</li></ul>
+      <ul class="next" data-l="en"><li>One thing from the second playtest is still open: a player with a weak sense of direction mixed up neighbouring rooms. Next, each area gets its own colour or feature.</li><li>A final name.</li></ul>
+<ul class="next" data-l="zh" lang="zh-CN"><li>第二次试玩里还有一条没解决：一位方向感弱的玩家分不清相邻的几间房。下一步会给每个区域一个自己的颜色或特征。</li><li>定下正式名字。</li></ul>
     </div>
     <div class="stack">
       <h3 class="h3d"><span data-l="en">How I work</span><span data-l="zh" lang="zh-CN">工作方式</span></h3>
@@ -408,7 +415,7 @@ if(location.hash==='#zh'||s==='zh'||(s===null&&/^zh/i.test(navigator.language||'
 </footer>
 </div>
 <dialog class="zoom" id="zoom" aria-label="Enlarged image"><div class="zoom-stage"></div><p class="zoom-cap"></p><button type="button" class="zoom-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></dialog>
-<script>var PLAY_URL='https://drive.google.com/file/d/1mu-aUuy3RJThd83h0DRr940jmb0gG4t6/view?usp=sharing', VIDEO_URL='';</script>
+<script>var PLAY_URL='https://drive.google.com/file/d/1mu-aUuy3RJThd83h0DRr940jmb0gG4t6/view?usp=sharing', VIDEO_URL='#np-video';</script>
 <script src="assets/site.js"></script>
 </body>
 </html>
