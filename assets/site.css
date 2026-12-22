@@ -284,6 +284,23 @@ html[data-lang="zh"] .beat-text h3{font-size:clamp(19px,1.8vw,22px);line-height:
 .plan .rest{fill:var(--lantern);stroke:var(--ink);stroke-width:1.4}
 .plan .lock{fill:var(--ink)}
 .plan .lead{stroke:var(--ink);stroke-width:1;fill:none}
+/* Nuclear Plant plan: three floors on one sheet; beats 4 and 5 bring the two lower floors to the front */
+.np .out{fill:#fff;stroke:#8FA0B6;stroke-width:.9;stroke-linejoin:round}
+.np .blue{fill:#2E74B5}
+.np .lift path{stroke:var(--ink);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.np .view{stroke:var(--lantern);stroke-width:1.6;stroke-dasharray:6 6;fill:none}
+.np[data-phase] .view{opacity:0}
+.np[data-phase="1"] .v1,.np[data-phase="2"] .v2{opacity:1}
+.np .f0.b2{fill:#A3B4C9}
+.np .deep{opacity:.4}
+.np .up,.np .top,.np .low,.np .mk-t,.np .mk-b,.np .view{transition:opacity var(--t2) var(--ease)}
+.np .up{opacity:0}
+.np .mk-b,.np[data-phase="2"] .mk-t{opacity:.18}
+.np[data-phase="2"] .up,.np[data-phase="2"] .mk-b{opacity:1}
+.np[data-phase="2"] .top,.np[data-phase="2"] .low{opacity:.3}
+/* on phones the numbers shrink to dots, so give them a wider area to tap */
+.plan.np .bm .hit{fill:none;stroke:none;pointer-events:none}
+@media (max-width:700px){.plan.np .bm:not(.on) .hit{pointer-events:all}}
 
 /* design sections */
 
