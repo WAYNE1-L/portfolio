@@ -11,7 +11,7 @@ Object.assign(ZH, {
   'The first time, form check has to be downloaded: about {} MB. After that it works without a connection.':'第一次用要先下载，大约 {} MB。下载好以后没有网络也能用。', 'Your video stays on this phone.':'视频只在这台手机里处理，不上传。', 'Download and choose a video':'下载并选视频'
 });
 
-const WEBV = ['35510142', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
+const WEBV = ['73935992', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
 
 /* ---------- the first page, before the introduction: where to open it, and where the log is ---------- */
 const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), isPhone = isIOS || /Android/.test(UA), inChat = /MicroMessenger|QQ\/|Weibo|Instagram|FBAN|Line\//.test(UA);
@@ -76,7 +76,7 @@ const myTurn = () => { const o = localStorage.getItem(OWNER); return held && (!o
 const ODD = {}, odd = p => { const [c, id] = p.split('/'); return /^[\w-]+\/[\w-]{1,80}$/.test(p) && (!COLS.includes(c) || c === 'settings' && !SET.includes(id) || c === 'state' && id !== 'session'); };
 { const a = apply, d = docsOf; apply = (p, raw) => odd(p) ? (booted || (ODD[p] = raw), false) : a(p, raw); docsOf = () => ({...ODD, ...d()}); }
 const aiKept = () => { aiSave(); const j = localStorage.getItem(AIK); return j === JSON.stringify(AIS) || !j && !aiOn(); };
-const leave = () => { held = false; gone = true; WEB.eyeOff?.(); for (const e of [document.documentElement, ...document.querySelectorAll('dialog')]) e.inert = true; Object.values(wGoing).forEach(x => x.abort()); location.replace('other.html'); };
+const leave = () => { if (!upBack && booted) try { sessionStorage.setItem(UPK, upKeep()); } catch (e) {} held = false; gone = true; WEB.eyeOff?.(); for (const e of [document.documentElement, ...document.querySelectorAll('dialog')]) e.inert = true; Object.values(wGoing).forEach(x => x.abort()); location.replace('other.html'); };
 const own = o => new Promise((ok, no) => navigator.locks.request('workout', o, l => { ok(!!l); return l && new Promise(r => { letGo = r; }); }).catch(no));
 async function take() {
   let again = 0;
@@ -88,11 +88,65 @@ async function take() {
   if (again || WAS !== webKept()) return location.reload();
   try { localStorage.setItem(OWNER, ME); } catch (e) { localStorage.removeItem(OWNER); }   // the others see that as well
   held = true; document.documentElement.inert = false; if (room) room.onmessage = ({data:d}) => { if (!d.ask || !held) return; saveAll(); if (!lsOK || !aiKept()) return room.postMessage({to:d.ask, full:1}); room.postMessage({to:d.ask}); leave(); letGo?.(); };
-  lastSaved = ''; save();
+  lastSaved = ''; save(); upDone();
 }
 take();
 addEventListener('storage', e => { if (e.key === OWNER && held && e.newValue !== ME) leave(); }); addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 /* ---------- a new version ----------
-   sw.js fetches it while you use this one, and shows it the next time the page is opened */
-navigator.serviceWorker?.register('sw.js').then(r => addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }), () => {});
+   sw.js fetches it while you use this one, checks it, and notes it down as next. Opening the page moves on to next, so a tap on the note above the page only has to save everything and open the page again.
+   Nobody closes an app on the Home Screen, so it also looks when you come back to it, when the connection is back, and every half hour. */
+Object.assign(ZH, {'New version, tap to update':'有新版，点一下更新', 'Update':'更新', 'Updating…':'正在更新', 'Updated':'已更新', 'Not updated':'没更新成', 'Something couldn’t be saved, this phone may be full. Save a backup in Settings, then try again.':'有东西没存上，手机可能满了。先到设置里保存一份备份，再点更新。', 'This phone may be full. It tries again the next time you open the app.':'手机可能满了。下次打开时会再试。', 'The new version is gone from this phone. Keep using this one, you’ll be told about the next.':'下好的新版被手机清掉了。先接着用这一版，下次有新版再告诉你。'});
+const upV = k => k?.split('-')[1], upBox = Object.assign(document.createElement('div'), {id:'fresh'}); upBox.setAttribute('role', 'status'); $('#app').before(upBox);
+let upNew = null, upNo = '', upGo = 0, upSaid = '', upAt = 0;   // what is ready: {v, at, zh, en}, the one you closed the note about, whether it is being put in, what the note says, and when it last looked
+async function upFind() {
+  try {
+    const about = async k => (k && await (await (await caches.open(k)).match('news.json'))?.json()) || {at:0}, all = await caches.keys(), next = await (await (await caches.open('workout-state')).match('next'))?.text();
+    if (!all.includes(next) || upV(next) === WEBV[0] || !await (await caches.open(next)).match('./')) return upNew = null;
+    const n = await about(next), mine = all.find(k => upV(k) === WEBV[0]); if (n.at >= (await about(mine)).at) return upNew = {...n, v:upV(next)};
+    await navigator.locks?.request('workout-files', async () => { const s = await caches.open('workout-state'); if (await (await s.match('next')).text() === next) await s.put('next', new Response(mine)); }); return upNew = null;   // an older one. A sw.js from before this note existed doesn't look at that, and would open it next time
+  } catch (e) { return upNew = null; }
+}
+async function upSeek() {
+  if (document.hidden || !navigator.serviceWorker) return; upFind(); if (navigator.onLine === false || Date.now() - upAt < 6e5) return; upAt = Date.now();
+  const see = w => w?.addEventListener('statechange', () => { if (w.state === 'installed') upFind(); if (w.state === 'redundant') upAt = 0; });   // cut off halfway: the next chance is a new one
+  try { const r = await navigator.serviceWorker.register('sw.js'); see(r.installing); r.onupdatefound = () => see(r.installing); await r.update(); } catch (e) { upAt = 0; }
+}
+upSeek(); for (const t of ['visibilitychange','online']) addEventListener(t, upSeek); setInterval(upSeek, 18e5);
+
+/* busy: no note at all. A workout counts until an hour and a half after its last set. hold: it doesn't come in right now, because the page would move under your finger or you wouldn't see it */
+const upBusy = () => !held || !!S.ui.hi || inSes() || S.restEnd > Date.now() || !!S.ses && Date.now() - Math.max(S.ses.at, S.ses.t || 0) < 54e5 || !!AIS.job || !!OF?.busy;
+const upHold = () => document.hidden || typing() || down || !!sort || !!sheetFn || !!$('dialog[open]') || !!vt || !!$('#toast.on') || scrollY > 4;
+const upSay = () => { const t = upNew[zh() ? 'zh' : 'en'], h = `<div>${dis(upGo, btn('upGo', `<span class="tx"><b>${tx`New version, tap to update`}</b>${t ? `<small>${esc(t)}</small>` : ''}</span><i>${upGo ? tx`Updating…` : tx`Update`}</i>`, {}, 'go'))}${dis(upGo, btn('upNo', ic('x'), {}, 'del', tx`Close`))}</div>`; if (h !== upSaid) upBox.innerHTML = upSaid = h; };
+/* the page below slides to its new place, from where it is on the screen now */
+function upTurn(on) {
+  const top = () => $('#app main').getBoundingClientRect().top, a = top(), y = scrollY, L = upBox.classList; L.remove('bye'); L.toggle('on', on);
+  if (!on && y) scrollTo({top:Math.max(0, y - a + top()), behavior:'instant'}); if (vt || document.hidden) return; const d = a - top();
+  if (!calm.matches && Math.abs(d) > 1) $('#app main').animate([{transform:`translateY(${d}px)`}, {transform:'none'}], {duration:360, easing:OUT});
+  if (on) return upBox.animate([{opacity:0, transform:calm.matches ? 'none' : 'translateY(-10px)'}, {opacity:1, transform:'none'}], {duration:calm.matches ? 160 : 360, easing:OUT});
+  L.add('bye'); upBox.animate([{opacity:1}, {opacity:0}], {duration:160, easing:'ease-out', fill:'forwards'}).onfinish = e => { L.remove('bye'); e.target.cancel(); };
+}
+function upShow(only) {   // only: with a redraw, which may take it away or change its language, but never brings it in
+  if (upGo) return upNew && upSay(); const on = upBox.classList.contains('on'), can = !!upNew && upNew.v !== upNo && !upBusy();
+  if (on && !can) upTurn(false); else if (on) upSay(); else if (can && !only && !upHold()) { upSay(); upTurn(true); }
+}
+{ const r = render; render = () => { r(); upShow(1); }; } setInterval(() => { if (upNew || upBox.classList.contains('on')) upShow(); }, 1000);
+
+/* what is only on this page and not in the log: where you are, and everything typed and not sent. It waits in this window for the page to come back, after an update or after another window had its turn (leave) */
+const UPK = 'workout-back'; let upBack = null; try { upBack = JSON.parse(sessionStorage.getItem(UPK)); } catch (e) {}
+const upKeep = () => JSON.stringify({from:WEBV[0], to:upGo && upNew?.v, page:S.ui.page, FQ, FD, PT, LV, OF, typed:[...document.querySelectorAll('#app :is(input,textarea)[id]:not([type=file],[type=checkbox])')].filter(e => e.value !== e.defaultValue && !C[e.dataset.c]).map(e => [e.id, e.value])});
+if (upBack) { const d = draw, b = upBack; draw = () => {   // the first time only. It can be this window's turn before that (upDone), when app.js is slow to come
+  draw = d; try { if (pages[b.page]) S.ui.page = b.page; const t = v => typeof v === 'string' ? v : ''; FQ = t(b.FQ); FD = t(b.FD); PT = t(b.PT); LV = {...LV, ...b.LV}; OF = b.OF || null; d(); for (const [id, v] of b.typed) { const e = document.getElementById(id); if (e) e.value = v; } } catch (e) { S.ui.page = ''; d(); }
+}; }
+/* once this window may write, and the log is read: before that it isn't known which language to say it in */
+function upDone() { if (!upBack || gone) return; if (!booted) return setTimeout(upDone, 50); sessionStorage.removeItem(UPK); const b = upBack; upBack = null; if (!b.to) return; if (b.from !== WEBV[0]) { if (!$('#toast.on')) toast(tx`Updated`); } else { upNo = b.to; toast(tx`Not updated`, tx`This phone may be full. It tries again the next time you open the app.`); } }
+Object.assign(A, {
+  upNo() { upNo = upNew?.v || ''; upShow(); },
+  async upGo() {
+    if (upGo || !upNew || upBusy()) return; upGo = 1; upSay(); document.activeElement?.blur(); document.documentElement.inert = true; const stop = (...t) => { upGo = 0; if (gone) return; document.documentElement.inert = false; if (t[0]) toast(...t); upShow(); };
+    if (!await upFind()) return stop(tx`Not updated`, tx`The new version is gone from this phone. Keep using this one, you’ll be told about the next.`); if (gone || upBusy() || sheetFn) return stop();
+    lastSaved = ''; saveAll(); let ok = lsOK && aiKept(); try { sessionStorage.setItem(UPK, upKeep()); } catch (e) { ok = false; }
+    if (!ok) { sessionStorage.removeItem(UPK); return stop(tx`Not updated`, tx`Something couldn’t be saved, this phone may be full. Save a backup in Settings, then try again.`); }
+    history.scrollRestoration = 'manual'; setTimeout(stop, 1e4); location.reload();   // still here after ten seconds: then it can be used again
+  }
+});

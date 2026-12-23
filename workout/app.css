@@ -391,3 +391,14 @@ button.lift:active{opacity:1}.lift input{background:var(--liftf)}
 #eye>i:after{content:'';position:absolute;inset:0;border-bottom:2px solid #b4fa16;background:linear-gradient(transparent 70%,rgb(180 250 22/.22));animation:look 2.2s cubic-bezier(.45,0,.55,1) infinite}#eye.got>i:after{content:none}@keyframes look{0%{transform:translateY(-100%);opacity:0}15%,80%{opacity:1}100%{transform:none;opacity:0}}@media (prefers-reduced-motion:reduce){#eye>i:after{content:none}}
 #eye button{background:rgb(0 0 0/.6);color:#fff;border-radius:99px}#eye .rnd{position:absolute;top:max(12px,env(safe-area-inset-top));right:16px;width:48px;height:48px}#eye .typ{min-height:50px;padding:0 24px;margin-top:18px;font-size:17px;font-weight:600}
 #eye>div{position:absolute;inset:auto 0 max(24px,env(safe-area-inset-bottom));padding:0 28px;text-align:center;text-shadow:0 1px 3px rgb(0 0 0/.6)}#eye p{margin:0 0 6px;font-size:18px;line-height:1.35;font-weight:650;color:#fff;text-wrap:balance}#eye small{display:block;text-wrap:balance;font-size:14px;line-height:1.4;color:#fff}
+
+/* the web version's note about a new version (web.js). It is on top of the page and part of it: the title comes below, nothing is covered, and it scrolls away with the rest */
+#fresh{--gut:clamp(14px,calc(14.3vw - 37.5px),20px);max-width:460px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) var(--gut) 0;view-transition-name:fresh}
+#fresh:not(.on,.bye){display:none}#fresh.bye{position:absolute;inset:0 0 auto;pointer-events:none;view-transition-name:none}#fresh.on+#app main{padding-top:14px}
+#fresh>div{display:flex;align-items:center;background:var(--glb);border-radius:16px}
+#fresh .go{flex:1;display:flex;align-items:center;gap:10px;min-height:60px;padding:9px 0 9px 16px;text-align:left}#fresh .go:active{transform:scale(.98)}
+#fresh .tx b{font-weight:600;font-size:16px;line-height:21px;text-wrap:balance}#fresh .tx small{margin-top:1px;font-size:14px;line-height:19px;color:var(--ink);opacity:.72;text-wrap:pretty;overflow-wrap:anywhere}
+#fresh i{flex:none;display:grid;place-items:center;min-height:36px;padding:0 15px;border-radius:99px;background:var(--acc);color:var(--on);font-style:normal;font-weight:650;font-size:15px}
+#fresh .del{flex:none;height:48px}#fresh .go:disabled{opacity:1}#fresh .go:disabled i{opacity:.6}
+::view-transition-old(fresh):not(:only-child){display:none}::view-transition-new(fresh):not(:only-child){animation:none}html[data-nav=all] #fresh{view-transition-name:none}
+@media(prefers-reduced-motion:reduce){#fresh .go:active{transform:none}}
