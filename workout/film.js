@@ -2,7 +2,8 @@
 IC.film = '<rect x="3" y="6.5" width="12" height="11" rx="3"/><path d="M15 10.8l5-2.8v8l-5-2.8z"/>';
 const filmOf = n => typeof fact === 'function' ? fact(EX(n)) : null;   // what the exercise library says about it
 const filmable = n => !['s','c'].includes(filmOf(n)?.t);   // stretches and cardio have no reps to look at
-const filmB = n => !filmable(n) ? '' : btn('film', ic('film') + `<span>${tx`Check form from a video`}</span>`, {n}, 'ghost wide film');
+const filmB = n => !filmable(n) ? '' : btn('film', ic('film') + `<span>${tx`Form check`}</span>`, {n}, 'ghost film');
+const filmR = n => !filmable(n) ? '' : btn('film', `<i class="gl">${ic('film')}</i><span class="tx"><b>${tx`Check form from a video`}</b></span>${ic('chev')}`, {n}, 'rw mvr');
 const filmPick = document.createElement('input'); filmPick.type = 'file'; filmPick.accept = 'video/*'; filmPick.hidden = true; filmPick.id = 'filmpick'; document.body.append(filmPick);
 let filmFor = null;                      // {n: exercise, ses, z: the workout and the set it can fill in}
 const filmSet = x => x.z && S.ses === x.ses && !x.z.done && S.ses.items.some(i => i.ex === x.n && i.sets.includes(x.z)) ? x.z : null;   // only while that very set is still there and not logged

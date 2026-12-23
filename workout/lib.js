@@ -48,7 +48,7 @@ const gearChips = (a, all, k) => { const n = {}; all.forEach(e => { const g = ge
 const exLine = (e, g) => { const f = fact(e), t = rec(e.n).top, w = say(EQN[f.e]), kind = f.t === 's' ? say('Stretch') : w; return t ? tx`${g ? kind : say(partOf(f))}, best ${esc(wl(e.n, t.w))} × ${t.r}` : g ? comma(kind, f.l ? say(LEVEL[f.l]) : '') : comma(say(partOf(f)), kind); };
 const exRows = (L, g, a, info) => L.slice(0, LMAX).map((e, i) => { const f = fact(e), b = `${movePic(e.n)}<span class="tx"><b>${esc(say(e.n))}</b><small>${exLine(e, g)}</small></span>`, row = i < 14 ? ` data-row="ex:${esc(e.n)}"` : ''; return info ? `<div class="rw lx"${row}>${btn(a, b, {n:e.n}, 'pkb')}${btn('pkInfo', ic('info'), {n:e.n}, 'inf', tx`How to do ${say(e.n)}`)}</div>` : `<button type="button" class="rw lx" data-a="${a}" data-n="${esc(e.n)}"${row}>${b}${ic('chev')}</button>`; }).join('');
 const exList = (R, g, a, info) => R.L.length ? group(exRows(R.L, g, a, info), 'exs') + (R.L.length > LMAX ? `<p class="note mid">${tx`${R.L.length - LMAX} more. Type a name or choose a body part to narrow it down.`}</p>` : '') : `<p class="lead">${a === 'exl' ? tx`Nothing matches. Try another name, a muscle or a piece of equipment.` : tx`Nothing matches. You can add it below.`}</p>`;
-const findBox = (id, v) => `<label class="srch">${ic('find')}<input id="${id}" type="search" placeholder="${tx`Search by name, muscle or equipment`}" aria-label="${tx`Search exercises`}" value="${esc(v)}" autocomplete="off" autocorrect="off" enterkeyhint="search"></label>`;
+const findBox = (id, v) => `<label class="srch">${ic('find')}<input id="${id}" type="search" placeholder="${tx`Name, muscle or equipment`}" aria-label="${tx`Search exercises`}" value="${esc(v)}" autocomplete="off" autocorrect="off" enterkeyhint="search"></label>`;
 
 /* ---------- the page ---------- */
 const libGrid = () => { const n = {}, from = LV.from; LV.from = ''; libAll().forEach(e => { const g = partOf(fact(e)); n[g] = (n[g] || 0) + 1; }); return `<div class="parts">${Object.keys(PARTS).map(g => btn('libG', `<b>${say(g)}</b><small>${n[g]}</small><span class="art"${from === g ? ' style="view-transition-name:hero"' : ''}>${partPic(g)}</span>${ic('chev')}`, {g}, 'part', tx`${say(g)}, ${n[g]} exercises`)).join('')}</div>`; };
@@ -56,7 +56,7 @@ const libBody = () => LV.q.trim() ? exList(libFind(LV.q, '', ''), '', 'exl') : l
 const library = () => { askSteps();
   if (!LV.g) return `${head(tx`Exercises`, tx`${libAll().length} exercises, and how to do them`)}${findBox('libq', LV.q)}<div id="libr">${libBody()}</div>`;
   const R = libFind('', LV.g, ''), L = LV.k ? R.all.filter(e => gearOf(fact(e)) === LV.k) : R.all;
-  return `<header class="top lhead">${btn('libG', ic('back'), {g:''}, 'glass rnd', tx`Back`)}${langB()}<div><h1>${say(LV.g)}</h1><p class="sub">${tx`${L.length} exercises`}</p></div><span class="art" style="view-transition-name:hero">${partPic(LV.g)}</span></header>${gearChips('libK', R.all, LV.k)}${exList({L}, LV.g, 'exl')}`; };
+  return `<div class="tb pgb lb">${btn('libG', ic('back'), {g:''}, 'glass rnd', tx`Back`)}</div><header class="top lhead"><div><h1>${say(LV.g)}</h1><p class="sub">${tx`${L.length} exercises`}</p></div><span class="art" style="view-transition-name:hero">${partPic(LV.g)}</span></header>${gearChips('libK', R.all, LV.k)}${exList({L}, LV.g, 'exl')}`; };
 pages.lib = library;
 
 /* ---------- one exercise ---------- */

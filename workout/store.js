@@ -19,9 +19,9 @@ const cBody = L => arr(L).filter(b => Array.isArray(b) && /^\d{8}$/.test(b[0]) &
 /* kcal, protein, carbs, fat. A number nobody knows stays null: it is not zero */
 const numOr = x => typeof x === 'number' || typeof x === 'string' && x.trim() ? Number.isFinite(+x) ? +x : null : null;
 const cV = v => [0,1,2,3].map(i => { const x = numOr(arr(v)[i]); return x == null ? null : r1(N(x,0,1e5)); });
-const cFood = f => ({n:T(f.n,80) || 'Food', u:['ml','x'].includes(f.u) ? f.u : 'g', per:N(f.per,.01,5000,100), v:cV(f.v), ...(+f.sv > 0 ? {sv:N(f.sv,.01,5000)} : {}), ...(+f.pk > 0 ? {pk:N(f.pk,.01,5000)} : {}), ...(/^\d{8,14}$/.test(f.b) ? {b:String(f.b)} : {}), by:['off','usda'].includes(f.by) ? f.by : 'me', ...(f.gone ? {gone:1} : {})});
+const cFood = f => ({n:T(f.n,80) || 'Food', u:['ml','x'].includes(f.u) ? f.u : 'g', per:N(f.per,.01,5000,100), v:cV(f.v), ...(+f.sv > 0 ? {sv:N(f.sv,.01,5000)} : {}), ...(+f.pk > 0 ? {pk:N(f.pk,.01,5000)} : {}), ...(/^\d{8,14}$/.test(f.b) ? {b:String(f.b)} : {}), by:['off','usda','ai'].includes(f.by) ? f.by : 'me', ...(f.gone ? {gone:1} : {})});
 /* two things can't have the same time: it is what tells them apart. The second one moves by a bit of a millisecond, so it never lands on another */
-const cMeals = (L, had = new Map()) => objs(L).filter(e => +e.at > 0 && +e.q > 0 && /^[\w-]{1,80}$/.test(e.f || '')).map(e => { const t = N(e.at,0,1e14), k = had.get(t) || 0; had.set(t, k + 1); return {at:t + k / 4096, f:e.f, q:N(e.q,.01,5000), u:['ml','x'].includes(e.u) ? e.u : 'g', v:cV(e.v)}; });
+const cMeals = (L, had = new Map()) => objs(L).filter(e => +e.at > 0 && +e.q > 0 && /^[\w-]{1,80}$/.test(e.f || '')).map(e => { const t = N(e.at,0,1e14), k = had.get(t) || 0; had.set(t, k + 1); return {at:t + k / 4096, f:e.f, q:N(e.q,.01,5000), u:['ml','x'].includes(e.u) ? e.u : 'g', v:cV(e.v), ...(e.g ? {g:1} : {})}; });
 function clean(path, d) {
   const [c, id] = path.split('/'); if (!COLS.includes(c) || !/^[\w-]{1,80}$/.test(id || '') || !d || typeof d !== 'object') return null;
   if (c === 'programs') return !Array.isArray(d.days) ? null : {name:T(d.name) || 'Program', at:N(d.at,0,1e14), days:arr(d.days).map(x => ({name:T(x?.name) || 'Day', wd:x?.wd == null ? null : N(x.wd,0,6), items:arr(x?.items).map(cItem)}))};

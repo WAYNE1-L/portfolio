@@ -7,7 +7,7 @@ const moveB = n => moveFig !== false && moveIn(n) ? `<move-fig data-n="${esc(n)}
 /* the three lines: null for an exercise that has none, 0 while they are loading */
 const moveSay = n => !moveIn(n) || moveWords === false ? null : moveWords ? moveWords[n][zh() ? 1 : 0] : 0;
 /* on the page of an exercise you have done, your results come first and this opens the figure */
-const moveRow = n => moveFig === false || !moveIn(n) ? '' : group(btn('exHow', `${movePic(n)}<span class="tx"><b>${tx`How to do it`}</b><small>${tx`A moving figure and three tips`}</small></span>${ic('chev')}`, {n}, 'rw mvr'));
+const moveRow = n => moveFig === false || !moveIn(n) ? '' : btn('exHow', `${movePic(n)}<span class="tx"><b>${tx`How to do it`}</b><small>${tx`A moving figure and three tips`}</small></span>${ic('chev')}`, {n}, 'rw mvr');
 const moveLines = () => import('./moves/words.js').then(m => { moveWords = m.W; }, () => { moveWords = false; }).then(() => { if (sheetFn && document.querySelector('.hw')) redrawLater(); });
 const moveOff = () => { if (moveFig === false) return; moveFig = false; redrawLater(); };
 A.moveHold = () => { moveStill = !moveStill; };

@@ -14,5 +14,4 @@ const howSheet = () => {
   ${rule(tx`Estimated max`, tx`Weight × (1 + reps ÷ 30). It estimates what you could lift once. It is not a target to try.`, tx`More than 15 reps count as 15.`, tx`The Epley formula. Estimates like this are closest with fewer than 10 reps.`, paper('max'))}
   ${rule(tx`First time, and warm-up`, tx`A barbell starts empty, machines at ${small}, dumbbells at ${small} each. Warm-up sets are half, then three quarters of the weight, with the empty bar first on a barbell.`, tx`All of it. Start light and see how it feels.`)}
   <p class="note">${tx`This is general training information, not medical advice. If you have an injury or a health condition, or something hurts, ask a doctor first.`}</p>`; };
-const howB = (cls, more = '') => btn('how', tx`How weights are worked out` + more, {}, cls);
 A.how = () => sheet(howSheet);

@@ -9,7 +9,9 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const ymd = d => { return d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0'); };
 const today = () => ymd(new Date());
 const toDate = s => new Date(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8));
-const fmtD = (s, est) => { const x = toDate(s).toLocaleDateString(loc(), est ? {month:'short',year:'numeric'} : {month:'short',day:'numeric',year:'numeric'}); return est ? tx`about ${x}` : x; };
+/* the year is only there when it isn't this one */
+const yearOf = s => String(s).slice(0,4) === String(new Date().getFullYear()) ? {} : {year:'numeric'};
+const fmtD = (s, est) => { const x = toDate(s).toLocaleDateString(loc(), {month:'short', ...(est ? {} : {day:'numeric'}), ...yearOf(s)}); return est ? tx`about ${x}` : x; };
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state. store.js loads and saves it ---------- */
@@ -44,7 +46,7 @@ function wlEn(n, lb) {            // weight label the way it is loaded. Stored t
   return W(lb);
 }
 const sideOf = (n, lb) => (lb - barOf(n)) / 2;
-const sideLabel = (n, lb) => isBar(n) && lb >= barOf(n) ? tx`${conv(sideOf(n, lb))} a side` : '';
+const sideLabel = (n, lb) => !isBar(n) || lb < barOf(n) ? '' : conv(sideOf(n, lb)) ? tx`${conv(sideOf(n, lb))} a side` : EX(n).k === 'bar' ? tx`Just the bar` : '';
 /* one plate of a machine's stack, or the next dumbbell, when you set it: some go up by 10 or 15 lb */
 const stepOf = n => S.steps[n] ?? defStep(n), stepped = n => ['stack','db','assist'].includes(EX(n).k);
 const defStep = n => S.unit === 'kg' ? 2.5 * LB : ({bar:5, ez:5, smith:5, plate:5, db:5}[EX(n).k] || 2.5);

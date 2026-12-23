@@ -43,12 +43,12 @@ const liftIsReps = n => ['bw','assist'].includes(EX(n).k);
 function liftPts(n) { const by = new Map(), reps = liftIsReps(n), top = S.ui.lm === 'top'; rec(n).good.forEach(s => { const v = reps ? s.r : top ? s.w : e1rm(s.w, s.r); if (v && (!by.has(s.d) || by.get(s.d) < v)) by.set(s.d, v); }); return [...by.entries()].sort((a,b) => a[0] < b[0] ? -1 : 1).map(([d,v]) => ({d, v:reps ? v : top ? Math.round(conv(v) * 2) / 2 : Math.round(conv(v))})); }
 const RG = [['1m','1M','1 month',31],['3m','3M','3 months',92],['6m','6M','6 months',183],['1y','1Y','1 year',366],['all','All','All',1e5]];
 const cut = (P, k) => { const n = RG.find(r => r[0] === k)[3], from = n > 9999 ? '0' : back1(n); return P.filter(p => p.d >= from); };
-const dShort = (d, yr) => toDate(d).toLocaleDateString(loc(), yr ? {month:'short', year:'numeric'} : {month:'short', day:'numeric'});
+const dShort = (d, yr) => toDate(d).toLocaleDateString(loc(), yr && yearOf(d).year ? {month:'short', year:'numeric'} : {month:'short', day:'numeric'});
 const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(r1(v));
 function spark(P, c) { P = P.slice(-16); if (P.length < 2) return '<svg class="sp" viewBox="0 0 70 26" aria-hidden="true"></svg>'; const v = P.map(p => p.v), lo = Math.min(...v), hi = Math.max(...v), t = P.map(p => +toDate(p.d)), X = i => 3 + (t[i]-t[0]) / Math.max(1, t.at(-1)-t[0]) * 62, Y = i => 22 - (v[i]-lo) / (hi-lo || 1) * 18; return `<svg class="sp" viewBox="0 0 70 26" aria-hidden="true"><path d="M${v.map((_,i) => X(i).toFixed(1) + ' ' + Y(i).toFixed(1)).join('L')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(v.length-1).toFixed(1)}" cy="${Y(v.length-1).toFixed(1)}" r="2.8" fill="${c}"/></svg>`; }
 /* what stands under the plot: months, years on a long one, and the first and last day on a short one */
 function dateTicks(t0, t1, X, W) {
-  const a = new Date(t0), months = (t1 - t0) / 2.63e9, end = [[X(t0), 'start', dShort(ymd(a))], [X(t1), 'end', dShort(ymd(new Date(t1)))]]; if (months < 2) return end;
+  const a = new Date(t0), months = (t1 - t0) / 2.63e9, end = [[X(t0), 'start', fmtD(ymd(a))], [X(t1), 'end', fmtD(ymd(new Date(t1)))]]; if (months < 2) return end;
   const by = months > 30 ? 12 : [1,2,3,6].find(n => months / n <= 6.5), out = [];
   for (let m = new Date(a.getFullYear(), by === 12 ? 12 : a.getMonth() + 1, 1); +m <= t1; m.setMonth(m.getMonth() + by)) if (X(+m) < W - 24) out.push([X(+m), 'start', m.toLocaleDateString(loc(), by === 12 ? {year:'numeric'} : {month:'short'})]);
   const f = out[0]; if (by < 12 && f && f[0] - X(t0) > 40) out.unshift([X(t0), 'start', a.toLocaleDateString(loc(), {month:'short'})]);
@@ -59,8 +59,8 @@ function niceTicks(lo, hi) { const raw = (hi - lo) / 2.2 || 1, p = 10 ** Math.fl
 function plot(id, all, o) {
   const key = 'rg' + (o.kind || ''), rg = S.ui[key] || (o.kind === 'b' ? '3m' : '6m'); let P = cut(all, rg), note = '';
   if (P.length < 2 && all.length > 1) { P = all.slice(-8); note = tx`Few points in this range, so these are the latest 8.`; }
-  const top = (v, d, live = 1) => `<div class="rd"><p>${o.head || ''}<b${live ? ' data-rv' : ''}>${v}<small> ${o.unit}</small></b></p><p>${o.sub || ''}<span${live ? ' data-rd' : ''}>${d}</span></p></div>`;
-  if (P.length < 2) return `<div class="plot">${P.length ? top(P[0].v, fmtD(P[0].d), 0) : o.head ? `<div class="rd"><p>${o.head}</p><p>${o.sub || ''}</p></div>` : ''}<p class="note">${tx`The trend shows up after two entries.`}</p></div>`;
+  const top = (v, d, live = 1) => `<div class="rd"><div>${o.head || ''}<b${live ? ' data-rv' : ''}>${v}<small> ${o.unit}</small></b></div><div>${o.sub || ''}<span${live ? ' data-rd' : ''}>${d}</span></div></div>`;
+  if (P.length < 2) return `<div class="plot">${P.length ? top(P[0].v, fmtD(P[0].d), 0) : o.head ? `<div class="rd"><div>${o.head}</div><div>${o.sub || ''}</div></div>` : ''}<p class="note">${tx`The trend shows up after two entries.`}</p></div>`;
   const seg = `<div class="segs rg" data-ind="${key}">${RG.map(([k,n,long]) => `<button type="button" data-a="rg" data-key="${key}" data-k="${k}" aria-current="${rg === k}" aria-label="${tx(long)}">${tx(n)}</button>`).join('')}</div>`;
   const w = 340, h = o.h || 170, L = 2, R = 40, T = 12, B = 30, v = P.map(p => p.v), pad = Math.max((Math.max(...v) - Math.min(...v)) * .12, .5), lo = Math.min(...v) - pad, hi = Math.max(...v) + pad;
   const t0 = +toDate(P[0].d), t1 = +toDate(P.at(-1).d), Xt = t => L + (t - t0) / Math.max(1, t1 - t0) * (w - L - R), X = d => Xt(+toDate(d)), Y = y => T + (hi - y) / (hi - lo) * (h - T - B), long = t1 - t0 > 2e10;

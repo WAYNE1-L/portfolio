@@ -21,7 +21,7 @@ Object.assign(ZH, {
   'Pick a company and paste a key from your account there. It looks at your training and suggests changes; nothing changes until you tap.':'选一家服务商，填上你在那里申请的密钥，它就能看你的训练、提修改建议。要改什么都会先给你看，你点了才改。',
   'Company':'服务商', 'Model':'模型', 'Key':'密钥', 'Paste the key here':'把密钥粘贴到这里', 'Saved on this phone':'已存在这台手机里', 'Get a key from {}':'去{}申请密钥', 'Suggested':'推荐', 'All models':'全部模型', 'Another model…':'填别的模型…', 'Model name':'模型名', 'Address':'接口地址',
   'Check and connect':'检查并连接', 'Checking…':'正在检查…', 'Delete this key':'删除这个密钥', 'Key deleted':'密钥已删除', 'My AI':'我的 AI', 'Add another':'再接一家', 'Answered by':'回答的 AI',
-  'By connecting, you agree that when you ask, and after each workout, your plan, workouts, measurements and the app’s settings are sent from this phone straight to {}. Nothing goes through us. {} charges your account there for what you use.':'点连接就表示你同意：提问时和每次练完后，训练计划、训练记录、围度和应用设置会从这台手机直接发给{}，不经过我们。用了多少，由{}从你在那边的账户里扣。',
+  'By connecting, you agree that when you ask, and after each workout, your plan, workouts, what you ate, measurements and the app’s settings are sent from this phone straight to {}. Nothing goes through us. {} charges your account there for what you use.':'点连接就表示你同意：提问时和每次练完后，训练计划、训练记录、吃了什么、围度和应用设置会从这台手机直接发给{}，不经过我们。用了多少，由{}从你在那边的账户里扣。',
   'The key is encrypted on this phone. We can’t see it, and it isn’t in backups.':'密钥加密存在这台手机里，我们看不到，备份文件里也没有。', 'Look at each workout when I finish. It uses a little of your balance.':'每次练完自动分析，会用掉一点余额',
   '{} may use what you send to improve its models.':'{}可能会用这些内容改进它的模型。', 'On its free allowance, {} may use what you send to improve its products.':'如果用的是免费额度，{}可能会用这些内容改进它的产品。',
   'Fill in the key first':'先填密钥', 'Fill in the address and model first':'先填接口地址和模型名', 'The address starts with https://':'接口地址要以 https:// 开头',
@@ -43,7 +43,7 @@ function ownWhy(st, t) {
 /* the answer is asked for in a fixed shape. Where a company can't promise that, the words are looked through for it, and plain words still count as an answer */
 function ownRead(t) {
   t = String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim(); const a = t.indexOf('{'), z = t.lastIndexOf('}');
-  if (a >= 0 && z > a) try { const j = JSON.parse(t.slice(a, z + 1)); if (typeof j.reply === 'string' && j.reply.trim()) return {reply:j.reply, changes:Array.isArray(j.changes) ? j.changes.filter(c => c && typeof c === 'object') : [], plan:j.plan}; } catch (e) {}
+  if (a >= 0 && z > a) try { const j = JSON.parse(t.slice(a, z + 1)); if (typeof j.reply === 'string' && j.reply.trim()) return {reply:j.reply, changes:Array.isArray(j.changes) ? j.changes.filter(c => c && typeof c === 'object') : [], plan:j.plan, eaten:j.eaten}; } catch (e) {}
   if (!t || a >= 0) throw 'failed'; return {reply:t, changes:[]};
 }
 const ownSend = q => ownShell({do:'send', ...q}).catch(e => { throw ['off','slow','stop','key'].includes(e?.message ?? e) ? e?.message ?? e : 'failed'; });
@@ -86,7 +86,7 @@ function ownPart() {
     ${P.get ? btn('ownGet', gap(tx`Get a key from ${n}`) + svg('<path d="M8 16L16 8M9.500 8H16v6.500"/>'), {}, 'chip ownget') : ''}
     ${OF.bad ? `<p class="ownbad" role="alert"><b>${gap(ownSay(OF.bad, id)[0])}</b> ${ownSay(OF.bad, id)[1]}</p>` : ''}
     ${dis(OF.busy, btn('ownGo', OF.busy ? tx`Checking…` : tx`Check and connect`, {}, 'main wide'))}
-    <p class="note">${gap(tx`By connecting, you agree that when you ask, and after each workout, your plan, workouts, measurements and the app’s settings are sent from this phone straight to ${n}. Nothing goes through us. ${n} charges your account there for what you use.`, P.use === 1 ? tx`${n} may use what you send to improve its models.` : P.use ? tx`On its free allowance, ${n} may use what you send to improve its products.` : '', web('key') || tx`The key is encrypted on this phone. We can’t see it, and it isn’t in backups.`)}</p>
+    <p class="note">${gap(tx`By connecting, you agree that when you ask, and after each workout, your plan, workouts, what you ate, measurements and the app’s settings are sent from this phone straight to ${n}. Nothing goes through us. ${n} charges your account there for what you use.`, P.use === 1 ? tx`${n} may use what you send to improve its models.` : P.use ? tx`On its free allowance, ${n} may use what you send to improve its products.` : '', web('key') || tx`The key is encrypted on this phone. We can’t see it, and it isn’t in backups.`)}</p>
     ${c && !OF.busy ? btn('ownDrop', tx`Delete this key`, {}, 'chip bad') : ''}`;
 }
 pages.own = () => `${head(tx`AI settings`).replace('data-p=""', 'data-p="ai"')}${ownPart()}`;   // closing it goes back to the assistant
