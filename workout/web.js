@@ -5,17 +5,18 @@ Object.assign(ZH, {
   'The food list knows this pack, but not what is in it. Copy the numbers once, and the same barcode knows them next time.':'食品库里有这包，但没有营养数据。照包装填一次，下次输同样的条形码就认得。', 'This pack isn’t in the food list yet. Copy the numbers once, and the same barcode knows them next time.':'食品库里还没有这包。照包装填一次，下次输同样的条形码就认得。',
   'Tap ··· at the top right and choose to open this in the browser':'点右上角的 ···，选用浏览器打开', 'Tap the three lines beside the address, then Share. No three lines? Look for ··· or a square with an arrow':'点网址左边的三条线，再点“共享”。没有三条线，就找 ··· 或方框加箭头的按钮', 'Tap View More, Add to Home Screen, then Add':'点“查看更多”，选“添加到主屏幕”，再点“添加”', 'Open the browser’s menu and choose Add to Home screen or Install app':'打开浏览器的菜单，选“添加到主屏幕”或“安装应用”', 'Open it from the new icon':'从主屏幕的新图标打开',
   'Your log is only on this phone':'记录只存在这台手机里', 'Before you change phones or delete the icon, save a backup in Settings.':'换手机或删图标之前，先到设置里保存一份备份。', 'Your log is only on this phone. Before you change phones or delete the icon, save a backup in Settings.':'记录只存在这台手机里。换手机或删图标之前，先到设置里保存一份备份。', 'Use it here for now':'先在这里用', 'Got it':'知道了',
-  'Keep this page open to see the countdown. It can’t alert you once the phone is locked.':'倒计时要开着这个页面看，锁屏或切走后不会提醒你。', 'Web version {}':'网页版 {}', 'Licences':'开源许可',
+  'Keep this page open to see the countdown. It can’t alert you once the phone is locked.':'倒计时要开着这个页面看，锁屏或切走后不会提醒你。', 'Web version {}':'网页版 {}', 'Licences':'开源许可', 'Privacy policy':'隐私政策',
   'The key is kept in this phone’s browser, without the encryption the iPhone app has. We can’t see it, and it isn’t in backups.':'密钥存在这台手机的浏览器里，没有 iPhone 应用里的那层加密。我们看不到，备份文件里也没有。',
   'The first time, form check has to be downloaded: about {} MB. After that it works without a connection.':'第一次用要先下载，大约 {} MB。下载好以后没有网络也能用。', 'Your video stays on this phone.':'视频只在这台手机里处理，不上传。', 'Download and choose a video':'下载并选视频'
 });
 
-const WEBV = ['58374414', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
+const WEBV = ['50057108', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
 
 /* ---------- the first page, before the introduction: where to open it, and where the log is ---------- */
 const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), isPhone = isIOS || /Android/.test(UA), inChat = /MicroMessenger|QQ\/|Weibo|Instagram|FBAN|Line\//.test(UA);
 const onHome = () => navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
 const metaTitle = document.querySelector('[name=apple-mobile-web-app-title]'), manLink = document.querySelector('[rel=manifest]');
+const privA = (k, row) => `<a${k} href="https://wayne1-l.github.io/portfolio/workout-log-privacy.html${zh() ? '' : '#en'}" target="_blank" rel="noopener">${row ? `<span class="tx"><b>${tx`Privacy policy`}</b></span>${ic('chev')}` : tx`Privacy policy`}</a>`;
 window.WEB = {
   first:() => .5,
   hi() {
@@ -26,12 +27,12 @@ window.WEB = {
       ${isPhone ? group(L.map((t, i) => `<div class="rw"><b class="dn">${i + 1}</b><span class="tx">${t}</span></div>`).join(''), 'wks') : ''}<p class="note">${tx`Your log is only on this phone. Before you change phones or delete the icon, save a backup in Settings.`}</p>${end(tx`Use it here for now`, 'ghost wide')}</main>`;
   },
   rest:() => `<p class="note mid">${tx`Keep this page open to see the countdown. It can’t alert you once the phone is locked.`}</p>`,
-  set:() => `<p class="note">${tx`Web version ${WEBV[0]}`}</p>${btn('webLic', tx`Licences`, {}, 'chip')}`,
+  set:() => `${group(privA(' class="rw" style="color:inherit;font-weight:inherit"', 1) + goR('webLic', tx`Licences`))}<p class="note">${tx`Web version ${WEBV[0]}`}</p>`,
   lang() { metaTitle.content = document.title; const to = zh() ? 'manifest-zh.webmanifest' : 'manifest.webmanifest'; if (manLink.getAttribute('href') !== to) manLink.setAttribute('href', to); },   // the name under the icon
   /* food: there is no scanner here, the digits are typed */
   fdTip:() => tx`Type a barcode or search`, fdCode:() => tx`Type a barcode`, fdTo:() => (zh() ? '' : ' ') + tx`They are sent to Open Food Facts, a public food list, to find the pack.`,
   fdHalf:() => tx`The food list knows this pack, but not what is in it. Copy the numbers once, and the same barcode knows them next time.`, fdNew:() => tx`This pack isn’t in the food list yet. Copy the numbers once, and the same barcode knows them next time.`,
-  key:() => tx`The key is kept in this phone’s browser, without the encryption the iPhone app has. We can’t see it, and it isn’t in backups.`
+  key:() => tx`The key is kept in this phone’s browser, without the encryption the iPhone app has. We can’t see it, and it isn’t in backups.` + ' ' + privA(' style="color:var(--tool,var(--ink));font-weight:550;text-decoration:none"')
 };
 A.webLic = async () => { const t = await fetch('LICENSE').then(r => r.text(), () => ''); if (t) { sheet(() => `<h2>${tx`Licences`}</h2><p class="note" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(t)}</p>`); draw(); } };
 

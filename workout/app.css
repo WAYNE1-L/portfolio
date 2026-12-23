@@ -274,7 +274,7 @@ button,.shead,.plot,.ck,.file{-webkit-user-select:none;user-select:none;-webkit-
 .huge.body{background:var(--cyf);color:var(--cyo)}.ghost.body{color:var(--cyt)}
 .mut{color:var(--mut)}.prt{color:var(--prt)}
 .bb{position:relative}
-#sheet>#toast{position:absolute;bottom:calc(100% + 10px);background:#3a3a3c}#sheet>#toast.low{bottom:auto;top:74px}
+#sheet>#toast{position:absolute;bottom:calc(100% + 10px);background:#3a3a3c}#sheet>#toast.low{bottom:auto;top:74px}#sheet:has(.fnd)>#toast.low{top:134px}
 @media(prefers-reduced-motion:reduce){::view-transition-group(*){animation:none}#toast{transform:none}.huge:active,.main:active,.wide:active,.stage:active,.file:active{transform:none}}
 .go{padding:16px}.go p{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.go p>b{width:100%;font-size:20px;font-weight:650}.go p span{color:var(--mut)}.go .rst b{font-family:var(--fn);font-variant-numeric:tabular-nums;color:var(--tool)}.go .huge{margin:14px 0 10px}.go .two2{margin:0;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 /* assistant */

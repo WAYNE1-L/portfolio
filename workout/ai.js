@@ -4,11 +4,12 @@
 const AIK = 'workout-ai-1', AI0 = {url:'', key:'', who:'', ais:[], own:{}, auto:true, talk:[], job:null};
 let AIS = {...AI0}, aiT = 0, aiOff = 0, aiEvery = 1200;   // aiOff: the computer did not answer just now
 try { AIS = {...AI0, own:{}, ...JSON.parse(localStorage.getItem(AIK))}; } catch (e) {}
-const aiSave = () => { try { localStorage.setItem(AIK, JSON.stringify(AIS)); } catch (e) {} };
+const aiSave = () => { try { localStorage.setItem(AIK, JSON.stringify(AIS)); return true; } catch (e) { return false; } };
 /* who can answer: the ones with a key of yours, written o-, and then the ones on the computer */
 const aiOwn = id => id?.startsWith('o-') ? id.slice(2) : '', aiAll = () => [...ownIds().map(k => 'o-' + k), ...(AIS.key ? AIS.ais : [])], aiOn = () => !!AIS.key || ownIds().length > 0, aiFix = () => { if (!aiAll().includes(AIS.who)) AIS.who = aiAll()[0] || ''; if (!aiOn()) AIS.talk = []; };
 const aiName = id => aiOwn(id) === 'custom' && AIS.own.custom ? AIS.own.custom.model : aiOwn(id) ? OWN[aiOwn(id)] ? ownN(aiOwn(id)) : '' : ({claude:'Claude', codex:'ChatGPT', gemini:'Gemini', grok:'Grok'}[id] || id);
 Object.assign(ZH, {
+  'Nothing was changed':'没有改动', 'This phone is out of room. Free some up, then try again.':'手机存满了，腾出一点空间再试。',
   'Assistant':'助手', 'Use your own Claude, ChatGPT, Gemini or Grok subscription to look at your training and suggest changes.':'用你自己的 Claude、ChatGPT、Gemini 或 Grok 订阅看训练记录、提修改建议。',
   'Start the helper on your computer. It shows a 6-digit code.':'在电脑上打开助手程序，它会显示 6 位连接码。', 'Code':'连接码', 'Computer address':'电脑地址', 'Connect':'连接',
   'When you ask, your plan, workouts, what you ate, measurements and the app’s settings go through your computer to the AI you chose. Changes are only made when you tap.':'提问时，训练计划、训练记录、吃了什么、围度和应用设置会经过你的电脑发给你选的 AI。要改什么都会先给你看，你点了才改。',
@@ -111,7 +112,7 @@ const AIEXSET = {
 /* a food by its name, the ones in this draft and your own first */
 const aiFk = s => T(s).replace(/（/g, '(').replace(/）/g, ')').replace(/\s+/g, ' ').replace(/ ?\( ?/g, '(').trim().toLowerCase(), aiIsF = (f, s) => { const b = BASIC.get(f.id), k = aiFk(s); return !!k && (aiFk(f.n) === k || (b && b.n === f.n && [b.cn, `${b.n} (${b.cn})`].some(x => aiFk(x) === k))); };
 const aiFd = (s, q) => { const {last} = often(), at = f => last[f.id]?.at || 0; return [...Object.entries(q.put).filter(([k, v]) => k.startsWith('food/') && v).map(([k, v]) => ({id:k.slice(5), ...v})), ...S.foods.slice().sort((a, b) => (a.gone || 0) - (b.gone || 0) || at(b) - at(a)), ...[...BASIC.values()].filter(f => !S.foods.some(o => o.id === f.id))].find(f => aiIsF(f, s)); };
-const aiDate = (s, q) => { const d = s ? T(s).replace(/-/g, '') : q.day; return /^\d{8}$/.test(d) && ymd(toDate(d)) === d && d <= today() ? d : ''; };
+const aiDate = (s, q, food) => { const d = s ? T(s).replace(/-/g, '') : food && q.ate || q.day; return /^\d{8}$/.test(d) && ymd(toDate(d)) === d && d <= today() ? d : ''; };
 /* which entry a fixfood is about. Settled when the answer comes in (e: its time), so what you change meanwhile never makes it another one */
 const aiNthF = (c, d, had) => {   // had: what was logged when it was asked
   if (c.e) return fMeals(d).find(e => e.at === c.e); const N = (had?.[d] || fMeals(d)).filter(e => aiIsF(fOf(e.f) || {n:'Food'}, c.item)), e = c.sets === 0 && N.length > 1 ? null : intIn(c.sets, 0, 60) && N[Math.max(0, c.sets - 1)];
@@ -119,7 +120,7 @@ const aiNthF = (c, d, had) => {   // had: what was logged when it was asked
 };
 /* something eaten. The app's own numbers count when it has them; the AI's are only for what it doesn't know, and stay marked as a guess */
 function aiEat(c, q, i) {
-  const d = aiDate(c.date, q), n = T(c.food, 80).replace(/\s+/g, ' ').trim(), u = {g:'g', ml:'ml', serving:'x'}[c.unit], amt = typeof c.q === 'number' ? r1(c.q) : 0; if (!d || !n || !u || !(amt > 0 && amt <= 5000)) return null;
+  const d = aiDate(c.date, q, 1), n = T(c.food, 80).replace(/\s+/g, ' ').trim(), u = {g:'g', ml:'ml', serving:'x'}[c.unit], amt = typeof c.q === 'number' ? r1(c.q) : 0; if (!d || !n || !u || !(amt > 0 && amt <= 5000)) return null;
   const V = [c.kcal, c.protein, c.carbs, c.fat].map(x => typeof x === 'number' && x >= 0 ? x : null), told = c.from === 'told' && V[0] != null, f = aiFd(n, q);
   let has = !f || told ? 0 : (f.u === 'x') === (u === 'x') ? amt : u === 'x' && f.sv ? r1(amt * f.sv) : 0, x = f; if (has > 5000) return null;
   if (!has) {
@@ -138,7 +139,7 @@ function aiOne(c, q, at0) {
   if (q.auto && !['reps','swap','add','remove','weight'].includes(kind)) return null;   // a look at a finished workout is about the next one, nothing else
   if (kind === 'eat') return aiEat(c, q, at0);
   if (kind === 'fixfood') {
-    const d = aiDate(c.date, q), e = d && aiNthF(c, d), w = typeof c.weight === 'number' ? r1(c.weight) : -1; if (!e || !(w >= 0 && w <= 5000)) return null;
+    const d = aiDate(c.date, q, 1), e = d && aiNthF(c, d), w = typeof c.weight === 'number' ? r1(c.weight) : -1; if (!e || !(w >= 0 && w <= 5000)) return null;
     const k = `eat/${d}/${e.at}`, was = q.get(k), t = x => comma(fQty(x, x.q), kp(x.v)); if (!was || was.q === w) return null; const now = w ? {...was, q:w, v:was.v.map(x => x == null ? null : r1(x * w / was.q))} : null; put(k, now); return row(eName(e), fmtD(d), t(was), now ? t(now) : tx`Remove`);
   }
   if (kind === 'weight') {
@@ -203,7 +204,7 @@ const aiSig = d => d.name + '|' + d.items.map(x => x.ex).join('|');
 const aiDays = (m, days) => (m.days || []).map(([name, sig], i) => { if (days[i] && aiSig(days[i]) === sig) return i + 1; const at = f => days.flatMap((d, k) => f(d) ? [k + 1] : []), same = at(d => aiSig(d) === sig), named = at(d => d.name === name); return same.length === 1 ? same[0] : named.length === 1 ? named[0] : 0; });
 /* D: the days as the AI numbered them, new ones at the end. was: the days as they are now, to follow each one to its new place */
 function aiDraft(m) {
-  const pk = 'prog/' + m.pid, own = aiRead(pk), q = {pid:m.pid, at:m.at || 0, day:ymd(new Date(m.at || Date.now())), unit:m.unit || S.unit, len:m.len || S.len, auto:m.auto, put:{}, ses:[], live:S.ses && S.ses.at === m.on ? S.ses.items.map(I => ({ex:I.ex, done:aiHas(I), left:I.sets.some(z => !z.done), n:I.sets.length, did:I.sets.filter(z => z.done).length})) : null, get:k => k === pk ? own : k in q.put ? clone(q.put[k]) : aiRead(k)};
+  const pk = 'prog/' + m.pid, own = aiRead(pk), q = {pid:m.pid, at:m.at || 0, day:ymd(new Date(m.at || Date.now())), ate:m.day, unit:m.unit || S.unit, len:m.len || S.len, auto:m.auto, put:{}, ses:[], live:S.ses && S.ses.at === m.on ? S.ses.items.map(I => ({ex:I.ex, done:aiHas(I), left:I.sets.some(z => !z.done), n:I.sets.length, did:I.sets.filter(z => z.done).length})) : null, get:k => k === pk ? own : k in q.put ? clone(q.put[k]) : aiRead(k)};
   q.was = own ? own.days.slice() : []; q.D = m.days ? aiDays(m, q.was).map(n => q.was[n - 1]) : q.was.slice(); return q;
 }
 function aiTry(m, all) {               // what these suggestions would do to things as they are now. One that is left out is worked out in a draft of its own
@@ -272,15 +273,15 @@ async function aiPair(code, url) {   // the new address is only kept, and only g
   const to = {url:url.trim().replace(/\/+$/, ''), key:''}; to.key = (await aiCall('pair', {code:code.replace(/\D/g, '')}, 'POST', to)).key; Object.assign(AIS, to); aiSave(); await aiWho(); return true;
 }
 const aiFail = why => { const m = AIS.talk[0]; AIS.job = null; if (m?.st === 'busy') { m.st = 'bad'; m.bad = why; } if (why === 'key' && !aiOwn(m?.who)) { AIS.key = ''; aiFix(); } aiSave(); redrawLater(); };
-async function aiAsk(q, auto) {
-  if (AIS.job || !AIS.who) return; const m = {q, auto:auto ? 1 : 0, at:Date.now(), who:AIS.who, to:AIS.own[aiOwn(AIS.who)]?.at, st:'busy', pid:P().id, unit:S.unit, len:S.len, on:S.ses?.at, days:P().days.map(d => [d.name, aiSig(d)]), ate:Object.fromEntries(Object.entries(S.meals).filter(([d]) => d >= back1(13)).map(([d, L]) => [d, L.map(({at, f}) => ({at, f}))])), ...(auto || {})}, past = auto ? [] : AIS.talk.filter(t => t.text && t.who === AIS.who && t.to === m.to).slice(0, 4).reverse().flatMap(t => [{me:1, text:t.q}, {text:t.text}]);
+async function aiAsk(q, auto, day) {   // day: the day it is about, for what was eaten
+  if (AIS.job || !AIS.who) return; const m = {q, auto:auto ? 1 : 0, at:Date.now(), who:AIS.who, to:AIS.own[aiOwn(AIS.who)]?.at, st:'busy', pid:P().id, unit:S.unit, len:S.len, on:S.ses?.at, days:P().days.map(d => [d.name, aiSig(d)]), ate:Object.fromEntries(Object.entries(S.meals).filter(([d]) => d >= back1(13)).map(([d, L]) => [d, L.map(({at, f}) => ({at, f}))])), ...(day ? {day} : {}), ...(auto || {})}, past = auto ? [] : AIS.talk.filter(t => t.text && t.who === AIS.who && t.to === m.to).slice(0, 4).reverse().flatMap(t => [{me:1, text:t.q}, {text:t.text}]);
   AIS.talk = [m, ...AIS.talk].slice(0, 30); AIS.job = {at:m.at}; aiSave(); const pc = {url:AIS.url, key:AIS.key}, body = {who:m.who, lang:zh() ? 'zh' : 'en', data:aiData(), talk:[...past, {me:1, text:q}]};
   if (aiOwn(m.who)) return ownAsk(aiOwn(m.who), AIS.own[aiOwn(m.who)], body, String(m.at)).then(r => { if (AIS.job?.at === m.at) aiGot(r); }).catch(e => { if (AIS.job?.at === m.at) aiFail(typeof e === 'string' ? e : 'failed'); });
   try { let id; for (let n = 0; !id; n++) try { id = (await aiCall('ask', body, 'POST', pc)).id; } catch (e) { if (e !== 'busy' || n > 7) throw e; await new Promise(r => setTimeout(r, aiEvery)); if (AIS.job?.at !== m.at) return; }   // busy: the one just stopped is still closing
      if (AIS.job?.at !== m.at) return aiCall('ask/' + id, null, 'DELETE', pc).catch(() => {}); AIS.job.id = id; aiSave(); aiWait(); } catch (e) { if (AIS.job?.at === m.at) aiFail(e); }
 }
 function aiGot(r) {
-  const m = AIS.talk[0], ate1 = m.auto ? [] : objs(r.eaten).map(({food, from, q, unit, kcal, protein, carbs, fat, date, why}) => ({kind:'eat', food, from, q, unit, kcal, protein, carbs, fat, date, why})), day = {day:ymd(new Date(m.at))}, L = [...(arr(r.plan?.days).length && !m.auto ? [{kind:'plan', plan:r.plan, id:uid(), why:''}] : []), ...r.changes.filter(c => !['plan','eat'].includes(c?.kind))].slice(0, 12).map(c => { if (c?.kind !== 'fixfood') return c; const {e, ...x} = c, d = aiDate(x.date, day), f = d && aiNthF(x, d, m.ate); return f ? {...x, e:f.at} : null; }).concat(ate1.slice(0, 20)), fits = L.map((c, i) => aiTry({...m, ch:L.slice(0, i + 1)}).rows.some(x => x.i === i)), ch = fits.includes(true) ? L.flatMap((c, i) => fits[i] ? [c] : c?.kind === 'addday' ? [{kind:'addday'}] : []) : [];   // a plan only comes from its own place in the answer, with a number made here
+  const m = AIS.talk[0], ate1 = m.auto ? [] : objs(r.eaten).map(({food, from, q, unit, kcal, protein, carbs, fat, date, why}) => ({kind:'eat', food, from, q, unit, kcal, protein, carbs, fat, date, why})), day = {day:ymd(new Date(m.at)), ate:m.day}, L = [...(arr(r.plan?.days).length && !m.auto ? [{kind:'plan', plan:r.plan, id:uid(), why:''}] : []), ...r.changes.filter(c => !['plan','eat'].includes(c?.kind))].slice(0, 12).map(c => { if (c?.kind !== 'fixfood') return c; const {e, ...x} = c, d = aiDate(x.date, day, 1), f = d && aiNthF(x, d, m.ate); return f ? {...x, e:f.at} : null; }).concat(ate1.slice(0, 20)), fits = L.map((c, i) => aiTry({...m, ch:L.slice(0, i + 1)}).rows.some(x => x.i === i)), ch = fits.includes(true) ? L.flatMap((c, i) => fits[i] ? [c] : c?.kind === 'addday' ? [{kind:'addday'}] : []) : [];   // a plan only comes from its own place in the answer, with a number made here
   Object.assign(m, {st:'', text:T(r.reply, 4000), ch, miss:ate1.length - L.filter((c, i) => c?.kind === 'eat' && fits[i]).length}); m.seen = S.ui.page === 'ai' ? 1 : 0; AIS.job = null; delete m.ate; aiSave(); feel('pick'); redrawLater();
 }
 function aiWait() {
@@ -334,10 +335,11 @@ Object.assign(A, {
   aiJoin() { aiPair($('#i-aicode').value, $('#i-aiurl').value).then(() => { toast(tx`Connected`, AIS.ais.map(aiName).join(', ')); draw(); }, aiSay); },
   aiLook() { aiWho().then(redrawLater, aiSay); },
   aiSend() { const e = $('#i-aiask'), q = e.value.trim(); if (!q) return e.focus(); e.value = ''; e.blur(); aiAsk(q); toTop(); }, aiQ(x) { aiAsk(x.q); toTop(); },
-  aiAgain(x) { const m = AIS.talk[+x.n]; if (AIS.job) return; AIS.talk.splice(+x.n, 1); if (x.who) AIS.who = x.who; aiAsk(m.q, m.auto && {ses:m.ses, sum:m.sum}); toTop(); },
+  aiAgain(x) { const m = AIS.talk[+x.n]; if (AIS.job) return; AIS.talk.splice(+x.n, 1); if (x.who) AIS.who = x.who; aiAsk(m.q, m.auto && {ses:m.ses, sum:m.sum}, m.day || ymd(new Date(m.at))); toTop(); },
   aiStop() { const J = AIS.job; if (!J) return; clearTimeout(aiT); AIS.job = null; aiOff = 0; const m = AIS.talk.shift(); aiSave(); if (aiOwn(m?.who)) ownShell({do:'stop', n:String(J.at)})?.catch(() => {}); if (J.id) aiCall('ask/' + J.id, null, 'DELETE').catch(() => {}); },
-  aiOff(x) { const m = AIS.talk[+x.n], i = +x.i; m.off = m.off?.includes(i) ? m.off.filter(y => y !== i) : [...(m.off || []), i]; aiSave(); }, aiDo(x) { aiDo(AIS.talk[+x.n]); aiSave(); }, aiBack(x) { aiBack(AIS.talk[+x.n]); aiSave(); },
-  aiEat() { const q = FQ.trim(); if (!q || AIS.job) return; const d = fDay(); document.activeElement?.blur(); FQ = ''; S.ui.page = 'ai'; aiAsk(d === today() ? tx`I had: ${q}` : tx`On ${fmtD(d)} I had: ${q}`); toTop(); },
+  /* aiDo: what goes in the log and what the answer says about it are stored apart. When the second doesn't fit, neither counts */
+  aiOff(x) { const m = AIS.talk[+x.n], i = +x.i; m.off = m.off?.includes(i) ? m.off.filter(y => y !== i) : [...(m.off || []), i]; aiSave(); }, aiDo(x) { const m = AIS.talk[+x.n], was = clone(m); aiDo(m); if (m.st !== 'done' || aiSave()) return; aiBack(m); AIS.talk[+x.n] = was; toast(tx`Nothing was changed`, tx`This phone is out of room. Free some up, then try again.`); }, aiBack(x) { aiBack(AIS.talk[+x.n]); aiSave(); },
+  aiEat() { const q = FQ.trim(); if (!q || AIS.job) return; const d = fDay(); document.activeElement?.blur(); FQ = ''; S.ui.page = 'ai'; aiAsk(d === today() ? tx`I had: ${q}` : tx`On ${fmtD(d)} I had: ${q}`, null, d); toTop(); },
   aiFood(x) { A.food(); FD = x.d === today() ? '' : x.d; },
   aiClear() { AIS.talk = []; aiSave(); }, aiLeave() { const mine = aiOwn(AIS.talk[0]?.who); if (!mine) A.aiStop(); AIS = {...AI0, job:mine ? AIS.job : null, url:AIS.url, own:AIS.own, auto:ownIds().length ? AIS.auto : true, talk:AIS.talk}; aiFix(); aiSave(); toast(tx`Disconnected`); toTop(); }
 });
