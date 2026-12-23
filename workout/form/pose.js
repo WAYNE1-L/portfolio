@@ -37,6 +37,7 @@ export async function find(src, at) {
 }
 /* plays the video through, muted, as fast as this phone can keep up with. When it falls behind, the video waits, so the same video always gives the same numbers */
 const GAP = .07;
+export const MOST = 300;                  // seconds. Working out half an hour at once would freeze the screen, and one set never takes that long
 export function scan(v, box, {on, signal}) {
   return new Promise((ok, no) => {
     const out = [], W0 = v.videoWidth, H = v.videoHeight; let busy = false, held = null, lost = 0, ms = 60, over = false, last = -1, stuck;
@@ -55,7 +56,7 @@ export function scan(v, box, {on, signal}) {
       if (held != null) { const h = held; held = null; await read(h); go(); } else busy = false;
     };
     const step = (_, {mediaTime:t}) => {
-      if (over) return; v.requestVideoFrameCallback(step); if (t <= last || held != null) return;
+      if (over) return; if (t > MOST) return stop(() => no(Object.assign(Error('long'), {long:true}))); v.requestVideoFrameCallback(step); if (t <= last || held != null) return;
       if (!busy) read(t); else if (t - last >= GAP) { held = t; v.pause(); }
     };
     v.requestVideoFrameCallback(step); v.onended = done; v.currentTime = 0; go();

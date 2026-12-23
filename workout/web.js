@@ -1,6 +1,8 @@
 /* Only in the web version: web/build.mjs puts it in right before app.js. What the iPhone app does itself, done by the browser or left out, and the words that go with it. */
 Object.assign(ZH, {
   'First, add it to your Home Screen':'先加到主屏幕', 'What you log in the browser doesn’t move to the icon, and Safari can clear it after a week without use.':'加好再开始记。在浏览器里记的不会搬到图标里，一周不打开还可能被 Safari 清掉。', 'It then opens like an app, also without a connection.':'加好再开始记。以后像应用一样打开，没有网络也能用。', 'This is made for a phone. Open this address there.':'这是给手机用的，请用手机打开这个网址。',
+  'Type a barcode or search':'输条形码或搜一下就能记', 'Type a barcode':'输条形码', 'They are sent to Open Food Facts, a public food list, to find the pack.':'这串条形码会发给公开的食品库 Open Food Facts，查这包是什么。',
+  'The food list knows this pack, but not what is in it. Copy the numbers once, and the same barcode knows them next time.':'食品库里有这包，但没有营养数据。照包装填一次，下次输同样的条形码就认得。', 'This pack isn’t in the food list yet. Copy the numbers once, and the same barcode knows them next time.':'食品库里还没有这包。照包装填一次，下次输同样的条形码就认得。',
   'Tap ··· at the top right and choose to open this in the browser':'点右上角的 ···，选用浏览器打开', 'Tap the three lines beside the address, then Share. No three lines? Look for ··· or a square with an arrow':'点网址左边的三条线，再点“共享”。没有三条线，就找 ··· 或方框加箭头的按钮', 'Tap View More, Add to Home Screen, then Add':'点“查看更多”，选“添加到主屏幕”，再点“添加”', 'Open the browser’s menu and choose Add to Home screen or Install app':'打开浏览器的菜单，选“添加到主屏幕”或“安装应用”', 'Open it from the new icon':'从主屏幕的新图标打开',
   'Your log is only on this phone':'记录只存在这台手机里', 'Before you change phones or delete the icon, save a backup in Settings.':'换手机或删图标之前，先到设置里保存一份备份。', 'Your log is only on this phone. Before you change phones or delete the icon, save a backup in Settings.':'记录只存在这台手机里。换手机或删图标之前，先到设置里保存一份备份。', 'Use it here for now':'先在这里用', 'Got it':'知道了',
   'Keep this page open to see the countdown. It can’t alert you once the phone is locked.':'倒计时要开着这个页面看，锁屏或切走后不会提醒你。', 'Web version {}':'网页版 {}', 'Licences':'开源许可',
@@ -8,7 +10,7 @@ Object.assign(ZH, {
   'The first time, form check has to be downloaded: about {} MB. After that it works without a connection.':'第一次用要先下载，大约 {} MB。下载好以后没有网络也能用。', 'Your video stays on this phone.':'视频只在这台手机里处理，不上传。', 'Download and choose a video':'下载并选视频'
 });
 
-const WEBV = ['22394914', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
+const WEBV = ['42476268', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
 
 /* ---------- the first page, before the introduction: where to open it, and where the log is ---------- */
 const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), isPhone = isIOS || /Android/.test(UA), inChat = /MicroMessenger|QQ\/|Weibo|Instagram|FBAN|Line\//.test(UA);
@@ -26,6 +28,9 @@ window.WEB = {
   rest:() => `<p class="note mid">${tx`Keep this page open to see the countdown. It can’t alert you once the phone is locked.`}</p>`,
   set:() => `<p class="note">${tx`Web version ${WEBV[0]}`}</p>${btn('webLic', tx`Licences`, {}, 'chip')}`,
   lang() { metaTitle.content = document.title; const to = zh() ? 'manifest-zh.webmanifest' : 'manifest.webmanifest'; if (manLink.getAttribute('href') !== to) manLink.setAttribute('href', to); },   // the name under the icon
+  /* food: there is no scanner here, the digits are typed */
+  fdTip:() => tx`Type a barcode or search`, fdCode:() => tx`Type a barcode`, fdTo:() => (zh() ? '' : ' ') + tx`They are sent to Open Food Facts, a public food list, to find the pack.`,
+  fdHalf:() => tx`The food list knows this pack, but not what is in it. Copy the numbers once, and the same barcode knows them next time.`, fdNew:() => tx`This pack isn’t in the food list yet. Copy the numbers once, and the same barcode knows them next time.`,
   key:() => tx`The key is kept in this phone’s browser, without the encryption the iPhone app has. We can’t see it, and it isn’t in backups.`
 };
 A.webLic = async () => { const t = await fetch('LICENSE').then(r => r.text(), () => ''); if (t) { sheet(() => `<h2>${tx`Licences`}</h2><p class="note" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(t)}</p>`); draw(); } };
@@ -59,27 +64,32 @@ Object.defineProperty(window, 'webkit', {value:{messageHandlers:{own:wOwn}}, con
   A.film = ask('film'); A.filmAny = ask('filmAny'); A.filmOk = () => { S.ui.formOk = 1; sheetFn = null; next?.(); next = null; }; }
 
 /* ---------- one window at a time ----------
-   Each window keeps the whole log and the assistant's settings in memory, so two of them would undo each other's work. A window that is opened asks the one before to save and step aside: that one turns to other.html, which also ends whatever it was still doing. If it can't save, it stays, and the new one says so.
+   Each window keeps the whole log and the assistant's settings in memory, so two of them would undo each other's work. A window that is opened asks the one before to save and step aside: that one turns to other.html, which also ends whatever it was still doing. If it can't save or doesn't answer, it stays, and the new one says so.
    Only the window whose turn it is can write. index.html noted what was stored before anything was read (WAS), so a window that read too early reads again. */
-const OWNER = 'workout-owner', ME = Math.random().toString(36).slice(2), room = window.BroadcastChannel && new BroadcastChannel('workout'); let held = false, letGo;
+const OWNER = 'workout-owner', ME = Math.random().toString(36).slice(2), room = window.BroadcastChannel && new BroadcastChannel('workout'); let held = false, gone = false, letGo;
 const myTurn = () => { const o = localStorage.getItem(OWNER); return held && (!o || o === ME); };
-{ const put = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this !== localStorage || ![LSK, AIK, WKEY].includes(k) || myTurn()) put.call(this, k, v); }; }
-const leave = () => { held = false; Object.values(wGoing).forEach(x => x.abort()); location.replace('other.html'); };
-const own = o => new Promise((ok, no) => navigator.locks.request('workout', o, l => { ok(!!l); return l && new Promise(r => { letGo = r; }); }).catch(e => held ? leave() : no(e)));
+/* before its turn nothing is written and take() saves later. After it, saving fails, so nothing is called saved */
+{ const put = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this !== localStorage || ![LSK, AIK, WKEY].includes(k) || myTurn()) put.call(this, k, v); else if (held || gone) throw Error('another window'); }; }
+/* what a later version keeps and this one doesn’t know stays as it is. Only while the log is first read: a backup has names of its own (body/) */
+const ODD = {}, odd = p => { const [c, id] = p.split('/'); return /^[\w-]+\/[\w-]{1,80}$/.test(p) && (!COLS.includes(c) || c === 'settings' && !SET.includes(id) || c === 'state' && id !== 'session'); };
+{ const a = apply, d = docsOf; apply = (p, raw) => odd(p) ? (booted || (ODD[p] = raw), false) : a(p, raw); docsOf = () => ({...ODD, ...d()}); }
+const aiKept = () => { aiSave(); const j = localStorage.getItem(AIK); return j === JSON.stringify(AIS) || !j && !aiOn(); };
+const leave = () => { held = false; gone = true; for (const e of [document.documentElement, ...document.querySelectorAll('dialog')]) e.inert = true; Object.values(wGoing).forEach(x => x.abort()); location.replace('other.html'); };
+const own = o => new Promise((ok, no) => navigator.locks.request('workout', o, l => { ok(!!l); return l && new Promise(r => { letGo = r; }); }).catch(no));
 async function take() {
   let again = 0;
   if (navigator.locks && room && !await own({ifAvailable:true})) {
     document.documentElement.inert = true; const line = new AbortController();
-    const r = await new Promise(ok => { room.onmessage = ({data:d}) => { if (d.to === ME) d.full ? ok('full') : again = 1; }; own({signal:line.signal}).then(ok, () => {}); setTimeout(ok, 2500, 'late'); room.postMessage({ask:ME}); });
-    if (r === 'full') return location.replace('other.html#full'); if (r === 'late') { line.abort(); await own({steal:true}); again = 1; }   // asleep in the background: it saved when it went there
+    const r = await new Promise(ok => { room.onmessage = ({data:d}) => { if (d.to === ME) d.full ? ok('full') : again = 1; }; own({signal:line.signal}).then(() => ok(''), () => {}); setTimeout(ok, 2500, 'late'); room.postMessage({ask:ME}); });
+    if (r) { line.abort(); return location.replace('other.html#' + r); }   // full: it couldn't save. late: asleep in the background. Never pushed out, nobody can tell what it still has
   }
   if (again || WAS !== webKept()) return location.reload();
-  try { localStorage.setItem(OWNER, ME); } catch (e) { localStorage.removeItem(OWNER); }
-  held = true; document.documentElement.inert = false; if (room) room.onmessage = ({data:d}) => { if (!d.ask || !held) return; saveAll(); if (!lsOK) return room.postMessage({to:d.ask, full:1}); room.postMessage({to:d.ask}); leave(); letGo?.(); };
+  try { localStorage.setItem(OWNER, ME); } catch (e) { localStorage.removeItem(OWNER); }   // the others see that as well
+  held = true; document.documentElement.inert = false; if (room) room.onmessage = ({data:d}) => { if (!d.ask || !held) return; saveAll(); if (!lsOK || !aiKept()) return room.postMessage({to:d.ask, full:1}); room.postMessage({to:d.ask}); leave(); letGo?.(); };
   lastSaved = ''; save();
 }
 take();
-addEventListener('storage', e => { if (e.key === OWNER && e.newValue && held && !myTurn()) leave(); }); addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+addEventListener('storage', e => { if (e.key === OWNER && held && e.newValue !== ME) leave(); }); addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 /* ---------- a new version ----------
    sw.js fetches it while you use this one, and shows it the next time the page is opened */

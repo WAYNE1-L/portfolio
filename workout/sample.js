@@ -19,6 +19,6 @@ function sample() {
 /* the first real workout or measurement ends the samples by itself */
 function realNow() { if (S.ui.demo) { ownLog(); toast(tx`Samples cleared`, tx`From here on it’s your log`); } }
 /* the workout that cleared the samples was dropped, and nothing real is logged yet: show them again */
-const samplesBack = () => { if (S.ses.demo && !S.logs.length && !S.ui.body.length) sample(); };
+const samplesBack = () => { if (S.ses.demo && !S.logs.length && !S.ui.body.length && !ate()) sample(); };
 /* clears samples only; anything logged on this phone stays */
 function ownLog() { S.logs = S.logs.filter(l => !l.id.startsWith('sample-')); S.ui.body = S.ui.body.filter(b => !b[3]); S.ui.demo = 0; S.next = 0; dirtyRec(); }

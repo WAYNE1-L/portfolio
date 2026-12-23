@@ -54,6 +54,7 @@ const roll = (e, up) => e.animate([{transform:`translateY(${up ? 10 : -10}px)`, 
 function after(o, turned) {
   const key = place()[0], same = key === o.key, soft = calm.matches; lastKey = key;
   const late = {delay:wait, fill:'backwards', easing:OUT}, all = (s, f) => document.querySelectorAll(s).forEach(f);
+  all('.days', e => e.addEventListener('touchmove', sortKeep, {passive:false}));
   all('[data-ind]', e => {
     const on = e.querySelector('[aria-current=true],.on'); if (!on) return;
     const p = document.createElement('i'); p.className = 'pill'; p.style.cssText = `left:${on.offsetLeft}px;width:${on.offsetWidth}px`; e.prepend(p);
@@ -126,3 +127,63 @@ function closeSheet() { const d = $('#sheet'); if (!d.open || d.classList.contai
   ['pointerup','pointercancel','lostpointercapture'].forEach(t => d.addEventListener(t, up));
   d.addEventListener('cancel', e => { e.preventDefault(); A.close(); draw(); });
 }
+
+/* ---------- drag to a new place: a row (an exercise, a card on the start screen) by its handle, a day by holding it, because the row of days also scrolls ---------- */
+const gripB = (k, d, name) => `<button type="button" class="hold" data-grip="${k}" ${Object.entries(d).map(([n, v]) => `data-${n}="${v}"`).join(' ')} aria-label="${esc(tx`Drag to move ${name}`)}">${ic('more')}</button>`;
+const ids = new WeakMap(); let idN = 0; const idOf = o => ids.get(o) ?? (ids.set(o, ++idN), idN);   // the same day or exercise keeps its name when it moves, so it isn't drawn as a new one
+let sort = null, sortEnd = 0;
+const sortList = from => [...from.children].filter(e => e.matches('[data-grip=day],.pe,.hmr'));
+const sortScroll = s => s.x ? s.box.scrollLeft : s.in ? s.in.scrollTop : scrollY;   // in: the sheet, when the list is on one
+const sortBoxes = s => s.L.map(e => s.x ? {a:e.offsetLeft, n:e.offsetWidth} : {a:e.offsetTop, n:e.offsetHeight});
+const sortShift = (e, x) => { const m = new DOMMatrix(getComputedStyle(e).transform); return x ? m.m41 : m.m42; };
+/* is the list still the one on screen? A backup that comes back can change it under your finger, and the page waits for the finger before it redraws */
+const sortSame = s => s.L.map(e => e.dataset.row || e.dataset.id).join() === (s.k === 'home' ? homeL().map(id => 'hm:' + id) : s.x ? P().days.map(idOf) : (P().days[S.ui.g.d]?.items || []).map(x => 'pe:' + idOf(x))).join();
+function sortHold(e) {
+  if (sort) { if (e.isPrimary) sortDrop(); return; }   // a first finger while one is still held: the phone never told us that one was lifted
+  const g = e.target.closest('[data-grip]'); if (!g || e.button) return;
+  const x = g.dataset.grip === 'day', el = x ? g : g.closest('.pe,.hmr'), box = el.parentNode, L = sortList(box), i = L.indexOf(el); if (L.length < 2) return;
+  const p = x ? e.clientX : e.clientY; sort = {id:e.pointerId, k:g.dataset.grip, in:g.closest('#sheetin'), x, el, box, L, i, to:i, p0:p, p, d:0, on:0, mouse:e.pointerType === 'mouse'};
+  if (!x) sortLift(); else if (!sort.mouse) sort.t = setTimeout(sortLift, 260);
+}
+function sortLift() {
+  const s = sort; document.activeElement?.blur();   // a number half typed is kept before its row moves
+  s.on = 1; s.r = sortBoxes(s); s.gap = s.r[1].a - s.r[0].a - s.r[0].n; s.sc = sortScroll(s); s.p0 = s.p;
+  s.pill = s.x ? s.box.querySelector('.pill') : null; s.L.forEach(e => e.classList.add(e === s.el ? 'lift' : 'give')); s.pill?.classList.toggle('give', !s.el.classList.contains('on')); s.box.classList.add('sorting');
+  feel('tap'); sortMove(); requestAnimationFrame(sortEdge);
+}
+function sortMove() {
+  const s = sort, me = s.r[s.i], end = s.r.at(-1), put = (e, d, big = '') => e.style.transform = `translate${s.x ? 'X' : 'Y'}(${d}px)${big}`;
+  s.lo = s.r[0].a - me.a; s.hi = end.a + end.n - me.a - me.n; s.d = Math.min(s.hi, Math.max(s.lo, s.p - s.p0 + sortScroll(s) - s.sc));
+  const a = me.a + s.d, z = a + me.n, was = s.to; s.to = s.i;
+  s.L.forEach((e, j) => { if (j === s.i) return; const r = s.r[j], mid = r.a + r.n / 2, by = j > s.i && z > mid ? -1 : j < s.i && a < mid ? 1 : 0; s.to -= by; e.classList.toggle('noline', j + by === 0); put(e, by * (me.n + s.gap)); if (e.classList.contains('on') && s.pill) put(s.pill, by * (me.n + s.gap)); });
+  put(s.el, s.d, calm.matches ? '' : ' scale(1.02)'); if (s.pill && s.el.classList.contains('on')) put(s.pill, s.d);
+  if (was !== s.to) feel('pick');
+}
+/* near an edge, the list scrolls along */
+function sortEdge() {
+  const s = sort; if (!s?.on) return; if (!s.el.isConnected) return sort = null;
+  const b = (s.in || s.box).getBoundingClientRect(), lo = s.x ? b.left : s.in ? b.top + 60 : 70, hi = s.x ? b.right : s.in ? Math.min(b.bottom, innerHeight) - 20 : innerHeight - 110, near = s.x ? 34 : 60, v = s.p < lo + near && s.d > s.lo ? (s.p - lo - near) / near : s.p > hi - near && s.d < s.hi ? (s.p - hi + near) / near : 0;
+  if (v) { const by = Math.max(-1, Math.min(1, v)) * 9; if (s.x) s.box.scrollLeft += by; else if (s.in) s.in.scrollTop += by; else scrollBy({top:by, behavior:'instant'}); sortMove(); }
+  requestAnimationFrame(sortEdge);
+}
+function sortDrop(keep) {
+  const s = sort; clearTimeout(s.t); if (!s.on || !s.el.isConnected) return sort = null;
+  if (!sortSame(s)) { sort = null; return draw(); }
+  const from = s.r.map((r, j) => r.a + (j === s.i ? s.d : sortShift(s.L[j], s.x))), to = keep ? s.to : s.i, order = s.L.map((_, j) => j); order.splice(to, 0, order.splice(s.i, 1)[0]);
+  if (to !== s.i) { const by = to - s.i; if (s.x) { A.dayMv({d:s.i, by}); S.ui.g.d = mvd(s.i, to)(S.ui.g.d); S.ui.held = 1; } else if (s.k === 'home') A.homeMv({i:s.i, by}); else A.itMv({d:S.ui.g.d, i:s.i, by}); }
+  else if (keep && s.x && Math.abs(s.d) < 6) S.ui.g.d = s.i;   // held a little long but not moved: that was a tap
+  sort = null; feel('tap'); draw(); sortEnd = performance.now(); if (calm.matches) return;
+  const at = $({day:'.days [data-grip]', ex:'.pe', home:'.hmr'}[s.k]); if (!at) return;
+  const now = {...s, L:sortList(at.parentNode)}, r = sortBoxes(now);
+  /* everything settles from where it was let go; the one you held stays on top until it lands */
+  now.L.forEach((e, k) => { const d = from[order[k]] - r[k].a, t = `translate${s.x ? 'X' : 'Y'}(${d}px)`, top = k === to; if (!top && Math.abs(d) < 1) return; if (top) e.classList.add('land'); e.animate(top ? [{transform:t + ' scale(1.02)', boxShadow:'0 8px 26px rgb(0 0 0/.3)'}, {transform:'none', boxShadow:'0 0 0 transparent', ...(s.x ? {} : {backgroundColor:getComputedStyle(e.parentNode).backgroundColor})}] : [{transform:t}, {transform:'none'}], {duration:320, easing:OUT}).onfinish = () => e.classList.remove('land'); });
+}
+addEventListener('pointerdown', sortHold);
+addEventListener('pointermove', e => { const s = sort; if (!s || e.pointerId !== s.id) return; s.p = s.x ? e.clientX : e.clientY; if (s.on) return sortMove(); if (Math.abs(s.p - s.p0) > 6) { if (s.mouse) { const p0 = s.p0; sortLift(); s.p0 = p0; sortMove(); } else sortDrop(); } });
+addEventListener('pointerup', e => { if (sort?.id === e.pointerId) sortDrop(1); });
+addEventListener('pointercancel', e => { if (sort?.id === e.pointerId) sortDrop(); });
+addEventListener('visibilitychange', () => { if (document.hidden && sort) sortDrop(); });   // a call, or the app put away
+const sortKeep = e => { if (sort?.on) e.preventDefault(); };   // once a day is picked up, the row under it stops scrolling. Only that row listens (after), so scrolling anywhere else never waits for it
+addEventListener('contextmenu', e => { if (sort) e.preventDefault(); });
+addEventListener('click', e => { if (performance.now() - sortEnd < 80) { e.stopPropagation(); e.preventDefault(); } }, true);   // letting go is not a tap
+addEventListener('keydown', e => { const g = e.target.closest?.('.hold'), by = {ArrowUp:-1, ArrowDown:1}[e.key]; if (!g || !by) return; e.preventDefault(); const k = g.dataset.grip, i = +g.dataset.i, j = i + by; if (j < 0 || j >= sortList(g.closest('.pe,.hmr').parentNode).length) return; if (k === 'home') A.homeMv({i, by}); else A.itMv({d:g.dataset.d, i, by}); focusNext = `[data-grip=${k}][data-i="${j}"]`; draw(); });

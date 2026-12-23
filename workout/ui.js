@@ -38,12 +38,12 @@ const asWas = (step, more = []) => {
   const photo = () => clone({programs:S.programs, logs:S.logs, body:S.ui.body, set:keys.map(k => S[k]), demo:S.ui.demo || 0, ses:S.ses, restEnd:S.restEnd, away:S.ui.away || 0});
   const list = (a, b, now, key) => { const B = new Map(b.map(x => [key(x), J(x)])), C = new Map(now.map(x => [key(x), x])), A0 = new Set(a.map(key));
     return a.flatMap(x => { const k = key(x), c = C.get(k); return B.get(k) !== J(x) && B.get(k) === (c && J(c)) ? [x] : c ? [c] : []; }).concat(now.filter(x => !A0.has(key(x)) && B.get(key(x)) !== J(x))); };
-  const was = photo(); step(); const then = photo();
+  const was = photo(); step(); const then = photo(), n = dayMoves.length;
   return () => { const id = x => x.id, s = S.ses;
     S.programs = list(was.programs, then.programs, S.programs, id); S.logs = byDay(list(was.logs, then.logs, S.logs, id));
     S.ui.body = list(was.body, then.body, S.ui.body, b => b[0] + b[1]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); S.ui.demo = was.demo;
     reunit(() => keys.forEach((k, i) => { if (J(S[k]) === J(then.set[i])) S[k] = was.set[i]; })); if (more.length) looks();
-    if (s && was.ses?.at === s.at) { if (s.di === then.ses.di) s.di = was.ses.di; s.demo = was.ses.demo; } else if (bare(s) === bare(then.ses)) { S.ses = was.ses; S.restEnd = was.restEnd; S.ui.away = was.away; }
+    if (s && was.ses?.at === s.at) { if (s.di === then.ses.di) s.di = was.ses.di; s.demo = was.ses.demo; } else if (bare(s) === bare(then.ses)) { S.ses = was.ses; S.restEnd = was.restEnd; S.ui.away = was.away; daySince(S.ses, n); }
     if (keys.includes('custom')) { keepOwn(then.set[keys.indexOf('custom')]); dirtyRec(); } }; };
 /* the rest that a step ended */
 /* no sets left to rest for: ends the rest, keeps how long it ran, and returns what brings it back */
@@ -89,7 +89,7 @@ const pickSheet = () => PK.adding ? `<h2>${tx`New exercise`}</h2><label class="f
   : `<h2>${tx`Choose an exercise`}</h2>${findBox('pkq', PK.q)}<div id="pklist">${pickList()}</div>${btn('pkNew', tx`Add a new exercise`, {}, 'ghost wide')}`;
 pickSheet.out = 1;
 
-const exSheet = n => () => { const R = rec(n), e = EX(n), bw = ['bw','assist'].includes(e.k); const lib = S.ui.page === 'lib', first = !R.all.length, how = lib || first, inD = lib ? inDays(n) : []; const add = lib ? `<div class="stick">${btn('libAdd', S.ses ? tx`Add to a workout` : tx`Add to your plan`, {n}, 'main')}</div>` : ''; return `<h2>${esc(say(n))}</h2>${inD.length ? `<p class="note">${tx`In your plan: ${list(inD)}`}</p>` : ''}${how ? howTo(n) : ''}${lib && first ? add : `<p class="note">${first ? '' : tx`${fact(e).h.length ? tx`${say(fact(e).p)}, also ${list(fact(e).h.map(x => low(say(x))))}` : say(fact(e).p)}. ${say(KINDS[e.k])}. ${R.good.length} sets logged.`}</p>${how ? '' : moveRow(n)}${filmB(n)}
+const exSheet = n => () => { const R = rec(n), e = EX(n), bw = ['bw','assist'].includes(e.k); const lib = S.ui.page === 'lib', first = !R.all.length, how = lib || first, inD = lib ? inDays(n) : []; const add = lib ? `<div class="stick">${btn('libAdd', S.ses ? tx`Add to a workout` : tx`Add to your plan`, {n}, 'main')}</div>` : ''; return `<h2>${esc(say(n))}</h2>${inD.length ? `<p class="note">${tx`In your plan: ${list(inD)}`}</p>` : ''}${how ? howTo(n) : ''}${lib && first ? filmB(n) + add : `<p class="note">${first ? '' : tx`${fact(e).h.length ? tx`${say(fact(e).p)}, also ${list(fact(e).h.map(x => low(say(x))))}` : say(fact(e).p)}. ${say(KINDS[e.k])}. ${R.good.length} sets logged.`}</p>${how ? '' : moveRow(n)}${filmB(n)}
   <label class="f">${tx`Note, shown each time you do it`}<textarea id="i-exn" data-c="exn" data-n="${esc(n)}" maxlength="300" rows="2" placeholder="${tx`Seat height, grip, a cue to remember`}">${esc(S.notes[n] || '')}</textarea></label>${setRow(tx`Rest after a set`, step('restOne', restTxt(restOf(n), 'rest1'), {n}, [tx`Less rest`, tx`More rest`]))}${stepRow(n)}${group((how || fact(e).i == null || (moveIn(n) && moveFig !== false) ? '' : btn('exHow', `<span class="tx">${tx`How to do it`}</span>${ic('chev')}`, {n}, 'rw')) + btn('how', `<span class="tx">${tx`How weights are worked out`}</span>${ic('chev')}`, {}, 'rw'), 'lk')}
   ${R.top ? `<div class="two big2"><div><span>${e.k === 'assist' ? tx`Least help` : bw ? tx`Most added weight` : tx`Heaviest`}</span><b>${esc(wl(n,R.top.w))} × ${R.top.r}</b><small>${comma(sideLabel(n,R.top.w), fmtD(R.top.d,R.top.est))}</small></div>${bw ? `<div><span>${tx`Most reps`}</span><b>${Math.max(...R.good.map(s => s.r))}</b><small>${tx`at any weight`}</small></div>` : `<div><span>${tx`Estimated max`}</span><b>${estW(R.e1)}</b><small>${tx`from ${conv(R.best.w)} × ${R.best.r}, ${fmtD(R.best.d,R.best.est)}`}</small></div>`}</div>${liftPlot(n, 'x', {sub:`<small>${liftWhat(n)}</small>`})}
   ${lastFew(n)}<h3>${tx`Most reps at each weight`}</h3><table><thead><tr><th>${tx`Weight`}</th><th>${tx`Reps`}</th><th>${tx`When`}</th></tr></thead><tbody>${R.reps.slice(0,12).map(([,s]) => `<tr><td>${esc(wl(n,s.w))}</td><td><b>${s.r}</b></td><td>${fmtD(s.d,s.est)}</td></tr>`).join('')}</tbody></table>` : `<p>${tx`No sets yet. Your first one sets the record.`}</p>`}
@@ -109,7 +109,8 @@ const progSheet = () => `<h2>${tx`Your programs`}</h2>${S.programs.map(p => `<di
 /* ---------- taps ---------- */
 const D = x => P().days[+x.d], RANGES = [[3,5],[5,8],[6,10],[8,12],[10,15],[12,20]];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const mv = (a, i, by) => { const j = i + by; if (j >= 0 && j < a.length) [a[i], a[j]] = [a[j], a[i]]; };
+const mv = (a, i, by) => { const j = i + by; if (i in a && j >= 0 && j < a.length) a.splice(j, 0, a.splice(i, 1)[0]); };
+const mvd = (a, b) => i => i === a ? b : i > a && i <= b ? i - 1 : i < a && i >= b ? i + 1 : i;   // where number i ends up when a moves to b
 const swapNear = (n, by, used = []) => { const L = pool(EX(n).m).map(e => e.n), F = L.filter(x => x === n || !used.includes(x)); return F.length ? F[(Math.max(0, F.indexOf(n)) + by + F.length) % F.length] : n; };
 const A = {
   close() { sheetFn = null; PK = null; },
@@ -131,8 +132,8 @@ const A = {
   use(x) { S.active = x.id; S.next = 0; }, 'new'(x) { const p = {...make(x.k), at:Date.now()}; S.programs.push(p); S.active = p.id; S.next = 0; sheetFn = null; toast(tx`${say(p.name)} added`, tx`It’s now the program in use`); },
   dup(x) { const p = clone(S.programs.find(p => p.id === x.id)); p.id = uid(); p.at = Date.now(); p.name += ' copy'; S.programs.push(p); S.active = p.id; S.next = 0; },
   delp(x) { const i = S.programs.findIndex(p => p.id === x.id), p = S.programs[i], on = S.active === x.id, next = S.next; undoable(tx`Program deleted`, () => { const other = S.programs[0].id; S.programs.splice(i, 0, p); if (on && S.active === other) { S.active = p.id; S.next = next; } }); S.programs = S.programs.filter(p => p.id !== x.id); if (S.active === x.id) { S.active = S.programs[0].id; S.next = 0; } },
-  dayAdd() { const d = P().days; d.push({name:'Day ' + (d.length+1), items:[], wd:null}); }, dayDel(x) { const d = +x.d, L = P().days, D0 = L[d], di = S.ses?.di; undoable(tx`Day deleted`, () => { L.splice(d, 0, D0); sesShift(i => di === d ? d : i >= d ? i + 1 : i); }); L.splice(d, 1); sesShift(i => i >= d ? i - 1 : i); },
-  dayDup(x) { const c = clone(D(x)); c.name += ' copy'; c.wd = null; P().days.splice(+x.d+1, 0, c); sesShift(i => i > +x.d ? i + 1 : i); }, dayMv(x) { const a = +x.d, b = a + +x.by; if (!P().days[b]) return; mv(P().days, a, +x.by); sesShift(i => i === a ? b : i === b ? a : i); },
+  dayAdd() { const d = P().days; d.push({name:'Day ' + (d.length+1), items:[], wd:null}); }, dayDel(x) { const d = +x.d, L = P().days, D0 = L[d], di = S.ses?.di, c = S.ui.chg, hit = c?.pid === P().id && c.di === d; undoable(tx`Day deleted`, () => { L.splice(d, 0, D0); sesShift(i => di === d ? d : i >= d ? i + 1 : i); if (hit) c.di = d; }); L.splice(d, 1); sesShift(i => i >= d ? i - 1 : i, d); },
+  dayDup(x) { const c = clone(D(x)); c.name += ' copy'; c.wd = null; P().days.splice(+x.d+1, 0, c); sesShift(i => i > +x.d ? i + 1 : i); }, dayMv(x) { const a = +x.d, b = a + +x.by; if (!P().days[b]) return; const L = daysDid(); mv(P().days, a, +x.by); sesShift(mvd(a, b)); S.next = P().days.findIndex(d => !L.includes(d)); did = {k:didKey(), L}; },
   itAdd(x) { openPick(n => D(x).items.push(newItem(n)), x.m || ''); }, itDel(x) { const L = D(x).items, i = +x.i, o = L[i]; undoable(tx`Exercise removed`, () => L.splice(i, 0, o)); L.splice(i, 1); }, itMv(x) { mv(D(x).items, +x.i, +x.by); },
   itSwap(x) { openPick(n => { const o = D(x).items[+x.i]; D(x).items[+x.i] = it(n, o.sets, ...range(n)); }, EX(D(x).items[+x.i].ex).m); },
   itNext(x) { const L = D(x).items, o = L[+x.i], n = swapNear(o.ex, +x.by, L.map(i => i.ex)); L[+x.i] = it(n, o.sets, ...range(n)); },
@@ -158,7 +159,12 @@ const A = {
 const dropSes = () => { samplesBack(); S.ses = null; S.restEnd = 0; S.ui.away = 0; };
 const noRest = () => { S.ses.last = null; S.restEnd = 0; };
 /* the plan can change while a workout is open: keep pointing at the day it came from */
-const sesShift = f => { if (S.ses && S.ses.pid === P().id) S.ses.di = f(S.ses.di); };
+/* days are known by their place. When one moves, what points at a day follows: the open workout, the question after one, and a workout that Undo brings back. gone: the day that was deleted */
+const dayMoves = [], sesShift = (f, gone) => { const p = P().id, c = S.ui.chg; if (S.ses?.pid === p) S.ses.di = f(S.ses.di); if (c?.pid === p) c.di = c.di === gone ? -1 : f(c.di); dayMoves.push([p, f]); };
+const daySince = (o, n) => { dayMoves.slice(n).forEach(([p, f]) => { if (o?.pid === p) o.di = f(o.di); }); };   // o comes back: it follows what moved since
+/* the days done this round are the ones before the next one. While you move days around they are remembered, so the next one is the first you haven't done, and moving a day there and back changes nothing */
+let did = null; const didKey = () => [P().id, S.next, S.logs.length].join();
+const daysDid = () => { const D = P().days; return did?.k === didKey() && did.L.every(d => D.includes(d)) ? did.L : D.slice(0, S.next % D.length); };
 /* a saved workout, about to be edited. Undoing its finish would throw the edit away, so that Undo is gone */
 const logOf = id => { if (undoTo?.log === id) noUndo(); return S.logs.find(l => l.id === id); };
 /* every weight goes through here, in pounds. One that can't be right is turned down, and nothing changes. A little over is rounding from kg */
