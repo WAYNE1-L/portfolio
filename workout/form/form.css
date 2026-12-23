@@ -1,0 +1,33 @@
+/* Form check. The video keeps dark cards in every theme, everything under it follows the app's own colours. */
+html.forming{overflow:hidden}
+#form{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;outline:0;animation:fup .42s cubic-bezier(.22,1,.36,1) both}
+#form.bye{animation:fdn .26s cubic-bezier(.4,0,1,1) both;pointer-events:none}
+@keyframes fup{from{transform:translateY(100%)}}@keyframes fdn{to{transform:translateY(100%)}}
+.fbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;max-width:460px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:var(--bg)}
+.fbar button{width:44px;height:44px;flex:none;border-radius:50%;background:var(--in);display:grid;place-items:center}.fbar svg{width:22px}
+.fbar p{flex:1;line-height:1.2}.fbar p span{display:block;font-size:13.5px;color:var(--mut)}.fbar p b{display:block;font-size:17px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frest{flex:none;font-size:14px;color:var(--mut);background:var(--in);border-radius:99px;padding:8px 13px}.frest b{color:var(--ink);font-family:var(--fn);font-variant-numeric:tabular-nums}
+.fbody{max-width:460px;margin:0 auto;padding:4px 16px calc(40px + env(safe-area-inset-bottom))}
+.fstage{position:relative;margin:0 auto;width:min(100%,calc(66dvh*var(--ar,.75)));aspect-ratio:var(--ar,.75);border-radius:20px;overflow:hidden;background:#111;touch-action:manipulation}
+.fstage video,.fstage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.fstage canvas{pointer-events:none}
+.fhud{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;color:#fff;animation:fin .3s .1s both}@keyframes fin{from{opacity:0}}
+.fc{background:rgb(14 14 16/.74);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:14px;padding:8px 11px 9px}
+.fr{display:flex;align-items:baseline;gap:5px;min-height:29px;font-size:14px;color:#c9c9cf}.fr b{font:700 24px/1.2 var(--fn);color:#fff;font-variant-numeric:tabular-nums}.fr b:empty,.fr span:empty{display:none}
+.fp{display:flex;gap:4px;margin-top:4px}.fp i{font-style:normal;font-size:12px;font-weight:600;line-height:1;padding:5px 7px;border-radius:7px;background:rgb(255 255 255/.12);color:#c9c9cf;transition:background-color .16s,color .16s}.fp i.on{background:#ff7a2f;color:#1c0900}
+.fa{text-align:right}.fa b{display:block;font:700 24px/1.2 var(--fn);font-variant-numeric:tabular-nums;min-width:58px}.fa span{font-size:12.5px;color:#c9c9cf}
+.fwide .fhud{position:static;padding:0;margin:0}.fwide .fstage{overflow:visible;margin-bottom:0}.fwide .fstage video,.fwide .fstage canvas{border-radius:16px}
+.fwide[data-on=result] .fstage{margin-bottom:92px}.fwide .fhud{position:absolute;top:calc(100% + 10px);left:0;right:0}.fwide .fc{background:var(--card)}.fwide .fr,.fwide .fp i,.fwide .fa span{color:var(--mut)}.fwide .fr b,.fwide .fa b{color:var(--ink)}.fwide .fp i{background:var(--in)}.fwide .fp i.on{background:#ff7a2f;color:#1c0900}
+.fhint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:90%;background:rgb(14 14 16/.82);color:#fff;font-size:15px;font-weight:600;border-radius:99px;padding:10px 16px;text-align:center}.who .fstage{outline:3px solid #ff7a2f;outline-offset:3px;cursor:crosshair}.who .fhud,.who canvas{opacity:.25}
+.fwait{padding:22px 0}.fwait p:first-child{display:flex;justify-content:space-between;font-size:17px}.fwait p:first-child span{color:var(--mut);font-family:var(--fn);font-variant-numeric:tabular-nums}.fwait>i{display:block;height:6px;border-radius:6px;background:var(--in);overflow:hidden;margin:12px 0}.fwait u{display:block;height:100%;border-radius:6px;background:#ff7a2f;transform-origin:0 0;transition:transform .2s linear}.fwait .ghost{margin-top:10px}
+[data-on=result] .finfo,[data-on=fail] .finfo{animation:fin .3s both}[data-on=fail] .finfo{padding-top:20px}
+.ftl{position:relative;height:84px;margin:12px 0 0;border-radius:14px;background:var(--card);overflow:hidden;touch-action:pan-y;cursor:ew-resize}
+.ftl svg{position:absolute;inset:14px 0 0;width:100%;height:70px;fill:none;stroke-width:2.2;stroke-linejoin:round;pointer-events:none}.ftl .l0{stroke:#ff7a2f}.ftl .l1{stroke:var(--mut)}
+.fb{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);transition:background-color .2s}.fb em{position:absolute;left:0;right:0;top:4px;text-align:center;font:600 12px/1.2 var(--fn);color:var(--mut)}.fb.on{background:rgb(255 122 47/.14)}.fb.on em{color:var(--ink)}.fb.lo em:after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#ff9f0a;margin-left:3px;vertical-align:2px}
+.ftl u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;border-radius:2px;background:var(--ink);pointer-events:none}
+.fkey{display:flex;gap:14px;font-size:13px;color:var(--mut);margin:6px 2px 0}.fkey span:before{content:"";display:inline-block;width:14px;height:3px;border-radius:3px;margin-right:6px;vertical-align:3px;background:#ff7a2f}.fkey .k1:before{background:var(--mut)}
+.fctl{display:flex;gap:8px;align-items:center;margin:12px 0 20px}.fplay{width:48px;height:48px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}.fplay svg{width:26px}.fctl .chip.on{background:var(--ink);color:var(--bg)}
+#form h1{font-size:30px}#form .lead{color:var(--ink);margin:6px 0 14px;text-wrap:pretty}
+.ftiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.ftiles div:last-child:nth-child(odd){grid-column:1/-1}.ftiles div{background:var(--card);border-radius:16px;padding:12px 14px}.ftiles span,.ftiles small{display:block;font-size:13.5px;color:var(--mut)}.ftiles b{display:block;font:650 21px/1.3 var(--fn);font-variant-numeric:tabular-nums}
+.freps .rw{min-height:52px;transition:background-color .2s}.freps .rw>b{width:22px;font-family:var(--fn);font-variant-numeric:tabular-nums}.freps .mbar{flex:1}.freps .mbar u{background:#ff7a2f}.freps .v{width:auto;text-align:right}.freps small{display:block}.freps .rw.on{background:rgb(255 122 47/.12)}
+.fmus{display:flex;flex-wrap:wrap;gap:8px}.fmus span{font-size:15px;background:var(--in);border-radius:99px;padding:7px 13px 7px 10px}.fmus span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff5c18;opacity:var(--w);margin-right:7px}
+@media(prefers-reduced-motion:reduce){#form,#form.bye{animation:fin .2s both}#form.bye{animation-direction:reverse}.fwait u{transition:none}}

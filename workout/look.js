@@ -1,0 +1,17 @@
+/* Icons and the rest clock. */
+const svg = (d, x = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${x}>${d}</svg>`;
+const IC = {
+  train:'<path d="M8 12h8M5.5 7.5v9M8 6v12M16 6v12M18.5 7.5v9M3 10.5v3M21 10.5v3"/>', plan:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M8 14h4"/>',
+  records:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H4.5c0 3 1.2 4.7 3.8 5M16 5.5h3.5c0 3-1.2 4.7-3.8 5M12 13v4M8.5 20h7M10 17h4v3h-4z"/>', history:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+  gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>', plate:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/>',
+  ok:'<path d="M6.5 12.5l3.8 3.8 7.2-8"/>', chev:'<path d="M9.5 6l6 6-6 6"/>', back:'<path d="M14.5 6l-6 6 6 6"/>', x:'<path d="M7 7l10 10M17 7L7 17"/>', up:'<path d="M12 18V6M7 11l5-5 5 5"/>', down:'<path d="M12 6v12M7 13l5 5 5-5"/>', plus:'<path d="M12 6v12M6 12h12"/>',
+  more:'<path d="M5 8h14M5 12h14M5 16h14"/>', trend:'<path d="M4 17l5-5 4 3 7-8M15.5 7H20v4.5"/>', body:'<circle cx="12" cy="5" r="2.3"/><path d="M7 10.5c3-1.5 7-1.5 10 0M9.5 10v5l-.8 6M14.5 10v5l.8 6M9.5 15h5"/>', home:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  dots:'<g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></g>', play:'<path d="M8.8 5.9l9.6 6.1-9.6 6.1z" fill="currentColor"/>', lift:'<path d="M8 12h8" stroke-width="2.4"/><path d="M5.6 8v8M8.4 5.8v12.4M15.6 5.8v12.4M18.4 8v8" stroke-width="2.6"/><path d="M3 11v2M21 11v2" stroke-width="2.2"/>',
+  cal:'<g fill="currentColor" stroke="none"><path d="M7 3.5a1 1 0 0 1 2 0V5h6V3.5a1 1 0 0 1 2 0V5a3.5 3.5 0 0 1 3.5 3.5h-17A3.5 3.5 0 0 1 7 5zM3.5 10h17v7a3.5 3.5 0 0 1-3.5 3.5H7A3.5 3.5 0 0 1 3.5 17z"/></g>', bars:'<path d="M4 18v-5M9.3 18V8.5M14.7 18v-7M20 18V5" stroke-width="3.2"/>',
+  bar:'<path d="M2.5 12h19M7 6.5v11M10 8.5v7M17 6.5v11M14 8.5v7"/>', db:'<path d="M9 12h6M6 8v8M9 6.5v11M15 6.5v11M18 8v8"/>', stack:'<path d="M12 3v6M7 9h10v3H7zM7 12h10v3H7zM7 15h10v3H7zM7 18h10v3H7z"/>', bw:'<path d="M4 4h16M8 4v5M16 4v5"/><circle cx="12" cy="9.5" r="2"/><path d="M8 9l2.5 5h3L16 9M10.5 14v6M13.5 14v6"/>'
+};
+const ic = k => svg(IC[k]);
+const glyph = n => ({bar:'bar', ez:'bar', smith:'bar', plate:'bar', db:'db', bw:'bw', assist:'bw'}[EX(n).k] || 'stack');
+const arc = (r, p, c, w, extra = '') => `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${c}" stroke-opacity=".2" stroke-width="${w}"/><circle cx="100" cy="100" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" pathLength="100" ${p ? '' : 'stroke-opacity="0"'} stroke-dasharray="${(Math.min(1,p)*100).toFixed(1)} 100" transform="rotate(-90 100 100)" ${extra}/>`;
+/* the rest clock: what you just did, the time left, and when it is over */
+const ringClock = top => `<div class="clock ring" data-rest><svg viewBox="0 0 200 200" aria-hidden="true">${arc(97.8, 1, 'var(--ok)', 4.4, 'data-ring')}</svg><div><span>${top}</span><b data-t></b><span>${tx`until ${new Date(S.restEnd).toLocaleTimeString(loc(), {hour:'numeric', minute:'2-digit'})}`}</span></div></div>`;
