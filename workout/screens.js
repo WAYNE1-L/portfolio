@@ -53,7 +53,7 @@ function trainHome() {
   /* both in one card when they are next to each other */
   const target = both => (fresh ? `<section class="hcard one1"><h2>${tx`Your first workout`}</h2><p>${tx`It starts light. From the next one on, the weights follow what you did.`}</p>${btn('start', tx`Start`, {d:di}, 'main')}${S.ui.tut ? '' : btn('tuShow', tx`Learn to log a set first`, {}, 'quiet')}</section>` : `<section class="hcard tgt">${card}${both ? dayRow().html : ''}</section>`) + (m.n && (S.ui.demo || S.logs.length < 4) ? `<p class="cap">${tx`On target means you hit both the weight and the reps.`}</p>` : '');
   const week = () => fresh ? '' : `<section class="hcard wk7">${dayRow().html}</section>`;
-  return `<main>${head(esc(t[0]), today ? '' : t[1] || (S.ses ? dayWhat({name:'', items:S.ses.items.map(i => ({ex:i.ex, sets:i.sets.length}))}) : d?.items.length ? dayWhat(d) : ''))}${demoCard()}${joinCard()}${aiCard()}${S.ses ? openSes() : ''}${homeL()[0] === 'today' ? today : ''}${chgCard() || keepCard()}${homeCards({today:() => homeL()[0] === 'today' ? '' : today, target, week, days:() => S.ses ? '' : noDay() + others()})}${S.ses || homeL().includes('days') ? '' : noDay()}${stat()}</main>`;
+  return `<main>${head(esc(t[0]), today ? '' : t[1] || (S.ses ? dayWhat({name:'', items:S.ses.items.map(i => ({ex:i.ex, sets:i.sets.length}))}) : d?.items.length ? dayWhat(d) : ''))}${demoCard()}${joinCard()}${aiCard()}${S.ses ? openSes() : ''}${rcRow()}${homeL()[0] === 'today' ? today : ''}${chgCard() || keepCard()}${homeCards({today:() => homeL()[0] === 'today' ? '' : today, target, week, days:() => S.ses ? '' : noDay() + others()})}${S.ses || homeL().includes('days') ? '' : noDay()}${stat()}</main>`;
 }
 
 /* ---------- trends ---------- */
