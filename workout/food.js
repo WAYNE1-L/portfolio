@@ -1,13 +1,16 @@
 /* Food: what you ate today, light on purpose. Scan a pack, or take something you often eat, and it is counted.
    A pack is looked up in Open Food Facts (open data, no account; only the barcode is sent). One it doesn't know is typed in from the pack once, and known from then on.
-   S.foods: what you have eaten or typed in, {id, n, u:'g'|'ml'|'x' (pieces), per, v:[kcal, protein, carbs, fat] for that much, sv: one serving, pk: the whole pack, b: barcode, by: whose numbers they are, 'ai' for a guess of the assistant's}.
+   S.foods: what you have eaten or typed in, {id, n, u:'g'|'ml'|'x' (pieces), per, v:[kcal, protein, carbs, fat] for that much, sv: one serving, pk: the whole pack, b: barcode, by: whose numbers they are, 'ai' for a guess of the assistant's, 'est' for a dish worked out from what usually goes into it}.
    S.meals: per day {at, f: food, q: how much, u, v, g: 1 when v was a guess}. u and v are kept as they were then, so putting a food right later doesn't change past days. */
 IC.food = '<path d="M12 7.6c-1.7-1.5-6.6-1.3-6.6 4.2 0 4.6 3 8.7 5 8.7.8 0 1-.4 1.6-.4s.8.4 1.6.4c2 0 5-4.1 5-8.7 0-5.5-4.9-5.7-6.6-4.2zM12 7.2c0-2 1-3.6 3-4"/>';
 IC.scan = '<path d="M4 8.5V6.8A2.8 2.8 0 0 1 6.8 4h1.7M15.5 4h1.7A2.8 2.8 0 0 1 20 6.8v1.7M20 15.5v1.7a2.8 2.8 0 0 1-2.8 2.8h-1.7M8.5 20H6.8A2.8 2.8 0 0 1 4 17.2v-1.7M8 8.8v6.4M11 8.8v6.4M13.6 8.8v6.4M16 8.8v6.4"/>';
-const BASIC = new Map(FOODS.map(([k, n, cn, kc, p, c, f, u, sv, one, one1]) => ['c-' + k, {id:'c-' + k, n, cn, u, per:100, v:[kc, p, c, f], sv, one, one1, by:'usda'}]));
+const BASIC = new Map(FOODS.map(([k, n, cn, kc, p, c, f, u, sv, one, one1, by]) => ['c-' + k, {id:'c-' + k, n, cn, u, per:100, v:[kc, p, c, f], sv, one, one1, by}])), ALSO = new Map(FOODS.map(f => ['c-' + f[0], f[12]]));   // ALSO: other names people search by
 let FD = '', FQ = '', FS = null, FF = null, FL = null;   // the day shown ('' is today), the search, the food being added or changed, the form, the barcode being looked up
 const fDay = () => FD || today(), fMeals = d => S.meals[d] || [], ate = () => Object.values(S.meals).some(L => L.length);
 const fOf = id => S.foods.find(f => f.id === id) || BASIC.get(id), fName = f => { const b = BASIC.get(f.id); return b && b.n === f.n && zh() ? b.cn : f.n; };
+/* whose numbers: a food that comes with the app and wasn't changed keeps its source, also when an older version of the app has forgotten it. And a dish that was logged as an estimate stays one, whatever happens to the food later */
+const near = (a, b) => a.every((x, i) => Math.abs(x - b[i]) < .011), fBy = f => { const b = BASIC.get(f.id); return b && f.by !== 'ai' && f.u === b.u && f.per === b.per && f.v.every(x => x != null) && near(f.v, b.v) ? b.by : f.by; };
+const eEst = e => { const b = BASIC.get(e.f); return b?.by === 'est' && e.u === b.u && e.v.every(x => x != null) && near(e.v, fVal(b, e.q)); };
 const eName = e => { const f = fOf(e.f); return f ? fName(f) : tx`Food`; };
 const fSum = d => [0,1,2,3].map(i => { const L = fMeals(d), K = L.filter(e => e.v[i] != null); return L.length && !K.length ? null : K.reduce((a, e) => a + e.v[i], 0); }), fVal = (f, q) => f.v.map(x => x == null ? null : r1(x * q / f.per));
 const g1 = v => v == null ? '–' : String(v < 10 ? Math.round(v * 10) / 10 : Math.round(v)), kc = v => v == null ? '–' : String(Math.round(v));
@@ -16,7 +19,7 @@ const fPer = f => f.u === 'x' ? tx`One serving` : tx`Per ${fQty(f, f.per)}`;
 const macro = v => tx`${g1(v[1])} g protein, ${g1(v[2])} g carbs, ${g1(v[3])} g fat`;
 const kp = v => v[1] == null ? tx`${kc(v[0])} kcal` : tx`${kc(v[0])} kcal, ${g1(v[1])} g protein`;
 /* calories and the rest should agree. Alcohol, fibre and sweeteners explain a small gap, not a big one */
-const fOdd = f => { const [k, p, c, a] = f.v; if ([k, p, c, a].includes(null)) return false; const m = 4 * p + 4 * c + 9 * a; return Math.abs(k - m) > Math.max(40 * f.per / 100, .4 * Math.max(k, m)) && !(m < k && /beer|wine|酒/i.test(f.n)); };
+const fOdd = f => { const [k, p, c, a] = f.v; if ([k, p, c, a].includes(null)) return false; const m = 4 * p + 4 * c + 9 * a; return Math.abs(k - m) > Math.max(40 * f.per / 100, .4 * Math.max(k, m)) && !(m < k && /beer|wine|liquor|酒/i.test(f.n)); };
 /* the last time you had each thing, the ones you have most often first */
 const often = () => { const n = {}, last = {}, from = back1(30); Object.keys(S.meals).sort().forEach(d => fMeals(d).forEach(e => { last[e.f] = e; if (d >= from) n[e.f] = (n[e.f] || 0) + 1; })); return {last, top:Object.keys(n).filter(id => fOf(id) && !fOf(id).gone).sort((a, b) => n[b] - n[a] || last[b].at - last[a].at).slice(0, 4)}; };
 /* counted in servings then and by weight now, or the other way round: the old number means something else. A whole pack is the first guess only when someone could eat it at once: a can, not a jar of spread */
@@ -24,13 +27,13 @@ const lastQ = (f, e = often().last[f.id]) => (e && (e.u === 'x') === (f.u === 'x
 
 /* ---------- the card on the start screen, and the page ---------- */
 const foodCard = () => { const t = fSum(today()); return `<section class="hcard fdh">${btn('food', `<i class="gl">${ic('food')}</i><span class="tx"><b>${tx`Food today`}</b><small>${fMeals(today()).length ? kp(t) : tx`Scan a pack or search`}</small></span>${ic('chev')}`)}${btn('foodScan', ic('scan'), {}, 'rnd', tx`Scan a barcode`)}</section>`; };
-const foodRow = f => btn('foodPick', `<span class="tx"><b>${esc(fName(f))}</b><small>${tx`${fPer(f)}: ${kp(f.v)}`}</small></span>${ic('chev')}`, {f:f.id}, 'rw');
-const foodHits = () => { const w = FQ.trim().toLowerCase().split(/\s+/), own = new Set(S.foods.map(f => f.id)); return [...S.foods.filter(f => !f.gone || BASIC.has(f.id)).reverse(), ...[...BASIC.values()].filter(f => !own.has(f.id))].filter(f => { const s = `${f.n} ${BASIC.get(f.id)?.cn || ''} ${f.b || ''}`.toLowerCase(); return w.every(x => s.includes(x)); }).slice(0, 30); };
+const foodRow = f => btn('foodPick', `<span class="tx"><b>${esc(fName(f))}</b><small>${comma(tx`${fPer(f)}: ${kp(f.v)}`, fBy(f) === 'est' ? tx`Estimate` : '')}</small></span>${ic('chev')}`, {f:f.id}, 'rw');
+const foodHits = () => { const w = FQ.trim().toLowerCase().split(/\s+/), own = new Set(S.foods.map(f => f.id)); return [...S.foods.filter(f => !f.gone || BASIC.has(f.id)).reverse(), ...[...BASIC.values()].filter(f => !own.has(f.id))].filter(f => { const s = `${f.n} ${BASIC.get(f.id)?.cn || ''} ${ALSO.get(f.id) || ''} ${f.b || ''}`.toLowerCase(); return w.every(x => s.includes(x)); }).slice(0, 30); };
 const foodList = () => {
   if (FQ.trim()) { const L = foodHits(); const t = esc(FQ.trim().slice(0, 40)), ask = aiOn() ? dis(AIS.job, btn('aiEat', ic('ai') + `<span>${tx`Let the assistant log it`}</span>`, {}, (L.length ? 'ghost' : 'main') + ' wide fdai')) : ''; return `${L.length ? group(L.map(foodRow).join('')) : ask || `<p class="note">${tx`Nothing matches. Add it once, and it is here next time.`}</p>`}${L.length ? ask : ''}${btn('foodNew', tx`Add “${t}” yourself`, {n:1}, 'ghost wide')}`; }
   const d = fDay(), L = fMeals(d), {last, top} = often();
   return `${top.length ? `<h2>${tx`Often eaten`}</h2>${group(top.map(id => { const f = fOf(id), q = lastQ(f, last[id]); return btn('foodAgain', `<span class="tx"><b>${esc(fName(f))}</b><small>${comma(fQty(f, q), tx`${kc(fVal(f, q)[0])} kcal`)}</small></span>${ic('plus')}`, {f:id}, 'rw fda', tx`Add ${fName(f)}, ${fQty(f, q)}`); }).join(''))}` : ''}
-    ${L.length ? `<h2>${d === today() ? tx`Eaten today` : tx`Eaten that day`}</h2>${group(L.slice().reverse().map(e => btn('foodEdit', `<span class="tx"><b>${esc(eName(e))}</b><small>${comma(fQty(e, e.q), e.v[1] == null ? '' : tx`${g1(e.v[1])} g protein`, e.g ? tx`AI’s guess` : '')}</small></span><span class="v">${kc(e.v[0])}<small> ${tx`kcal`}</small></span>${ic('chev')}`, {at:e.at, d}, 'rw').replace('<button', `<button data-row="fd:${e.at}"`)).join(''))}` : top.length ? '' : `<p class="lead">${tx`No pack? Search for it: rice, eggs, chicken and other everyday foods are already here.`}</p>`}
+    ${L.length ? `<h2>${d === today() ? tx`Eaten today` : tx`Eaten that day`}</h2>${group(L.slice().reverse().map(e => btn('foodEdit', `<span class="tx"><b>${esc(eName(e))}</b><small>${comma(fQty(e, e.q), e.v[1] == null ? '' : tx`${g1(e.v[1])} g protein`, e.g ? tx`AI’s guess` : eEst(e) ? tx`Estimate` : '')}</small></span><span class="v">${kc(e.v[0])}<small> ${tx`kcal`}</small></span>${ic('chev')}`, {at:e.at, d}, 'rw').replace('<button', `<button data-row="fd:${e.at}"`)).join(''))}` : top.length ? '' : `<p class="lead">${tx`No pack? Search for it: rice, eggs, chicken and other everyday foods are already here.`}</p>`}
     ${btn('foodNew', tx`Add a food yourself`, {}, 'ghost wide')}`;
 };
 /* what the pack didn't say isn't in the total, so say that */
@@ -50,7 +53,7 @@ const qChips = () => { const {f, q} = FS, b = BASIC.get(f.id), L = f.u === 'x' ?
   return L.filter(([x]) => x > 0 && x <= 5000 && !had.has(r1(x)) && had.add(r1(x))).map(([x, t]) => btn('foodQ', t ? `${esc(t)}<small>${fQty(f, x)}</small>` : fQty(f, x), {q:r1(x)}, 'chip' + (r1(x) === q ? ' on' : ''))).join(''); };
 const amtSheet = Object.assign(() => { const {f, e} = FS; return `<h2>${esc(fName(f))}</h2><div class="fdm"><input id="i-fdm" data-c="fdm" inputmode="decimal" autocomplete="off" aria-label="${tx`How much`}" value="${esc(FS.t ?? FS.q)}"><span>${f.u === 'x' ? tx`servings` : tx(f.u)}</span></div><div class="fdc">${qChips()}</div><div class="fds" id="fds">${fSumH()}</div>
   ${btn('foodAdd', e ? tx`Save` : tx`Add`, {}, 'main')}${fOdd(f) ? `<p class="note few">${tx`These numbers don’t add up. Check them against the pack.`}</p>` : ''}
-  <p class="note">${tx`${fPer(f)}: ${comma(tx`${kc(f.v[0])} kcal`, macro(f.v))}.`} ${{off:tx`From ${'<a href="https://world.openfoodfacts.org">Open Food Facts</a>'}, which anyone can fill in. Compare it with the pack.`, usda:tx`From the US food tables.`, me:tx`Typed in by you.`, ai:tx`The assistant’s guess, so only roughly right. If you know the real numbers, change them.`}[e?.g && !FS.fix ? 'ai' : f.by]}</p>
+  <p class="note">${tx`${fPer(f)}: ${comma(tx`${kc(f.v[0])} kcal`, macro(f.v))}.`} ${{off:tx`From ${'<a href="https://world.openfoodfacts.org">Open Food Facts</a>'}, which anyone can fill in. Compare it with the pack.`, usda:tx`From the US food tables.`, tw:tx`From Taiwan’s Food Nutrient Database.`, est:tx`Worked out from what usually goes into this dish, so only roughly right. The weight is without bones, and the oil makes the biggest difference.`, me:tx`Typed in by you.`, ai:tx`The assistant’s guess, so only roughly right. If you know the real numbers, change them.`}[e?.g && !FS.fix ? 'ai' : fBy(f)]}</p>
   <div class="${e ? 'two2' : ''}">${btn('foodFix', tx`Edit food`, {}, 'ghost' + (e ? '' : ' wide'))}${e ? btn('foodDel', tx`Delete`, {}, 'ghost bad') : ''}</div>`; }, {out:1});
 const amtOpen = (f, e, d) => { FS = {f, e, d, q:e ? e.q : lastQ(f)}; sheet(amtSheet); };
 /* the entry being changed, as it is now: the day may be over, or it may have been taken back meanwhile */
@@ -128,7 +131,7 @@ function fAdd(f, q) {
 Object.assign(A, {
   food() { FD = FQ = ''; A.page({p:'food'}); }, foodDay(x) { const d = toDate(fDay()); d.setDate(d.getDate() + +x.by); FD = ymd(d) >= today() ? '' : ymd(d); FQ = ''; },
   foodScan() {
-    if (S.ui.page !== 'food') FD = ''; const p = window.webkit?.messageHandlers?.scan?.postMessage({hint:tx`Point it at the barcode`, type:tx`Type the number`, close:tx`Close`}); if (!p) return codeOpen();
+    if (S.ui.page !== 'food') FD = ''; const p = window.webkit?.messageHandlers?.scan?.postMessage({hint:tx`Point it at the barcode`, miss:tx`No barcode found yet. Hold it flat in the frame, a little further away`, type:tx`Type the number`, close:tx`Close`}); if (!p) return codeOpen();
     p.then(r => { const b = r.code && codeOf(r.code, r.kind); if (b) gotCode(b); else if (r.code || r.why) codeOpen(r.why === 'no'); draw(); }, () => { codeOpen(); draw(); });
   },
   codeGo() { const b = codeOf($('#i-fdcode').value); if (!b) return toast(tx`That isn’t a barcode number`, tx`Check the digits, all of them`); gotCode(b); }, foodCode(x) { gotCode(x.b); }, foodType(x) { formOpen(formNew(x.b)); },

@@ -57,7 +57,11 @@ Form check (the form/ folder) also includes:
 Exercise names, muscles and English steps in lib-data.js and steps-en.js: free-exercise-db v1.1.0 (https://github.com/yuhonas/free-exercise-db), public domain (The Unlicense). The last 20 exercises and all Chinese are ours.
 
 ---
-Everyday foods in food-data.js: USDA FoodData Central, SR Legacy (https://fdc.nal.usda.gov), public domain. Chinese names are ours.
+Everyday foods in food-data.js:
+- marked usda: USDA FoodData Central, SR Legacy and FNDDS (https://fdc.nal.usda.gov), public domain.
+- marked tw: 食品營養成分資料集 (Food Nutrient Database), 衛生福利部食品藥物管理署 (Taiwan Food and Drug Administration), October 2026, https://data.gov.tw/dataset/8543. 此開放資料依政府資料開放授權條款-第1版 (Open Government Data License, version 1.0) 進行公眾釋出,使用者於遵守本條款各項規定之前提下,得利用之。政府資料開放授權條款:https://data.gov.tw/license
+- marked est: worked out by us from the two above and what usually goes into the dish.
+Names and serving sizes are ours.
 Packed foods are looked up in Open Food Facts (https://world.openfoodfacts.org), Open Database License (ODbL) 1.0.
 
 The moving figure in moves/mesh.js is made from MakeHuman's base mesh, body

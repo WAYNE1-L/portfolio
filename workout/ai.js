@@ -53,7 +53,7 @@ function aiAte(from, day) {
   return [`\nFOOD, newest day first. ${D.length ? 'A day can be only partly logged.' : 'Nothing logged yet.'}${full.length ? ` Of the 14 days before today, ${full.length} look${full.length === 1 ? 's' : ''} fully logged, on average ${aiFv(mean)} a day.` : D.length ? ' None of the 14 days before today looks fully logged.' : ''}`, ...D.filter(d => d >= back1(13)).map(d => `${day(d)}${d === today() ? ' (today, so far)' : ''}, total ${aiFv(fSum(d))}\n` + fMeals(d).map(e => { const f = fOf(e.f); return `  ${aiFn(f)}, ${aiFq(e.u, e.q)}: ${aiFv(e.v)}${e.g ? ' (guess)' : ''}`; }).join('\n')),
     ...D.filter(d => d < back1(13) && d >= from).map(d => `${day(d)}, total ${aiFv(fSum(d))}`),
     '\nFOODS THE APP KNOWS. Theirs: ' + (own.sort((a, b) => when(b) - when(a)).slice(0, 60).map(f => `${aiFn(f)} [${aiFq(f.u, f.per)}: ${aiFv(f.v)}${f.sv && f.u !== 'x' ? `; a serving is ${aiFq(f.u, f.sv)}` : ''}${f.by === 'ai' ? '; guess' : ''}]`).join('; ') || 'none'),
-    'Everyday foods: ' + [...BASIC.values()].filter(f => !own.some(o => o.id === f.id)).map(f => `${aiFn(f)} [${zh() ? f.one1 : f.one} = ${f.sv} ${f.u}]`).join('; ')];
+    'Everyday foods: ' + [...BASIC.values()].filter(f => !own.some(o => o.id === f.id || [f.n, f.cn].some(x => aiFk(x) === aiFk(o.n)))).map(f => `${aiFn(f)} [${zh() ? f.one1 : f.one} = ${f.sv} ${f.u}]`).join('; ')];
 }
 /* the rest of the app: the start screen, the settings, the other plans, and what was trained before the workouts above */
 function aiApp(from, day, nm) {
@@ -113,7 +113,9 @@ const AIEXSET = {
 };
 /* a food by its name, the ones in this draft and your own first */
 const aiFk = s => T(s).replace(/（/g, '(').replace(/）/g, ')').replace(/\s+/g, ' ').replace(/ ?\( ?/g, '(').trim().toLowerCase(), aiIsF = (f, s) => { const b = BASIC.get(f.id), k = aiFk(s); return !!k && (aiFk(f.n) === k || (b && b.n === f.n && [b.cn, `${b.n} (${b.cn})`].some(x => aiFk(x) === k))); };
-const aiFd = (s, q) => { const {last} = often(), at = f => last[f.id]?.at || 0; return [...Object.entries(q.put).filter(([k, v]) => k.startsWith('food/') && v).map(([k, v]) => ({id:k.slice(5), ...v})), ...S.foods.slice().sort((a, b) => (a.gone || 0) - (b.gone || 0) || at(b) - at(a)), ...[...BASIC.values()].filter(f => !S.foods.some(o => o.id === f.id))].find(f => aiIsF(f, s)); };
+const aiFd = (s, q) => { const {last} = often(), at = f => last[f.id]?.at || 0; return [...Object.entries(q.put).filter(([k, v]) => k.startsWith('food/') && v).map(([k, v]) => ({id:k.slice(5), ...v})), ...S.foods.slice().sort((a, b) => (a.gone || 0) - (b.gone || 0) || at(b) - at(a)), ...[...BASIC.values()].filter(f => !S.foods.some(o => o.id === f.id))].find(f => aiIsF(f, s)) || aiAlso(s); };
+/* another name for a dish, when it can only mean one */
+const aiAlso = s => { const k = aiFk(s), L = k ? [...ALSO].filter(([, a]) => a.split(' ').includes(k)) : []; return L.length === 1 ? fOf(L[0][0]) : undefined; };
 const aiDate = (s, q, food) => { const d = s ? T(s).replace(/-/g, '') : food && q.ate || q.day; return /^\d{8}$/.test(d) && ymd(toDate(d)) === d && d <= today() ? d : ''; };
 /* which entry a fixfood is about. Settled when the answer comes in (e: its time), so what you change meanwhile never makes it another one */
 const aiNthF = (c, d, had) => {   // had: what was logged when it was asked
@@ -131,7 +133,7 @@ function aiEat(c, q, i) {
     if (v[0] > Math.min(5000, g * 9.05 + 15) || v[1] + v[2] + v[3] > g + 3 || (!told && fOdd(x) && 4 * v[1] + 4 * v[2] + 9 * v[3] > v[0])) return null;   // can't be
   }
   const {id, cn, one, one1, gone, ...keep} = x, v = fVal(x, has); if (aiJ(q.get('food/' + id)) !== aiJ(keep)) q.put['food/' + id] = keep; let at = q.at + i; while (`eat/${d}/${at}` in q.put || fMeals(d).some(e => e.at === at)) at++; q.put[`eat/${d}/${at}`] = {f:id, q:has, u:x.u, v, ...(x.by === 'ai' ? {g:1} : {})};
-  return {n:fName(x), sub:comma(d === today() ? '' : fmtD(d), x.by === 'ai' ? tx`AI’s guess` : ''), a:'', b:comma(fQty(x, has), kp(v)), why:T(c.why, 200), bare:1, eat:d, v};
+  return {n:fName(x), sub:comma(d === today() ? '' : fmtD(d), x.by === 'ai' ? tx`AI’s guess` : fBy(x) === 'est' ? tx`Estimate` : ''), a:'', b:comma(fQty(x, has), kp(v)), why:T(c.why, 200), bare:1, eat:d, v};
 }
 /* c: one change as the AI wrote it. q: the draft. Returns the line to show, or null when it does not fit */
 function aiOne(c, q, at0) {
