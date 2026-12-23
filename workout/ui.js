@@ -113,7 +113,7 @@ const mvd = (a, b) => i => i === a ? b : i > a && i <= b ? i - 1 : i < a && i >=
 const swapNear = (n, by, used = []) => { const L = pool(EX(n).m).map(e => e.n), F = L.filter(x => x === n || !used.includes(x)); return F.length ? F[(Math.max(0, F.indexOf(n)) + by + F.length) % F.length] : n; };
 const A = {
   close() { sheetFn = null; PK = null; },
-  undo() { if (undoTo) { const id = undoTo.log; undoTo(); undoTo = null; if (id && !S.logs.some(l => l.id === id)) hkOut(id); dirtyRec(); aiUndone(); $('#toast').classList.remove('on'); keepCopy(); } },
+  undo() { if (undoTo) { const id = undoTo.log; if (undoTo() === 'full') return toast(tx`Nothing was changed`, tx`This phone is out of room. Free some up, then try again.`, 1); undoTo = null; if (id && !S.logs.some(l => l.id === id)) hkOut(id); dirtyRec(); aiUndone(); $('#toast').classList.remove('on'); keepCopy(); } },
   unit(x) { if (x?.k === S.unit) return; const lb = PS ? back(psTotal()) : 0, b = PS && PS.bar; reunit(() => S.unit = S.unit === 'lb' ? 'kg' : 'lb'); dirtyRec(); if (PS) { PS.bar = PS.picked ? (S.unit === 'kg' ? {45:20,35:15} : {20:45,15:35})[b] ?? 0 : barShown(PS.barLb); setSide(((S.unit === 'kg' ? Math.round(conv(lb)/2.5)*2.5 : Math.round(conv(lb)/5)*5) - PS.bar) / 2); } },
   rest(x) { if (+x.by) { const z = restSet(), over = Math.max(0, (Date.now() - S.restEnd) / 1000 - x.by); S.restEnd += x.by * 1000; if (z) z.rt = Math.max(0, Math.round((z.rt || 0) + +x.by + over)); restFull = Math.max(restLen(), (S.restEnd - Date.now()) / 1000); feel('tap'); } else cutRest(); },
   restBy(x) { S.rest = clamp(S.rest + x.by * 15, 0, 600); }, restOne(x) { const v = clamp(restOf(x.n) + x.by * 15, 0, 600), {[x.n]:_, ...rest} = S.rests; S.rests = v === S.rest ? rest : {...rest, [x.n]:v}; },

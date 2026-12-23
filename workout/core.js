@@ -208,7 +208,7 @@ function cutRest() { const z = restSet(), left = (S.restEnd - Date.now()) / 1000
 function finishSes() {
   const end = restSet(); if (end) end.rt = 0;   // no set came after it
   const sets = S.ses.items.flatMap(i => i.sets.filter(s => s.done).map(s => ({ex:i.ex, w:s.w, r:s.r, x:s.x, tw:s.tw, lo:i.lo, rt:s.rt || 0, ...(s.k && (s.tw === s.rw || (EX(i.ex).k === 'assist' ? s.w > s.rw : s.w < s.rw)) ? {k:s.k, rw:s.rw} : {}), pr:s.pr ? s.pr.t : ''})));
-  const id = Date.now().toString(36) + uid(), warm = S.ses.items.flatMap(i => (i.warm || []).filter(z => z.done).map(z => ({ex:i.ex, w:z.w, r:z.r}))), L = planDiff(S.ses);
+  const id = Date.now().toString(36) + uid(), warm = [...(S.ses.warm || []).map(({ex, w, r}) => ({ex, w, r})), ...S.ses.items.flatMap(i => (i.warm || []).filter(z => z.done).map(z => ({ex:i.ex, w:z.w, r:z.r})))], L = planDiff(S.ses);
   if (sets.length) { S.logs.push({id, d:ymd(new Date(S.ses.at)), at:S.ses.at, ...(S.ses.end ? {end:S.ses.end} : {}), day:S.ses.day, note:S.ses.note || '', ...(warm.length ? {warm} : {}), sets}); S.ui.chg = L.length ? {log:id, pid:S.ses.pid, di:S.ses.di, day:S.ses.day, L} : null; byDay(S.logs); if (S.ses.pid === S.active && S.ses.di >= 0) S.next = S.ses.di + 1; S.aim = {...S.aim}; sets.forEach(s => delete S.aim[s.ex]); dirtyRec(); }
   S.ses = null; S.restEnd = 0; S.ui.day = null; return id;
 }

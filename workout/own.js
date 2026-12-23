@@ -98,7 +98,7 @@ function ownPart() {
     <p class="note">${ownNote(id)}</p>
     ${c && !OF.busy ? btn('ownDrop', tx`Delete this key`, {}, 'chip bad') : ''}`;
 }
-pages.own = () => `${head(tx`AI settings`).replace('data-p=""', 'data-p="ai"')}${ownPart()}`;   // closing it goes back to the assistant
+pages.own = () => `${head(tx`AI settings`).replace('data-p=""', `data-p="${aiOn() ? 'ai' : 'join'}"`)}${ownPart()}`;   // closing it goes back to where it was opened
 /* not connected yet: whose AI, one button, and the other ways out of the way */
 const ownJoin = () => { if (ownCan() && OF?.id !== 'router') ownForm('router'); const f = OF;
   return `${head(tx`Connect an AI`)}<p class="lead">${tx`Say it, and it plans your workout or logs what you ate. You see everything first, and nothing is saved until you tap.`}</p>${ownCan() ? `<h2>${tx`Whose AI do you want?`}</h2><div class="chips wrap brs">${ownBrands().map(m => btn('ownBrand', BRAND[m], {m}, 'chip' + (m === f.model ? ' on' : ''))).join('')}</div>
@@ -111,7 +111,7 @@ async function ownLogin() {
   try {
     await ownShell({do:'login', id:'router', label:tx`Workout`, done:tx`Signed in. Going back to the app…`}).catch(e => { throw ['stop','off','unsaved'].includes(e?.message ?? e) ? e?.message ?? e : 'failed'; });
     let free = 0; const at = OWN.router.at[0], got = await ownCheck('router', undefined, f.model, at).catch(e => { if (e !== 'money') throw e; free = 1; return ownCheck('router', undefined, 'openrouter/free', at); });
-    const was = [AIS.own.router, AIS.who]; AIS.own.router = got; AIS.who = 'o-router'; if (!aiSave()) { if (was[0]) AIS.own.router = was[0]; else delete AIS.own.router; AIS.who = was[1]; throw 'unsaved'; } feel('done'); toast(tx`Connected`, free ? tx`A free model for now, with a daily limit. Add credit at OpenRouter to use GPT, Claude and the others.` : ownM(got.model)); if (OF === f && ['own','ai'].includes(S.ui.page)) { OF = null; S.ui.page = 'ai'; toTop(); }
+    const was = [AIS.own.router, AIS.who]; AIS.own.router = got; AIS.who = 'o-router'; if (!aiSave()) { if (was[0]) AIS.own.router = was[0]; else delete AIS.own.router; AIS.who = was[1]; throw 'unsaved'; } feel('done'); toast(tx`Connected`, free ? tx`A free model for now, with a daily limit. Add credit at OpenRouter to use GPT, Claude and the others.` : ownM(got.model)); if (OF === f && ['own','ai','join'].includes(S.ui.page)) { OF = null; S.ui.page = 'ai'; toTop(); }
   } catch (e) { if (e !== 'stop') { f.bad = typeof e === 'string' ? e : 'failed'; if (aiOn()) toast(gap(ownSay(f.bad, 'router')[0]), ownSay(f.bad, 'router')[1]); } if (!AIS.own.router) ownShell({do:'drop', id:'router'})?.catch(() => {}); }   // not connected after all: its key doesn't stay behind
   f.busy = 0; draw();
 }
@@ -121,7 +121,7 @@ async function ownGo() {
   f.busy = 1; f.bad = ''; draw();
   try {
     const got = await ownCheck(f.id, key || undefined, model, at || (key ? '' : c.at)); if (key) await ownShell({do:'save', id:f.id, key, url:got.at}).catch(() => { throw 'unsaved'; });
-    if (!key) got.k = c.k; AIS.own[f.id] = got; AIS.who = 'o-' + f.id; aiSave(); f.key = ''; f.model = got.model; f.type = f.id === 'custom'; feel('done'); toast(tx`Connected`, ownN(f.id) + ' ' + ownM(got.model)); if (OF === f && ['own','ai'].includes(S.ui.page)) { OF = null; S.ui.page = 'ai'; toTop(); }
+    if (!key) got.k = c.k; AIS.own[f.id] = got; AIS.who = 'o-' + f.id; aiSave(); f.key = ''; f.model = got.model; f.type = f.id === 'custom'; feel('done'); toast(tx`Connected`, ownN(f.id) + ' ' + ownM(got.model)); if (OF === f && ['own','ai','join'].includes(S.ui.page)) { OF = null; S.ui.page = 'ai'; toTop(); }
   } catch (e) { f.bad = typeof e === 'string' ? e : 'failed'; }
   f.busy = 0; draw();
 }

@@ -11,7 +11,7 @@ Object.assign(ZH, {
   'The first time, form check has to be downloaded: about {} MB. After that it works without a connection.':'第一次用要先下载，大约 {} MB。下载好以后没有网络也能用。', 'Your video stays on this phone.':'视频只在这台手机里处理，不上传。', 'Download and choose a video':'下载并选视频'
 });
 
-const WEBV = ['88086979', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
+const WEBV = ['98971452', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
 
 /* ---------- the first page, before the introduction: where to open it, and where the log is ---------- */
 const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), isPhone = isIOS || /Android/.test(UA), inChat = /MicroMessenger|QQ\/|Weibo|Instagram|FBAN|Line\//.test(UA);
@@ -71,7 +71,7 @@ const wBack = async () => {
   if (document.readyState === 'loading') await new Promise(r => addEventListener('DOMContentLoaded', r, {once:true})); if (!held || !booted) return;   // app.js comes after this file. If it didn't arrive, what came back waits for the page to be opened again
   await ownStart(); if (!held) return;   // also clears away a key left by a window that had to stop halfway
   const back = JSON.parse(sessionStorage.getItem(WLOG)), was = JSON.parse(localStorage.getItem(WLOG)); if (!back) return; sessionStorage.removeItem(WLOG); if (!was || back.id !== was.state || back.code && back.state !== was.state || Date.now() - was.at > 36e5) return;
-  localStorage.removeItem(WLOG); S.ui.page = 'ai'; ownForm('router'); OF.model = was.model; if (!back.code) return draw();   // said no over there
+  localStorage.removeItem(WLOG); S.ui.page = 'join'; ownForm('router'); OF.model = was.model; if (!back.code) return draw();   // said no over there
   wCode = [back.code, was.secret]; ownLogin();
 };
 const wOwn = {async postMessage(d) {
