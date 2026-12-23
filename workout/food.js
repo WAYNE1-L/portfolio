@@ -23,7 +23,7 @@ const often = () => { const n = {}, last = {}, from = back1(30); Object.keys(S.m
 const lastQ = (f, e = often().last[f.id]) => (e && (e.u === 'x') === (f.u === 'x') ? e.q : 0) || f.sv || (f.u === 'x' ? 1 : f.pk <= 600 && f.pk * f.v[0] / f.per <= 800 ? f.pk : 100);
 
 /* ---------- the card on the start screen, and the page ---------- */
-const foodCard = () => { const t = fSum(today()); return `<section class="hcard fdh">${btn('food', `<i class="gl">${ic('food')}</i><span class="tx"><b>${tx`Food today`}</b><small>${fMeals(today()).length ? kp(t) : web('fdTip') || tx`Scan a pack or search`}</small></span>${ic('chev')}`)}${btn('foodScan', ic('scan'), {}, 'rnd', web('fdCode') || tx`Scan a barcode`)}</section>`; };
+const foodCard = () => { const t = fSum(today()); return `<section class="hcard fdh">${btn('food', `<i class="gl">${ic('food')}</i><span class="tx"><b>${tx`Food today`}</b><small>${fMeals(today()).length ? kp(t) : tx`Scan a pack or search`}</small></span>${ic('chev')}`)}${btn('foodScan', ic('scan'), {}, 'rnd', tx`Scan a barcode`)}</section>`; };
 const foodRow = f => btn('foodPick', `<span class="tx"><b>${esc(fName(f))}</b><small>${tx`${fPer(f)}: ${kp(f.v)}`}</small></span>${ic('chev')}`, {f:f.id}, 'rw');
 const foodHits = () => { const w = FQ.trim().toLowerCase().split(/\s+/), own = new Set(S.foods.map(f => f.id)); return [...S.foods.filter(f => !f.gone || BASIC.has(f.id)).reverse(), ...[...BASIC.values()].filter(f => !own.has(f.id))].filter(f => { const s = `${f.n} ${BASIC.get(f.id)?.cn || ''} ${f.b || ''}`.toLowerCase(); return w.every(x => s.includes(x)); }).slice(0, 30); };
 const foodList = () => {
@@ -39,7 +39,7 @@ function foodPage() {
   const d = fDay(), t = fSum(d), part = (k, n, i) => `<p><span>${n}</span><b><span${t[i] == null ? '>–' : ` data-mo="fd-${k}" data-v="${Math.round(t[i])}">${Math.round(t[i])}`}</span><small> ${tx`g`}</small></b></p>`;
   return `${head(tx`Food`)}<div class="fdn">${btn('foodDay', ic('back'), {by:-1}, 'rnd', tx`The day before`)}<b>${d === today() ? tx`Today` : d === back1(1) ? tx`Yesterday` : toDate(d).toLocaleDateString(loc(), {weekday:'short', month:'short', day:'numeric'})}</b>${dis(d === today(), btn('foodDay', ic('chev'), {by:1}, 'rnd', tx`The day after`))}</div>
     <section class="hcard fdt"><div><b${t[0] == null ? '>–' : ` data-mo="fd-kc" data-v="${Math.round(t[0])}">${Math.round(t[0])}`}</b><span>${tx`kcal`}</span></div><div>${part('p', tx`Protein`, 1)}${part('c', tx`Carbs`, 2)}${part('f', tx`Fat`, 3)}</div></section>${fGap(d)}
-    ${btn('foodScan', ic('scan') + `<span>${web('fdCode') || tx`Scan a barcode`}</span>`, {}, 'huge fdb')}
+    ${btn('foodScan', ic('scan') + `<span>${tx`Scan a barcode`}</span>`, {}, 'huge fdb')}
     <label class="srch">${ic('find')}<input id="fdq" type="search" enterkeyhint="search" placeholder="${aiOn() ? tx`Search, or say what you had` : tx`Search foods`}" aria-label="${tx`Search foods`}" value="${esc(FQ)}" autocomplete="off"></label><div data-swap="fday" data-on="${d}" data-pos="${d}"><div id="fdl">${foodList()}</div></div>${stat()}`;
 }
 
@@ -106,14 +106,14 @@ function offFood(b, p) {
   return {id:'b-' + b, b, n:(name ? brand && !name.toLowerCase().includes(brand.toLowerCase()) ? brand + ' ' + name : name : brand).slice(0, 80), u, per, v:v.map(x => x == null ? null : r1(x)), ...(sv ? {sv} : {}), ...(pk ? {pk} : {}), by:'off'};
 }
 const lookSheet = Object.assign(() => FL.bad ? `<h2>${FL.bad === 'off' ? tx`No connection` : tx`No answer`}</h2><p class="note">${FL.bad === 'off' ? tx`Looking up a new pack needs the internet. Packs you had before don’t.` : tx`The food list isn’t answering right now.`}</p>${btn('foodCode', tx`Try again`, {b:FL.b}, 'main')}${btn('foodType', tx`Type it in from the pack`, {b:FL.b}, 'ghost wide')}` : `<h2>${tx`Looking it up…`}</h2><p class="note" role="status">${FL.b}</p>${btn('foodType', tx`Type it in from the pack`, {b:FL.b}, 'ghost wide')}`, {out:1});
-const codeSheet = Object.assign(() => `<h2>${FL?.no ? tx`The camera is off` : tx`Barcode number`}</h2><p class="note">${FL?.no ? tx`To scan, open iPhone Settings, Apps, Workout, and turn on Camera. Or type the digits under the bars.` : tx`The digits under the bars.`}${web('fdTo')}</p><div class="quick"><input id="i-fdcode" inputmode="numeric" aria-label="${tx`Barcode number`}" autocomplete="off">${btn('codeGo', tx`Look it up`, {}, 'main')}</div>`, {out:1});
+const codeSheet = Object.assign(() => `<h2>${FL?.no ? tx`The camera is off` : tx`Barcode number`}</h2><p class="note">${FL?.no ? web('fdOff') || tx`To scan, open iPhone Settings, Apps, Workout, and turn on Camera. Or type the digits under the bars.` : tx`The digits under the bars.`}${web('fdTo')}</p><div class="quick"><input id="i-fdcode" inputmode="numeric" aria-label="${tx`Barcode number`}" autocomplete="off">${btn('codeGo', tx`Look it up`, {}, 'main')}</div>`, {out:1});
 const formOpen = (F, from) => { FF = F; formSheet.back = !!from; formSheet.to = from; sheet(formSheet); };
 async function gotCode(b) {
   const f = fOf('b-' + b); if (f) return amtOpen(f); const me = FL = {b}; sheet(lookSheet); let got, bad = '';
   try { got = await offGet(b); } catch (e) { bad = navigator.onLine === false || e instanceof TypeError ? 'off' : 'err'; }
   if (FL !== me || sheetFn !== lookSheet) return;   // closed, or typing it in already
   if (bad) FL.bad = bad; else if (got?.v[0] != null) { feel('done'); if (got.n) amtOpen(got); else formOpen({...formOf(got), id:'', why:tx`The food list has the numbers, but no name.`}); if (!got.n) focusNext = '#i-ff-n'; }
-  else formOpen(formNew(b, {n:got?.n || '', sz:got?.pk || '', why:web(got ? 'fdHalf' : 'fdNew') || (got ? tx`The food list knows this pack, but not what is in it. Copy the numbers once, and the next scan knows them.` : tx`This pack isn’t in the food list yet. Copy the numbers once, and the next scan knows them.`)}));
+  else formOpen(formNew(b, {n:got?.n || '', sz:got?.pk || '', why:got ? tx`The food list knows this pack, but not what is in it. Copy the numbers once, and the next scan knows them.` : tx`This pack isn’t in the food list yet. Copy the numbers once, and the next scan knows them.`}));
   draw();
 }
 const codeOpen = no => { FL = {no}; sheet(codeSheet); focusNext = '#i-fdcode'; };
