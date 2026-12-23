@@ -8,7 +8,7 @@ const moveB = n => moveFig !== false && moveIn(n) ? `<move-fig data-n="${esc(n)}
 const moveSay = n => !moveIn(n) || moveWords === false ? null : moveWords ? moveWords[n][zh() ? 1 : 0] : 0;
 /* on the page of an exercise you have done, your results come first and this opens the figure */
 const moveRow = n => moveFig === false || !moveIn(n) ? '' : btn('exHow', `${movePic(n)}<span class="tx"><b>${tx`How to do it`}</b><small>${tx`A moving figure and three tips`}</small></span>${ic('chev')}`, {n}, 'rw mvr');
-const moveLines = () => import('./moves/words.js').then(m => { moveWords = m.W; }, () => { moveWords = false; }).then(() => { if (sheetFn && document.querySelector('.hw')) redrawLater(); });
+const moveLines = () => import('./moves/words.js').then(m => { moveWords = m.W; }, () => { moveWords = false; }).then(() => { if (document.querySelector('.hw,.exh.new')) redrawLater(); });
 const moveOff = () => { if (moveFig === false) return; moveFig = false; redrawLater(); };
 A.moveHold = () => { moveStill = !moveStill; };
 customElements.define('move-fig', class extends HTMLElement {
@@ -24,6 +24,9 @@ customElements.define('move-pic', class extends HTMLElement {
   async connectedCallback() { const m = this.m = moveFig || await import('./moves/show.js').catch(moveOff), n = this.dataset.n; if (m && moveFig !== false && this.isConnected) m.pic(this, {n, ...moveOn(n)}); }
   disconnectedCallback() { this.m?.unpic(this); }
 });
+/* beside the name during a workout: moving when it is new to you, else a still one. Tap it for the whole page about it */
+const hasHow = n => moveIn(n) || LX.has(n);
+const figB = (n, go) => { const f = fact(EX(n)), pic = moveFig !== false && moveIn(n) ? go ? `<move-fig data-n="${esc(n)}" data-mini></move-fig>` : movePic(n) : `<span class="mini">${['f','b'].map(s => bodyPic(s, '96 60 532 1330', [f.p], f.h)).join('')}</span>`; return hasHow(n) ? btn('exHow', pic + `<i>${ic(moveIn(n) && !go ? 'play' : 'chev')}</i>`, {n}, 'mvm', tx`How to do ${say(n)}`) : `<span class="mvm" aria-hidden="true">${pic}</span>`; };
 addEventListener('nofig', moveOff);
 addEventListener('turned', () => { if (S.ui.spun) return; S.ui.spun = 1; draw(); });
 setTimeout(() => { moveLines(); import('./moves/show.js').catch(() => {}); }, 1500);   // fetched early, so the first look isn't a wait; nothing is drawn yet

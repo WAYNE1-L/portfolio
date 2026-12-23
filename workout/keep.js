@@ -3,8 +3,9 @@
 const shell = v => window.webkit?.messageHandlers?.keep?.postMessage(v);   // a promise in the iPhone app, nothing anywhere else
 let KEEP = null, keptLast = '';   // {folder, ok, at}: where copies go, whether the last one arrived, and when
 /* one that didn't arrive, here or in the folder, is tried again at the next chance */
+let keepHold = 0;   // 1: wait with the copy, what is being done may still be taken back. 2: one was asked for meanwhile
 const keepCopy = () => {
-  if (!KEEP || S.ui.demo) return; const now = JSON.stringify([docsOf(), S.ui.body]); if (now === keptLast) return; keptLast = now;
+  if (keepHold) { keepHold = 2; return; } if (!KEEP || S.ui.demo) return; const now = JSON.stringify([docsOf(), S.ui.body]); if (now === keptLast) return; keptLast = now;
   const again = () => { if (keptLast === now) keptLast = ''; }, was = keepSaved();
   shell({do:'save', text:backup()}).then(r => { KEEP = r; if (!r.here || (r.folder && !r.ok)) again(); if (sheetFn === setSheet || keepSaved() !== was) redrawLater(); }, again); };
 /* S.ui.seek: this phone had nothing saved for the page. If there is a copy, that is a log that got lost, so it goes back. It stays on until the copy was looked at, however often the app is opened */

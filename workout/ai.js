@@ -1,5 +1,5 @@
 /* The assistant. It asks an AI with your own key, straight from the iPhone (own.js). On your own computer it can also use the subscriptions signed in there, through helper/server.mjs: that is for the people who make this app, and nobody else gets to see it.
-   The AI only reads a summary and suggests. Every change is checked here, shown as before and after, and made when you tap. It never deletes a workout, and has no way to reach backups or keys.
+   The AI only reads a summary and suggests. Every change is checked here, shown as before and after, and made when you tap. It never deletes a workout you logged, and has no way to reach backups or keys.
    Kept apart from the log (its own key), so the computer's address and key never end up in a backup. */
 const AIK = 'workout-ai-1', AI0 = {url:'', key:'', who:'', ais:[], own:{}, auto:true, talk:[], job:null};
 let AIS = {...AI0}, aiT = 0, aiOff = 0, aiEvery = 1200;   // aiOff: the computer did not answer just now
@@ -29,6 +29,7 @@ Object.assign(ZH, {
 IC.ai = '<path d="M12 4c.7 4.4 2.9 6.6 7.3 7.3-4.4.7-6.6 2.9-7.3 7.3-.7-4.4-2.9-6.6-7.3-7.3C9.100 10.600 11.300 8.400 12 4zM18.500 3.500v3.600M16.700 5.300h3.600"/>';
 
 /* ---------- what the AI gets to see ---------- */
+const aiExs = nm => '\nEXERCISES THEY USE OR THAT ARE COMMON (the app knows about 900; others can be named in plain English): ' + exAll().map(e => `${nm(e.n)} [${e.m}]`).join('; ');
 function aiData() {
   const p = P(), day = d => d.slice(0,4) + '-' + d.slice(4,6) + '-' + d.slice(6), nm = n => zh() && NAMES[n] ? `${n} (${NAMES[n]})` : n, L = [], from = back1(84);
   const sets = (Q, rests) => { const by = []; Q.forEach(s => { if (by.at(-1)?.ex !== s.ex) by.push({ex:s.ex, tw:s.tw, lo:s.lo, S:[], R:[]}); by.at(-1).R.push(s.rt); by.at(-1).S.push(conv(s.w) + 'x' + s.r + (s.x ? '+' + s.x + ' partial' : '')); }); return by.map(b => `  ${b.ex}${b.tw != null ? ` [goal ${conv(b.tw)}, at least ${b.lo} reps]` : ''}: ${b.S.join(', ')}${rests && b.R.some(Boolean) ? ` (rested ${b.R.map(x => x || '-').join(', ')} s)` : ''}`).join('\n'); };
@@ -40,7 +41,7 @@ function aiData() {
   L.push('\nWORKOUTS, last 12 weeks, newest first (weight x reps; for the last 4 weeks also the seconds rested after each set, as far as the timer counted):'); S.logs.filter(l => l.d >= from).reverse().slice(0, 60).forEach(l => L.push(`${day(l.d)} "${l.day}"${l.at && l.end > l.at ? `, ${Math.round((l.end - l.at) / 6e4)} min` : ''}${l.note ? ' note: ' + JSON.stringify(l.note.slice(0, 300)) : ''}\n` + sets(l.sets, l.d >= back1(28))));
   L.push('\nBEST SETS AND ESTIMATED MAX BY MONTH:'); exAll().filter(e => rec(e.n).top).forEach(e => { const R = rec(e.n); L.push(`${nm(e.n)}: best ${conv(R.top.w)} x ${R.top.r} on ${day(R.top.d)}` + (liftIsReps(e.n) ? '' : '; ' + monthly(e.n).slice(-12).map(([m, v]) => m.slice(0,4) + '-' + m.slice(4) + ' ' + Math.round(conv(v))).join(', '))); });
   const B = Object.keys(BM).map(m => [m, bodyPts(m).slice(-10)]).filter(b => b[1].length); if (B.length) L.push('\nMEASUREMENTS:\n' + B.map(([m, Q]) => `${BM[m]} (${m === 'weight' ? S.unit : S.len}): ` + Q.map(q => day(q.d) + ' ' + q.v).join(', ')).join('\n'));
-  L.push(...aiAte(from, day), ...aiApp(from, day, nm)); L.push('\nEXERCISES THEY USE OR THAT ARE COMMON (the app knows about 900; others can be named in plain English): ' + exAll().map(e => `${nm(e.n)} [${e.m}]`).join('; '));
+  L.push(...aiAte(from, day), ...aiApp(from, day, nm)); L.push(aiExs(nm));
   return L.join('\n');
 }
 /* what was eaten, and the foods the app has numbers for. Names the way fixfood and eaten name them */
@@ -65,21 +66,22 @@ function aiApp(from, day, nm) {
 }
 
 /* ---------- suggested changes. One function works out both what is shown and what is done, so they cannot differ ----------
-   Everything it may touch has a path: prog/<id>, aim/<exercise>, rests/ steps/ bars/ notes/<exercise>, body/<date>/<measurement>, log/<id>, food/<id>, eat/<date>/<time>, set/<setting>, and auto.
+   Everything it may touch has a path: prog/<id>, aim/<exercise>, rests/ steps/ bars/ notes/<exercise>, own/<exercise you made>, body/<date>/<measurement>, log/<id>, food/<id>, eat/<date>/<time>, set/<setting>, and auto.
    A draft only collects new values for paths. Doing it writes them, and keeps what each was before and after, so putting it back leaves alone whatever changed again since. */
 const intIn = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, aiJ = JSON.stringify, AIMAPS = ['aim','rests','steps','bars','notes'];
 const aiCut = k => { const i = k.indexOf('/'); return i < 0 ? [k, ''] : [k.slice(0, i), k.slice(i + 1)]; };
 const aiBody = r => { const [d, m] = r.split('/'); return b => b[0] === d && b[1] === m; };
 function aiRead(k) {
   const [c, r] = aiCut(k); if (c === 'eat') { const e = fMeals(r.slice(0, 8)).find(e => e.at === +r.slice(9)); if (!e) return null; const {at, ...x} = e; return clone(x); } if (c === 'food') { const f = S.foods.find(f => f.id === r); if (!f) return null; const {id, ...x} = f; return clone(x); }
-  const o = c === 'prog' ? S.programs.find(p => p.id === r) : c === 'log' ? S.logs.find(l => l.id === r) : c === 'body' ? S.ui.body.find(aiBody(r))?.slice(2) : AIMAPS.includes(c) ? S[c][r] : c === 'auto' ? AIS.auto : S[r];
+  const o = c === 'prog' ? S.programs.find(p => p.id === r) : c === 'log' ? S.logs.find(l => l.id === r) : c === 'body' ? S.ui.body.find(aiBody(r))?.slice(2) : AIMAPS.includes(c) ? S[c][r] : c === 'own' ? S.custom.find(e => e.n === r) : c === 'auto' ? AIS.auto : S[r];
   return o == null ? null : clone(c === 'prog' ? {name:o.name, days:o.days} : o);
 }
 function aiWrite(k, v) {
   const [c, r] = aiCut(k); v = clone(v);
   if (AIMAPS.includes(c)) { const {[r]:_, ...rest} = S[c]; S[c] = v == null ? rest : {...rest, [r]:v}; }
   else if (c === 'prog') { const p = S.programs.find(p => p.id === r); if (!v) S.programs = S.programs.filter(q => q !== p); else if (p) Object.assign(p, v); else S.programs.push({...v, id:r, at:Date.now()}); }
-  else if (c === 'log') { const l = S.logs.find(l => l.id === r); if (l && v) Object.assign(l, v); }
+  else if (c === 'log') { const l = S.logs.find(l => l.id === r); if (!v) S.logs = S.logs.filter(x => x !== l); else if (l) Object.assign(l, v); else { S.logs.push({...v, id:r}); byDay(S.logs); } }   // only a workout it added itself is ever taken out again, by putting back
+  else if (c === 'own') S.custom = S.custom.filter(e => e.n !== r).concat(v ? [v] : []);
   else if (c === 'body') S.ui.body = S.ui.body.filter(b => !aiBody(r)(b)).concat(v ? [[...r.split('/'), ...v]] : []).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
   else if (c === 'eat') { const d = r.slice(0, 8), at = +r.slice(9); S.meals[d] = fMeals(d).filter(e => e.at !== at).concat(v ? [{at, ...v}] : []).sort((a, b) => a.at - b.at); }
   else if (c === 'food') { const i = S.foods.findIndex(f => f.id === r); if (!v) S.foods = S.foods.filter(f => f.id !== r); else if (i >= 0) S.foods[i] = {id:r, ...v}; else S.foods.push({id:r, ...v}); }
@@ -138,6 +140,7 @@ function aiOne(c, q, at0) {
   const srl = aiSrl, rep = aiRep(c), put = (k, v) => { q.put[k] = v; };
   if (q.auto && !['reps','swap','add','remove','weight'].includes(kind)) return null;   // a look at a finished workout is about the next one, nothing else
   if (kind === 'eat') return aiEat(c, q, at0);
+  if (kind === 'past') return aiPast(c, q);
   if (kind === 'fixfood') {
     const d = aiDate(c.date, q, 1), e = d && aiNthF(c, d), w = typeof c.weight === 'number' ? r1(c.weight) : -1; if (!e || !(w >= 0 && w <= 5000)) return null;
     const k = `eat/${d}/${e.at}`, was = q.get(k), t = x => comma(fQty(x, x.q), kp(x.v)); if (!was || was.q === w) return null; const now = w ? {...was, q:w, v:was.v.map(x => x == null ? null : r1(x * w / was.q))} : null; put(k, now); return row(eName(e), fmtD(d), t(was), now ? t(now) : tx`Remove`);
@@ -247,20 +250,20 @@ function aiSesBack(b) {
 const aiSettled = L => { dirtyRec(); if (L.some(([k]) => k === 'set/lang' || k === 'set/theme')) looks(1); };
 function aiDo(m) {
   const {q, rows} = aiTry(m), pk = 'prog/' + m.pid; if (!rows.length) return; noUndo();
-  if (Object.keys(q.put).some(k => k.startsWith('body/'))) { realNow(); if (S.ses) S.ses.demo = 0; } else if (Object.keys(q.put).some(k => k.startsWith('eat/'))) realNow();   // your own measurement: the samples go, as when you add one yourself
-  const K = Object.keys(q.put).filter(k => !k.startsWith('log/') || aiRead(k)), was = K.map(aiRead), di = S.ses?.pid === m.pid ? S.ses.di : -1;
+  if (Object.keys(q.put).some(k => k.startsWith('body/'))) { realNow(); if (S.ses) S.ses.demo = 0; } else if (q.fresh || Object.keys(q.put).some(k => k.startsWith('eat/'))) realNow();   // your own measurement: the samples go, as when you add one yourself
+  const K = Object.keys(q.put).filter(k => !k.startsWith('log/') || q.fresh?.has(k) || aiRead(k)), was = K.map(aiRead), di = S.ses?.pid === m.pid ? S.ses.di : -1;
   K.filter(k => k.startsWith('prog/')).forEach(k => q.put[k].days.forEach(d => d.items.forEach(x => mine(x.ex)))); K.filter(k => k.startsWith('set/home')).forEach(k => q.put[k].forEach(id => id.startsWith('lift:') && mine(id.slice(5))));
   K.forEach(k => aiWrite(k, q.put[k])); if (pk in q.put && q.was[di]) { const to = q.put[pk].days.indexOf(q.was[di]); if (to >= 0) S.ses.di = to; m.di = [S.ses.at, di, S.ses.di]; }
   if ('set/active' in q.put) S.ui.day = null;
-  m.ses2 = S.ses ? aiSesDo(q) : null; m.was = K.map((k, i) => [k, was[i], aiRead(k)]); m.rows = rows; m.st = 'done'; aiSettled(m.was); feel('done');
+  m.ses2 = S.ses ? aiSesDo(q) : null; m.was = K.map((k, i) => [k, was[i], q.fresh?.has(k) ? {h:paHash(aiKey(k, aiRead(k)))} : aiRead(k)]); m.nx = q.fresh && 'set/next' in q.put ? paLogs() : ''; m.rows = rows.map(r => r.past ? {...r, past:paShort(r.past)} : r); m.st = 'done'; if (q.fresh) named().forEach(mine); aiSettled(m.was); feel('done'); if (q.fresh) keepCopy();   // a workout it added is remembered by its print: whole, it would be kept twice
 }
-/* what can still be put back: everything that is as the assistant left it */
-const aiSame = m => arr(m.was).filter(([k, , now]) => aiKey(k, aiRead(k)) === aiKey(k, now)), aiSesOn = m => !!m.ses2 && S.ses?.at === m.ses2.at;
+/* what can still be put back: everything that is as the assistant left it. Workouts came or went since: which day is up is no longer its doing */
+const aiSame = m => arr(m.was).filter(([k, , now]) => k === 'set/next' && m.nx && m.nx !== paLogs() ? false : now?.h ? now.h === paHash(aiKey(k, aiRead(k))) : aiKey(k, aiRead(k)) === aiKey(k, now)), aiSesOn = m => !!m.ses2 && S.ses?.at === m.ses2.at;
 function aiBack(m) {
-  const L = aiSame(m), all = L.length === m.was.length; if (!L.length && !aiSesOn(m)) return; noUndo(); const last = k => /^(prog|food)\//.test(k) && L.find(x => x[0] === k)[1] == null;   // a new plan or food goes last, once nothing uses it any more
-  L.filter(([k]) => !last(k)).forEach(([k, v]) => aiWrite(k, v)); L.filter(([k]) => last(k)).forEach(([k]) => { const id = k.slice(5); if (k.startsWith('food/')) { if (!Object.values(S.meals).some(L => L.some(e => e.f === id))) aiWrite(k, null); } else if (S.active !== id && S.ses?.pid !== id) aiWrite(k, null); });
+  const L = aiSame(m), all = L.length === m.was.length; if (!L.length && !aiSesOn(m)) return; noUndo(); const last = k => /^(prog|food|own)\//.test(k) && L.find(x => x[0] === k)[1] == null;   // a new plan or food goes last, once nothing uses it any more
+  L.filter(([k]) => !last(k)).forEach(([k, v]) => aiWrite(k, v)); L.filter(([k]) => last(k)).forEach(([k]) => { const id = k.slice(5); if (k.startsWith('own/')) { if (!named().has(k.slice(4))) aiWrite(k, null); } else if (k.startsWith('food/')) { if (!Object.values(S.meals).some(L => L.some(e => e.f === id))) aiWrite(k, null); } else if (S.active !== id && S.ses?.pid !== id) aiWrite(k, null); });
   if (m.di && L.some(([k]) => k === 'prog/' + m.pid) && S.ses?.at === m.di[0] && S.ses.di === m.di[2]) S.ses.di = m.di[1]; aiSesBack(m.ses2); if (L.some(([k]) => k === 'set/active')) S.ui.day = null;
-  m.st = 'back'; m.was = m.ses2 = m.di = null; aiSettled(L); feel('tap'); if (!all) toast(tx`Put back`, tx`What you changed again since stays as it is`);
+  m.st = 'back'; m.was = m.ses2 = m.di = null; aiSettled(L); feel('tap'); if (L.some(([k]) => k.startsWith('log/'))) keepCopy(); if (!all) toast(tx`Put back`, tx`What you changed again since stays as it is`);
 }
 
 /* ---------- talking to the computer ---------- */
@@ -272,16 +275,20 @@ async function aiWho() { AIS.ais = (await aiCall('who')).ai.filter(a => a.ready)
 async function aiPair(code, url) {   // the new address is only kept, and only gets a key, once it has answered with one of its own
   const to = {url:url.trim().replace(/\/+$/, ''), key:''}; to.key = (await aiCall('pair', {code:code.replace(/\D/g, '')}, 'POST', to)).key; Object.assign(AIS, to); aiSave(); await aiWho(); return true;
 }
-const aiFail = why => { const m = AIS.talk[0]; AIS.job = null; if (m?.st === 'busy') { m.st = 'bad'; m.bad = why; } if (why === 'key' && !aiOwn(m?.who)) { AIS.key = ''; aiFix(); } aiSave(); redrawLater(); };
-async function aiAsk(q, auto, day) {   // day: the day it is about, for what was eaten
-  if (AIS.job || !AIS.who) return; const m = {q, auto:auto ? 1 : 0, at:Date.now(), who:AIS.who, to:AIS.own[aiOwn(AIS.who)]?.at, st:'busy', pid:P().id, unit:S.unit, len:S.len, on:S.ses?.at, days:P().days.map(d => [d.name, aiSig(d)]), ate:Object.fromEntries(Object.entries(S.meals).filter(([d]) => d >= back1(13)).map(([d, L]) => [d, L.map(({at, f}) => ({at, f}))])), ...(day ? {day} : {}), ...(auto || {})}, past = auto ? [] : AIS.talk.filter(t => t.text && t.who === AIS.who && t.to === m.to).slice(0, 4).reverse().flatMap(t => [{me:1, text:t.q}, {text:t.text}]);
-  AIS.talk = [m, ...AIS.talk].slice(0, 30); AIS.job = {at:m.at}; aiSave(); const pc = {url:AIS.url, key:AIS.key}, body = {who:m.who, lang:zh() ? 'zh' : 'en', data:aiData(), talk:[...past, {me:1, text:q}]};
+const aiFail = why => { const m = AIS.talk[0]; AIS.job = null; if (why === 'failed' && paHalve(m)) return; if (m?.st === 'busy') { m.st = 'bad'; m.bad = why; } if (why === 'key' && !aiOwn(m?.who)) { AIS.key = ''; aiFix(); } aiSave(); redrawLater(); };
+async function aiAsk(q, auto, day, more) {   // day: the day it is about, for what was eaten. more: old notes to write out (paste.js)
+  if (AIS.job || !AIS.who) return; const m = {q, auto:auto ? 1 : 0, at:Date.now(), who:AIS.who, to:AIS.own[aiOwn(AIS.who)]?.at, st:'busy', pid:P().id, unit:S.unit, len:S.len, on:S.ses?.at, days:P().days.map(d => [d.name, aiSig(d)]), ate:Object.fromEntries(Object.entries(S.meals).filter(([d]) => d >= back1(13)).map(([d, L]) => [d, L.map(({at, f}) => ({at, f}))])), ...(day ? {day} : {}), ...(auto || {}), ...more}, past = auto || more ? [] : AIS.talk.filter(t => t.text && t.who === AIS.who && t.to === m.to).slice(0, 4).reverse().flatMap(t => [{me:1, text:t.q}, {text:t.text}]);
+  AIS.talk = [m, ...AIS.talk].slice(0, 30); return aiRun(m, m.txt ? paBody(m) : {data:aiData(), talk:[...past, {me:1, text:q}]});
+}
+async function aiRun(m, b) {
+  AIS.job = {at:m.at}; aiSave(); const pc = {url:AIS.url, key:AIS.key}, body = {who:m.who, lang:zh() ? 'zh' : 'en', ...b};
   if (aiOwn(m.who)) return ownAsk(aiOwn(m.who), AIS.own[aiOwn(m.who)], body, String(m.at)).then(r => { if (AIS.job?.at === m.at) aiGot(r); }).catch(e => { if (AIS.job?.at === m.at) aiFail(typeof e === 'string' ? e : 'failed'); });
   try { let id; for (let n = 0; !id; n++) try { id = (await aiCall('ask', body, 'POST', pc)).id; } catch (e) { if (e !== 'busy' || n > 7) throw e; await new Promise(r => setTimeout(r, aiEvery)); if (AIS.job?.at !== m.at) return; }   // busy: the one just stopped is still closing
      if (AIS.job?.at !== m.at) return aiCall('ask/' + id, null, 'DELETE', pc).catch(() => {}); AIS.job.id = id; aiSave(); aiWait(); } catch (e) { if (AIS.job?.at === m.at) aiFail(e); }
 }
 function aiGot(r) {
-  const m = AIS.talk[0], ate1 = m.auto ? [] : objs(r.eaten).map(({food, from, q, unit, kcal, protein, carbs, fat, date, why}) => ({kind:'eat', food, from, q, unit, kcal, protein, carbs, fat, date, why})), day = {day:ymd(new Date(m.at)), ate:m.day}, L = [...(arr(r.plan?.days).length && !m.auto ? [{kind:'plan', plan:r.plan, id:uid(), why:''}] : []), ...r.changes.filter(c => !['plan','eat'].includes(c?.kind))].slice(0, 12).map(c => { if (c?.kind !== 'fixfood') return c; const {e, ...x} = c, d = aiDate(x.date, day, 1), f = d && aiNthF(x, d, m.ate); return f ? {...x, e:f.at} : null; }).concat(ate1.slice(0, 20)), fits = L.map((c, i) => aiTry({...m, ch:L.slice(0, i + 1)}).rows.some(x => x.i === i)), ch = fits.includes(true) ? L.flatMap((c, i) => fits[i] ? [c] : c?.kind === 'addday' ? [{kind:'addday'}] : []) : [];   // a plan only comes from its own place in the answer, with a number made here
+  if (AIS.talk[0].txt) return paGot(AIS.talk[0], r);
+  const m = AIS.talk[0], ate1 = m.auto ? [] : objs(r.eaten).map(({food, from, q, unit, kcal, protein, carbs, fat, date, why}) => ({kind:'eat', food, from, q, unit, kcal, protein, carbs, fat, date, why})), day = {day:ymd(new Date(m.at)), ate:m.day}, L = [...(arr(r.plan?.days).length && !m.auto ? [{kind:'plan', plan:r.plan, id:uid(), why:''}] : []), ...r.changes.filter(c => !['plan','eat','past'].includes(c?.kind))].slice(0, 12).map(c => { if (c?.kind !== 'fixfood') return c; const {e, ...x} = c, d = aiDate(x.date, day, 1), f = d && aiNthF(x, d, m.ate); return f ? {...x, e:f.at} : null; }).concat(ate1.slice(0, 20), m.auto ? [] : paChange(paRead(r.past, m.q))), fits = L.map((c, i) => aiTry({...m, ch:L.slice(0, i + 1)}).rows.some(x => x.i === i)), ch = fits.includes(true) ? L.flatMap((c, i) => fits[i] ? [c] : c?.kind === 'addday' ? [{kind:'addday'}] : []) : [];   // a plan only comes from its own place in the answer, with a number made here
   Object.assign(m, {st:'', text:T(r.reply, 4000), ch, miss:ate1.length - L.filter((c, i) => c?.kind === 'eat' && fits[i]).length}); m.seen = S.ui.page === 'ai' ? 1 : 0; AIS.job = null; delete m.ate; aiSave(); feel('pick'); redrawLater();
 }
 function aiWait() {
@@ -308,18 +315,19 @@ const aiRow = (r, x = '') => `<div class="aic${r.off ? ' off' : ''}"><div><b>${e
 const aiEats = R => R.length > 0 && R.every(r => r.eat), aiSum = R => R.length > 1 ? `<p class="note">${tx`Together: ${kp([0,1].map(i => { const L = R.map(r => r.v[i]).filter(x => x != null); return L.length ? L.reduce((a, b) => a + b, 0) : null; }))}`}</p>` : '';
 const aiMiss = m => m.miss ? `<p class="note">${m.miss === 1 ? tx`${m.miss} food wasn’t clear enough to log.` : tx`${m.miss} foods weren’t clear enough to log.`}</p>` : '';
 function aiCh(m, n) {
-  if (m.st === 'done') return `<h3>${aiEats(m.rows) ? tx`Logged` : m.rows.length === 1 ? tx`Change made` : tx`Changes made`}</h3>${group(m.rows.map(r => aiRow(r)).join(''))}${aiEats(m.rows) ? aiSum(m.rows) : ''}${aiMiss(m)}${m.rows.some(r => r.eat) ? btn('aiFood', tx`See the day’s food`, {d:m.rows.find(r => r.eat).eat}, 'ghost wide') : ''}${aiSame(m).length || aiSesOn(m) ? btn('aiBack', tx`Put it back`, {n}, 'ghost wide') : ''}`;
-  if (!m.ch?.length) return aiMiss(m); const {rows} = aiTry(m, 1), on = rows.filter(r => !r.off), k = on.length, food = aiEats(rows); if (!rows.length) return `<p class="note">${tx`The suggestions no longer fit your plan.`}</p>`;
-  return `<h3>${food ? rows.length === 1 ? tx`${1} food to log` : tx`${rows.length} foods to log` : rows.length === 1 ? tx`${1} suggested change` : tx`${rows.length} suggested changes`}</h3>${group(rows.map(r => aiRow(r, rows.length > 1 ? btn('aiOff', ic(r.off ? 'plus' : 'x'), {n, i:r.i}, 'del', r.off ? tx`Include ${r.n}` : tx`Leave out ${r.n}`) : '')).join(''))}${food ? aiSum(on) : ''}${aiMiss(m)}${dis(!k, btn('aiDo', food ? k === 1 ? tx`Log ${k} food` : tx`Log ${k} foods` : k === 1 ? tx`Make ${k} change` : tx`Make ${k} changes`, {n}, 'main'))}`;
+  if (m.st === 'done' && m.rows.every(r => r.past)) return paDone(m, n);
+  if (m.st === 'done') return `<h3>${aiEats(m.rows) ? tx`Logged` : m.rows.length === 1 ? tx`Change made` : tx`Changes made`}</h3>${group(m.rows.map(r => r.past ? paLines(r.past) : aiRow(r)).join(''))}${aiEats(m.rows) ? aiSum(m.rows) : ''}${aiMiss(m)}${m.rows.some(r => r.eat) ? btn('aiFood', tx`See the day’s food`, {d:m.rows.find(r => r.eat).eat}, 'ghost wide') : ''}${aiSame(m).length || aiSesOn(m) ? btn('aiBack', tx`Put it back`, {n}, 'ghost wide') : ''}`;
+  if (!m.ch?.length) return aiMiss(m); const {rows} = aiTry(m, 1); if (rows.length && rows.every(r => r.past)) return paCh(m, n, rows[0]); const on = rows.filter(r => !r.off), past = rows.find(r => r.past), R = rows.filter(r => !r.past), k = on.length + (past ? past.past.on - 1 : 0), food = aiEats(rows); if (!rows.length) return `<p class="note">${tx`The suggestions no longer fit your plan.`}</p>`;
+  return `<h3>${food ? rows.length === 1 ? tx`${1} food to log` : tx`${rows.length} foods to log` : R.length === 1 ? tx`${1} suggested change` : tx`${R.length} suggested changes`}</h3>${group(R.map(r => aiRow(r, rows.length > 1 ? btn('aiOff', ic(r.off ? 'plus' : 'x'), {n, i:r.i}, 'del', r.off ? tx`Include ${r.n}` : tx`Leave out ${r.n}`) : '')).join(''))}${past ? paPart(m, n, past, 1) : ''}${food ? aiSum(on) : ''}${aiMiss(m)}${dis(!k, btn('aiDo', food ? k === 1 ? tx`Log ${k} food` : tx`Log ${k} foods` : k === 1 ? tx`Make ${k} change` : tx`Make ${k} changes`, {n}, 'main'))}`;
 }
-const aiItem = (m, n) => { const other = aiAll().filter(a => a !== m.who), own = aiOwn(m.who); return `<section class="hcard aibox" data-row="ai:${m.at}"><p class="aiq"><b>${m.auto ? tx`After your workout` : esc(m.q)}</b><small>${esc(aiName(m.who))}, ${dShort(ymd(new Date(m.at)))}</small></p>${m.st === 'busy' ? `<p class="aiw" role="status"><i></i><i></i><i></i>${aiOff ? tx`Your computer isn’t answering. It will carry on when it does.` : tx`Looking at your log…`}</p>${btn('aiStop', tx`Stop`, {}, 'chip')}` : m.st === 'bad' ? `<p>${aiBad(m)}</p><div class="row wrap">${btn('aiAgain', tx`Try again`, {n}, 'chip')}${own && ['key','money','model'].includes(m.bad) ? btn('ownSet', tx`AI settings`, {id:own}, 'chip') : ''}${m.bad !== 'off' ? other.slice(0, 3).map(a => btn('aiAgain', esc(tx`Ask ${aiName(a)} instead`), {n, who:a}, 'chip')).join('') : ''}</div>` : `<div class="ait">${aiPs(m.text)}</div>${aiCh(m, n)}`}</section>`; };
+const aiItem = (m, n) => { const other = aiAll().filter(a => a !== m.who), own = aiOwn(m.who); return `<section class="hcard aibox" data-row="ai:${m.at}"><p class="aiq"><b>${m.auto ? tx`After your workout` : esc(m.q)}</b><small>${esc(aiName(m.who))}, ${dShort(ymd(new Date(m.at)))}</small></p>${m.st === 'busy' ? `<p class="aiw" role="status"><i></i><i></i><i></i>${aiOff ? tx`Your computer isn’t answering. It will carry on when it does.` : m.txt ? paBusy(m) : tx`Looking at your log…`}</p>${btn('aiStop', tx`Stop`, {}, 'chip')}` : m.st === 'bad' ? `<p>${aiBad(m)}${m.got?.length ? ' ' + tx`The part before that is done.` : ''}</p><div class="row wrap">${btn('aiAgain', m.k ? tx`Carry on` : tx`Try again`, {n}, 'chip')}${m.got?.length ? btn('paKeep', tx`Only use what is done`, {n}, 'chip') : ''}${own && ['key','money','model'].includes(m.bad) ? btn('ownSet', tx`AI settings`, {id:own}, 'chip') : ''}${m.bad !== 'off' ? other.slice(0, 3).map(a => btn('aiAgain', esc(tx`Ask ${aiName(a)} instead`), {n, who:a}, 'chip')).join('') : ''}</div>` : `<div class="ait">${aiPs(m.text)}</div>${aiCh(m, n)}`}</section>`; };
 const aiJoin = () => `${head(tx`Assistant`)}<p class="lead">${tx`Use your own Claude, ChatGPT, Gemini or Grok subscription to look at your training and suggest changes.`}</p><section class="hcard"><p>${tx`Start the helper on your computer. It shows a 6-digit code.`}</p><label class="f">${tx`Code`}<input id="i-aicode" class="aico" inputmode="numeric" maxlength="7" autocomplete="one-time-code" placeholder="000000"></label><label class="f">${tx`Computer address`}<input id="i-aiurl" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" value="${esc(AIS.url)}"></label>${btn('aiJoin', tx`Connect`, {}, 'main')}</section><p class="note">${tx`When you ask, your plan, workouts, what you ate, measurements and the app’s settings go through your computer to the AI you chose. Changes are only made when you tap.`} ${tx`It also looks at each workout when you finish. You can turn that off.`}</p>`;
 /* right under the question, so changing it never means scrolling past the answers */
 const aiWhoRow = () => { const L = aiAll(), t = k => aiName(k) + (AIS.key && ownIds().length && !aiOwn(k) ? tx` (computer)` : ''); return `<p class="aiby">${tx`Answered by`} ${L.length > 1 ? `<span class="pk"><span>${esc(t(AIS.who))}${ic('down2')}</span><select id="aiWho" data-c="aiWho" aria-label="${tx`Answered by`}"${AIS.job ? ' disabled' : ''}>${L.map(k => `<option value="${k}"${k === AIS.who ? ' selected' : ''}>${esc(t(k))}</option>`).join('')}</select></span>` : esc(t(AIS.who))}</p>`; };
 function aiPage() {
   if (!aiOn()) return window.webkit?.messageHandlers?.own ? ownJoin() : aiJoin(); AIS.talk.forEach(m => m.seen = 1);
   const Q = [...(S.ses ? [tx`I’m short of time today, make this workout shorter`, tx`The machine is taken, what else can I do?`] : []), ...(ate() ? [tx`Am I eating enough protein?`] : [tx`I had two eggs and a glass of milk`]), tx`How is it going lately?`, tx`Put body weight on my start screen`, tx`Make me a new 3-day plan`, tx`Which lift is stuck?`, tx`What should I aim for next time?`, tx`Is my plan balanced?`];
-  return `${head(tx`Assistant`)}${AIS.who ? `<div class="aia"><input id="i-aiask" enterkeyhint="send" maxlength="500" autocomplete="off" placeholder="${tx`Ask, or say what to change`}" aria-label="${tx`Ask, or say what to change`}">${dis(AIS.job, btn('aiSend', ic('up'), {}, 'main', tx`Ask`))}</div>${AIS.job ? '' : `<div class="chips scroll" data-keep="aiq">${Q.map(q => btn('aiQ', q, {q}, 'chip')).join('')}</div>`}${aiWhoRow()}` : `<section class="hcard"><p>${tx`Claude, ChatGPT, Gemini and Grok aren’t signed in on your computer yet.`}</p>${btn('aiLook', tx`Check again`, {}, 'main')}</section>`}
+  return `${head(tx`Assistant`)}${AIS.who ? `<div class="aia"><input id="i-aiask" enterkeyhint="send" maxlength="500" autocomplete="off" placeholder="${tx`Ask, or say what to change`}" aria-label="${tx`Ask, or say what to change`}">${dis(AIS.job, btn('aiSend', ic('up'), {}, 'main', tx`Ask`))}</div>${AIS.job ? '' : `<div class="chips scroll" data-keep="aiq">${btn('paste', tx`Log past workouts`, {}, 'chip')}${Q.map(q => btn('aiQ', q, {q}, 'chip')).join('')}</div>`}${aiWhoRow()}` : `<section class="hcard"><p>${tx`Claude, ChatGPT, Gemini and Grok aren’t signed in on your computer yet.`}</p>${btn('aiLook', tx`Check again`, {}, 'main')}</section>`}
     ${AIS.talk.map(aiItem).join('')}
     ${ownIds().length || window.webkit?.messageHandlers?.own ? `<h2>${tx`My AI`}</h2>${group(ownIds().map(k => btn('ownSet', `<span class="tx"><b>${esc(ownN(k))}</b><small>${esc(AIS.own[k].model)}</small></span>${ic('chev')}`, {id:k}, 'rw')).join('') + btn('ownSet', `<span class="tx"><b>${tx`Add another`}</b></span>${ic('plus')}`, {}, 'rw'))}` : ''}
     <h2>${tx`Settings`}</h2><label class="ck"><span class="sp">${aiOwn(AIS.who) ? tx`Look at each workout when I finish. It uses a little of your balance.` : tx`Look at each workout when I finish`}</span><input type="checkbox" id="i-aiauto" data-c="aiAuto" ${AIS.auto ? 'checked' : ''}></label>
@@ -335,10 +343,10 @@ Object.assign(A, {
   aiJoin() { aiPair($('#i-aicode').value, $('#i-aiurl').value).then(() => { toast(tx`Connected`, AIS.ais.map(aiName).join(', ')); draw(); }, aiSay); },
   aiLook() { aiWho().then(redrawLater, aiSay); },
   aiSend() { const e = $('#i-aiask'), q = e.value.trim(); if (!q) return e.focus(); e.value = ''; e.blur(); aiAsk(q); toTop(); }, aiQ(x) { aiAsk(x.q); toTop(); },
-  aiAgain(x) { const m = AIS.talk[+x.n]; if (AIS.job) return; AIS.talk.splice(+x.n, 1); if (x.who) AIS.who = x.who; aiAsk(m.q, m.auto && {ses:m.ses, sum:m.sum}, m.day || ymd(new Date(m.at))); toTop(); },
-  aiStop() { const J = AIS.job; if (!J) return; clearTimeout(aiT); AIS.job = null; aiOff = 0; const m = AIS.talk.shift(); aiSave(); if (aiOwn(m?.who)) ownShell({do:'stop', n:String(J.at)})?.catch(() => {}); if (J.id) aiCall('ask/' + J.id, null, 'DELETE').catch(() => {}); },
-  /* aiDo: what goes in the log and what the answer says about it are stored apart. When the second doesn't fit, neither counts */
-  aiOff(x) { const m = AIS.talk[+x.n], i = +x.i; m.off = m.off?.includes(i) ? m.off.filter(y => y !== i) : [...(m.off || []), i]; aiSave(); }, aiDo(x) { const m = AIS.talk[+x.n], was = clone(m); aiDo(m); if (m.st !== 'done' || aiSave()) return; aiBack(m); AIS.talk[+x.n] = was; toast(tx`Nothing was changed`, tx`This phone is out of room. Free some up, then try again.`); }, aiBack(x) { aiBack(AIS.talk[+x.n]); aiSave(); },
+  aiAgain(x) { const m = AIS.talk[+x.n]; if (AIS.job) return; AIS.talk.splice(+x.n, 1); if (x.who) AIS.who = x.who; aiAsk(m.q, m.auto && {ses:m.ses, sum:m.sum}, m.txt ? '' : m.day || ymd(new Date(m.at)), m.txt && {txt:m.txt, k:m.k, got:m.got, left:m.left, lost:m.lost}); toTop(); },
+  aiStop() { const J = AIS.job; if (!J) return; clearTimeout(aiT); AIS.job = null; aiOff = 0; const m = AIS.talk.shift(); if (m?.txt) PT = m.txt.join('\n'); aiSave(); if (aiOwn(m?.who)) ownShell({do:'stop', n:String(J.at)})?.catch(() => {}); if (J.id) aiCall('ask/' + J.id, null, 'DELETE').catch(() => {}); },
+  /* aiDo: what goes in the log and what the answer says about it are stored apart. When either doesn't fit, neither counts, and no copy is made of it */
+  aiOff(x) { const m = AIS.talk[+x.n], i = +x.i; m.off = m.off?.includes(i) ? m.off.filter(y => y !== i) : [...(m.off || []), i]; aiSave(); }, aiDo(x) { const m = AIS.talk[+x.n], was = clone(m); keepHold = 1; aiDo(m); save(); const ok = m.st !== 'done' || (lsOK && aiSave()), copy = keepHold > 1; if (!ok) { aiBack(m); AIS.talk[+x.n] = was; save(); } keepHold = 0; if (ok) return copy && keepCopy(); toast(tx`Nothing was changed`, tx`This phone is out of room. Free some up, then try again.`); }, aiBack(x) { aiBack(AIS.talk[+x.n]); aiSave(); },
   aiEat() { const q = FQ.trim(); if (!q || AIS.job) return; const d = fDay(); document.activeElement?.blur(); FQ = ''; S.ui.page = 'ai'; aiAsk(d === today() ? tx`I had: ${q}` : tx`On ${fmtD(d)} I had: ${q}`, null, d); toTop(); },
   aiFood(x) { A.food(); FD = x.d === today() ? '' : x.d; },
   aiClear() { AIS.talk = []; aiSave(); }, aiLeave() { const mine = aiOwn(AIS.talk[0]?.who); if (!mine) A.aiStop(); AIS = {...AI0, job:mine ? AIS.job : null, url:AIS.url, own:AIS.own, auto:ownIds().length ? AIS.auto : true, talk:AIS.talk}; aiFix(); aiSave(); toast(tx`Disconnected`); toTop(); }
@@ -348,7 +356,7 @@ addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.
   if (e.key === 'Enter' && !e.isComposing && ['i-aiask','i-aicode'].includes(e.target.id)) { A[e.target.id === 'i-aiask' ? 'aiSend' : 'aiJoin'](); draw(); } });
 /* pick up a question that was still open. In the simulator, run.sh hands over a code, so there is nothing to type */
 function aiStart() {
-  if (AIS.job && !AIS.job.id) aiFail('failed'); aiWait(); ownStart();
+  if (AIS.job && !AIS.job.id) aiFail('cut'); aiWait(); ownStart();
   const [url, code] = String(window.workoutAI || '').split('#'); if (code) aiCall('who').then(() => aiWho(), () => aiPair(code, url)).then(redrawLater, () => {}); else if (AIS.key) aiWho().then(redrawLater, e => { if (e === 'key') { AIS.key = ''; aiFix(); aiSave(); redrawLater(); } });
 }
 addEventListener('visibilitychange', () => { if (!document.hidden) aiWait(); });

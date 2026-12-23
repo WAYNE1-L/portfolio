@@ -68,7 +68,7 @@ const howTo = n => { const e = LX.get(n) || EX(n), f = fact(EX(n)), T = HOWTO[zh
 A.stepsTry = () => { stepsAsked = {}; };
 /* from the picker: read about it, then take it or go back to the list */
 const infoSheet = n => Object.assign(() => `<h2>${esc(say(n))}</h2>${howTo(n)}<div class="stick">${btn('pick', tx`Use this exercise`, {n}, 'main')}</div>`, {back:1, out:1});
-A.exHow = x => sheet(Object.assign(() => `<h2>${esc(say(x.n))}</h2>${howTo(x.n)}`, {back:1, to:sheetFn}));
+A.exHow = x => sheet(Object.assign(() => `<h2>${esc(say(x.n))}</h2>${howTo(x.n)}`, {back:sheetFn ? 1 : 0, to:sheetFn}));
 /* from the library: put it in your plan */
 const inDays = n => P().days.filter(d => d.items.some(i => i.ex === n)).map(d => esc(dayT(d.name)[0]));
 const addSheet = n => Object.assign(() => `<h2>${tx`Add to which day?`}</h2><p class="sub">${esc(say(n))}</p>${S.ses ? `<h3>${tx`Now`}</h3>${group(btn('libPut', `<span class="tx"><b>${tx`This workout`}</b><small>${tx`Only this time`}</small></span>${ic('plus')}`, {n, d:-1}, 'rw'))}` : ''}<h3>${tx`Your plan`}</h3>${P().days.length ? group(P().days.map((d, i) => { const [a, b] = dayT(d.name), on = d.items.some(x => x.ex === n); return dis(on, btn('libPut', `<span class="tx"><b>${esc(a)}</b><small>${on ? tx`Already in it` : esc(b || dayWhat(d))}</small></span>${ic(on ? 'ok' : 'plus')}`, {n, d:i}, 'rw')); }).join('')) : `<p class="lead">${tx`Add a training day in your plan first.`}</p>`}`, {back:1, out:1});

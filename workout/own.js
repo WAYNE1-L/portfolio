@@ -43,7 +43,7 @@ function ownWhy(st, t) {
 /* the answer is asked for in a fixed shape. Where a company can't promise that, the words are looked through for it, and plain words still count as an answer */
 function ownRead(t) {
   t = String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim(); const a = t.indexOf('{'), z = t.lastIndexOf('}');
-  if (a >= 0 && z > a) try { const j = JSON.parse(t.slice(a, z + 1)); if (typeof j.reply === 'string' && j.reply.trim()) return {reply:j.reply, changes:Array.isArray(j.changes) ? j.changes.filter(c => c && typeof c === 'object') : [], plan:j.plan, eaten:j.eaten}; } catch (e) {}
+  if (a >= 0 && z > a) try { const j = JSON.parse(t.slice(a, z + 1)); if (typeof j.reply === 'string' && j.reply.trim()) return {reply:j.reply, changes:Array.isArray(j.changes) ? j.changes.filter(c => c && typeof c === 'object') : [], plan:j.plan, eaten:j.eaten, past:j.past}; } catch (e) {}
   if (!t || a >= 0) throw 'failed'; return {reply:t, changes:[]};
 }
 const ownSend = q => ownShell({do:'send', ...q}).catch(e => { throw ['off','slow','stop','key'].includes(e?.message ?? e) ? e?.message ?? e : 'failed'; });

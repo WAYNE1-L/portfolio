@@ -143,7 +143,7 @@ const A = {
   start(x) { if (S.ses) return A.resume(); const d = P().days[+x.d], demo = S.ui.demo; if (!d || !d.items.length) return toast(tx`This day has no exercises yet`, tx`Add some in your plan first`); noUndo(); realNow(); startSes(+x.d); if (demo) S.ses.demo = 1; toTop(); },
   tick(x) { doneSet(+x.e, +x.s); },
   wt(x) { const I = S.ses.items[+x.e], w0 = I.sets[+x.s].w, w = Math.max(EX(I.ex).k === 'bar' ? barOf(I.ex) : 0, w0 + x.by * (x.big ? 4 : 1) * stepOf(I.ex)); setW(I, +x.s, w); feel('tap'); },
-  xp(x) { const s = S.ses.items[+x.e].sets[+x.s]; s.x = clamp(s.x + +x.by, 0, 10); S.ses.own = 1; feel('tap'); },
+  xp(x) { gotX = clamp(gotX + +x.by, 0, 10); feel('tap'); },
   setAdd(x) { const L = S.ses.items[+x.e].sets, l = L[L.length-1] || {w:20,r:8}; S.ses.own = 1; L.push({w:l.w, tw:l.tw, r:l.r, x:0, done:0}); }, setDel(x) { const L = S.ses.items[+x.e].sets; if (L.length > 1) L.pop(); },
   useAlt(x) { const I = S.ses.items[+x.e], w = Math.min(MAXW, I.alt.w), r = I.alt.r, {why, alt, k, rw} = I, old = I.sets.map(s => [s, s.w, s.tw, s.r]);
     undoable(tx`Using ${wl(I.ex, w)}`, () => { old.forEach(([s, w0, tw, r0]) => { if (s.w === w) s.w = w0; if (s.r === r) s.r = r0; s.tw = tw; }); Object.assign(I, {why, alt, k, rw}); }); I.sets.forEach(s => Object.assign(s, {w, tw:w, r})); I.why = `Using ${wlEn(I.ex, w)}. Aim for ${r}.`; delete I.alt; delete I.k; delete I.rw; S.ses.own = 1; feel('tap'); },
@@ -181,7 +181,8 @@ const C = {   // typed changes
 };
 const typing = () => document.activeElement?.matches('input:not([type=checkbox]),textarea,select');
 const redrawLater = () => { dirty = true; if (!typing()) redrawSoon(); };   // new data from another device never wipes a half-typed field
-const redrawSoon = () => { dirty = true; setTimeout(() => { if (dirty && !down) draw(); }, 80); };
+const half = () => { const e = document.activeElement; return !!e?.matches('input:not([type=checkbox],[type=date],[type=file]),textarea') && e.value !== e.defaultValue; };   // a number or a text is being typed: a redraw now would count it as done
+const redrawSoon = () => { dirty = true; setTimeout(() => { if (dirty && !down && !half()) draw(); }, 80); };
 addEventListener('pointerdown', () => { down = true; }, true);
 addEventListener('touchstart', () => {}, {passive:true});   // without a touch listener, iPhone never shows buttons as pressed
 ['pointerup','pointercancel'].forEach(t => addEventListener(t, () => setTimeout(() => { down = false; if (dirty) redrawSoon(); }, 40), true));

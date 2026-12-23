@@ -15,7 +15,7 @@ const web = k => window.WEB?.[k]?.() || '';   // what only the web version says 
 
 /* where we are, as [key, depth, position]: decides whether to slide, and which way */
 function place() {
-  if (S.ui.hi) return ['hi' + S.ui.hi, 0, S.ui.hi - 10];
+  if (S.ui.hi) { const t = S.ui.hi > 3 ? tuAt() : '', n = {plate:0, reps:0, rest:1, end:2}[t]; return ['hi' + S.ui.hi + (n || ''), 0, t ? n - 8 : S.ui.hi === 2 ? -5 : S.ui.hi - 10]; }
   if (S.ui.page === 'lib') return ['page:lib' + LV.g, LV.g ? 2 : 1, 0];
   if (S.ui.page) { const s = S.ui.page === 'plan' && S.ui.w?.step || 0; return ['page:' + S.ui.page + s, 1, s]; }
   if (inSes()) { const {e, k} = at(), n = e * 100 + k * 2; return allDone() && S.ses.sel == null ? ['ses:end', 2, 1e4] : resting() ? ['ses:rest', 2, n - 1] : ['ses:set' + e + ':' + k, 2, n]; }
