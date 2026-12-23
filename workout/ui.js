@@ -14,7 +14,7 @@ function render() {
   document.querySelectorAll('[data-keep]').forEach(e => keep[e.dataset.keep] = [e.scrollLeft, e.scrollTop]);
   $('#app').innerHTML = view();
   if (sheetFn) { $('#sheetin').innerHTML = sheetHtml(); openSheet(); } else closeSheet();
-  document.querySelectorAll('[data-keep]').forEach(e => { const k = keep[e.dataset.keep]; if (turned && e.id === 'sheetin') { e.scrollTop = sheetTop; sheetTop = 0; } else if (k) [e.scrollLeft, e.scrollTop] = k; });
+  document.querySelectorAll('[data-keep]').forEach(e => { const k = keep[e.dataset.keep]; if (turned && e.id === 'sheetin') { e.scrollTop = sheetTop; sheetTop = 0; } else if (k) [e.scrollLeft, e.scrollTop] = k; else if (e.matches('.days')) { const o = $('.days .on'); if (o) e.scrollLeft = o.offsetLeft + (o.offsetWidth - e.clientWidth) / 2; } });   // you come to the plan: the day that is open is in view
   Object.entries(draft).forEach(([k, v]) => { const e = document.getElementById(k); if (e) e.value = v; });
   if (id) { const e = document.getElementById(id); if (e && e !== document.activeElement) { e.focus({preventScroll:true}); try { e.setSelectionRange(sel, sel); } catch (x) {} } }
   if (topNext) { const y = topNext.y || 0; topNext = false; scrollTo({top:y, behavior:place()[0] === old.key && !calm.matches ? 'smooth' : 'auto'}); }
@@ -128,10 +128,10 @@ const A = {
   pick(x) { sheetGo = -1; const cb = PK.cb; sheetFn = PK.back; PK = null; cb(mine(x.n)); }, pkMus(x) { PK.m = x.m; PK.k = ''; }, pkNew() { PK.adding = 1; pickSheet.back = 1; },
   pkSave() { const n = ($('[data-c=pkName]').value || '').trim().slice(0, 60); if (!n) return toast(tx`Give it a name`); const by = f => libAll().find(e => f(e)?.toLowerCase() === n.toLowerCase()), had = by(e => e.n) || by(e => NAMES[e.n]); if (!had) S.custom = [...S.custom, {n, m:$('#pkM').value, k:$('#pkK').value}]; A.pick({n: had ? had.n : n}); },
   /* program design */
-  use(x) { S.active = x.id; S.next = 0; }, 'new'(x) { const p = {...make(x.k), at:Date.now()}; S.programs.push(p); S.active = p.id; S.next = 0; sheetFn = null; toast(tx`${say(p.name)} added`, tx`It’s now the program in use`); },
-  dup(x) { const p = clone(S.programs.find(p => p.id === x.id)); p.id = uid(); p.at = Date.now(); p.name += ' copy'; S.programs.push(p); S.active = p.id; S.next = 0; },
-  delp(x) { const i = S.programs.findIndex(p => p.id === x.id), p = S.programs[i], on = S.active === x.id, next = S.next; undoable(tx`Program deleted`, () => { const other = S.programs[0].id; S.programs.splice(i, 0, p); if (on && S.active === other) { S.active = p.id; S.next = next; } }); S.programs = S.programs.filter(p => p.id !== x.id); if (S.active === x.id) { S.active = S.programs[0].id; S.next = 0; } },
-  dayAdd() { const d = P().days; d.push({name:'Day ' + (d.length+1), items:[], wd:null}); }, dayDel(x) { const d = +x.d, L = P().days, D0 = L[d], di = S.ses?.di, c = S.ui.chg, hit = c?.pid === P().id && c.di === d; undoable(tx`Day deleted`, () => { L.splice(d, 0, D0); sesShift(i => di === d ? d : i >= d ? i + 1 : i); if (hit) c.di = d; }); L.splice(d, 1); sesShift(i => i >= d ? i - 1 : i, d); },
+  use(x) { planOn(x.id); }, 'new'(x) { const p = {...make(x.k), at:Date.now()}; S.programs.push(p); planOn(p.id); sheetFn = null; toast(tx`${say(p.name)} added`, tx`It’s now the program in use`); },
+  dup(x) { const p = clone(S.programs.find(p => p.id === x.id)); p.id = uid(); p.at = Date.now(); p.name += ' copy'; S.programs.push(p); planOn(p.id); },
+  delp(x) { const i = S.programs.findIndex(p => p.id === x.id), p = S.programs[i], on = S.active === x.id, next = S.next; undoable(tx`Program deleted`, () => { const other = S.programs[0].id; S.programs.splice(i, 0, p); if (on && S.active === other) { S.active = p.id; S.next = next; } }); S.programs = S.programs.filter(p => p.id !== x.id); if (S.active === x.id) planOn(S.programs[0].id); },
+  dayAdd() { const d = P().days; d.push({name:'Day ' + (d.length+1), items:[], wd:null}); }, dayDel(x) { const d = +x.d, p = P().id, L = P().days, D0 = L[d], open = S.ses?.pid === p && S.ses.di === d && S.ses.at, day = S.ui.day, c = S.ui.chg, hit = c?.pid === p && c.di === d; undoable(tx`Day deleted`, () => { L.splice(d, 0, D0); sesShift(i => i >= d ? i + 1 : i, null, p); if (open && S.ses?.at === open) S.ses.di = d; if (hit) c.di = d; if (day === d && S.ui.day == null && p === P().id) S.ui.day = d; }); L.splice(d, 1); sesShift(i => i >= d ? i - 1 : i, d); },
   dayDup(x) { const c = clone(D(x)); c.name += ' copy'; c.wd = null; P().days.splice(+x.d+1, 0, c); sesShift(i => i > +x.d ? i + 1 : i); }, dayMv(x) { const a = +x.d, b = a + +x.by; if (!P().days[b]) return; const L = daysDid(); mv(P().days, a, +x.by); sesShift(mvd(a, b)); S.next = P().days.findIndex(d => !L.includes(d)); did = {k:didKey(), L}; },
   itAdd(x) { openPick(n => D(x).items.push(newItem(n)), x.m || ''); }, itDel(x) { const L = D(x).items, i = +x.i, o = L[i]; undoable(tx`Exercise removed`, () => L.splice(i, 0, o)); L.splice(i, 1); }, itMv(x) { mv(D(x).items, +x.i, +x.by); },
   itSwap(x) { openPick(n => { const o = D(x).items[+x.i]; D(x).items[+x.i] = it(n, o.sets, ...range(n)); }, EX(D(x).items[+x.i].ex).m); },
@@ -157,8 +157,10 @@ const A = {
 const dropSes = () => { samplesBack(); S.ses = null; S.restEnd = 0; S.ui.away = 0; };
 const noRest = () => { S.ses.last = null; S.restEnd = 0; };
 /* the plan can change while a workout is open: keep pointing at the day it came from */
-/* days are known by their place. When one moves, what points at a day follows: the open workout, the question after one, and a workout that Undo brings back. gone: the day that was deleted */
-const dayMoves = [], sesShift = (f, gone) => { const p = P().id, c = S.ui.chg; if (S.ses?.pid === p) S.ses.di = f(S.ses.di); if (c?.pid === p) c.di = c.di === gone ? -1 : f(c.di); dayMoves.push([p, f]); };
+/* days are known by their place. When one moves, what points at a day follows: the open workout, the question after one, a workout that Undo brings back, and the day you chose. gone: the day that was deleted. What came from it belongs to no day then, not to the one before */
+/* another plan starts at its first day, also when another day was chosen in the old one */
+const planTop = () => { S.ui.day = null; if (S.ui.g) S.ui.g.d = Math.max(0, today0().i); }, planOn = id => { S.active = id; S.next = 0; planTop(); };
+const dayMoves = [], sesShift = (f0, gone, p = P().id) => { const c = S.ui.chg, f = i => i === gone ? -1 : f0(i); if (S.ses?.pid === p) S.ses.di = f(S.ses.di); if (c?.pid === p) c.di = f(c.di); if (S.ui.day != null && p === P().id) { const i = f(S.ui.day); S.ui.day = i < 0 ? null : i; } dayMoves.push([p, f]); };
 const daySince = (o, n) => { dayMoves.slice(n).forEach(([p, f]) => { if (o?.pid === p) o.di = f(o.di); }); };   // o comes back: it follows what moved since
 /* the days done this round are the ones before the next one. While you move days around they are remembered, so the next one is the first you haven't done, and moving a day there and back changes nothing */
 let did = null; const didKey = () => [P().id, S.next, S.logs.length].join();
@@ -170,7 +172,7 @@ const okW = (w, max = MAXW) => { if (!(w >= 0)) return null; if (w < max + .3) r
 const setW = (I, si, w) => { w = okW(w); if (w == null) return; S.ses.own = 1; const old = I.sets[si].w; I.sets.forEach((s, i) => { if (i === si || (i > si && !s.done && s.w === old)) s.w = w; }); };
 const C = {   // typed changes
   exn(v, x) { const t = v.trim().slice(0, 300), {[x.n]:_, ...rest} = S.notes; S.notes = t ? {...rest, [x.n]:t} : rest; },
-  barw(v, x) { const w = v === '' ? null : okW(back(+v), 500); if (w != null) S.bars = {...S.bars, [x.n]:w}; }, note(v) { if (S.ses) S.ses.note = v.slice(0, 1000); }, before(v, x, el) { S.before = el.checked; },
+  barw(v, x) { const w = v === '' ? null : okW(back(+v), 500); if (w != null) S.bars = {...S.bars, [x.n]:w}; }, note(v) { if (S.ses) S.ses.note = v.slice(0, 1000); }, before(v, x, el) { S.before = el.checked; }, brief(v, x, el) { S.brief = el.checked; setTimeout(redrawLater, 300); },
   ld(v, x) { const l = logOf(x.id); if (l && /^\d{4}-\d\d-\d\d$/.test(v)) { l.d = v.replace(/-/g, ''); delete l.end; hkOut(l.id); byDay(S.logs); dirtyRec(); } }, ln(v, x) { const l = logOf(x.id); if (l) l.note = v.slice(0, 1000); },
   lw(v, x) { const l = logOf(x.id); const w = v === '' ? null : okW(back(+v)); if (l && w != null) { l.sets[+x.k].w = w; dirtyRec(); } }, lr(v, x) { const l = logOf(x.id); if (l && +v > 0) { l.sets[+x.k].r = clamp(Math.round(+v), 1, 100); dirtyRec(); } },
   psSide(v) { if (+v >= 0 && okW(back(2*v + PS.bar)) != null) setSide(+v); }, psTotal(v) { if (okW(back(+v)) != null) setSide((+v - PS.bar) / 2); }, pkName(v) { PK.name = v; }, pkM(v) { PK.m = v; }, pkK(v) { PK.k = v; },

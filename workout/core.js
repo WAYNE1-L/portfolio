@@ -15,7 +15,7 @@ const fmtD = (s, est) => { const x = toDate(s).toLocaleDateString(loc(), {month:
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state. store.js loads and saves it ---------- */
-const S = {unit:'lb', len:'cm', programs:[], active:'mine', next:0, ses:null, logs:[], foods:[], meals:{}, ok:{}, custom:[], rest:120, restEnd:0, bars:{}, aim:{}, steps:{}, notes:{}, rests:{}, targets:{}, home:[], before:false, lang:'', theme:'', ui:{}};
+const S = {unit:'lb', len:'cm', programs:[], active:'mine', next:0, ses:null, logs:[], foods:[], meals:{}, ok:{}, custom:[], rest:120, restEnd:0, bars:{}, aim:{}, steps:{}, notes:{}, rests:{}, targets:{}, home:[], me:{}, before:false, brief:false, lang:'', theme:'', ui:{}};
 const starters = () => ['mine','ul4','ppl6','fb3'].map(k => ({...make(k), id:k}));   // built in, only saved once edited
 
 /* ---------- exercises ---------- */
@@ -62,8 +62,8 @@ const platesOn = (n, lb) => platesFor(S.unit === 'kg' ? Math.round(sideOf(n, lb)
 
 /* ---------- records ---------- */
 const e1rm = (w, r) => r < 1 ? 0 : r === 1 ? w : w * (1 + Math.min(r, 15) / 30);
-let cache = {};
-const dirtyRec = () => { cache = {}; uses = null; };
+let cache = Object.create(null);   // nothing in it but exercises, whatever you call yours
+const dirtyRec = () => { cache = Object.create(null); uses = null; };
 const okKey = s => [DATA.ex[s[0]].n, s[1], s[2], s[3]].join('|');   // stays valid if the history file is rebuilt
 function histOf(n) {             // [{d,w,r,x,est,held,i,mine}] oldest first
   const i = DATA.ex.findIndex(e => e.n === n), out = [];
@@ -106,11 +106,12 @@ const bodyLb = () => { const b = S.ui.body.filter(b => b[1] === 'weight').at(-1)
 const loadOf = (n, w) => { const k = EX(n).k; return k === 'bw' ? bodyLb() + w : k === 'assist' ? Math.max(1, bodyLb() - w) : w; };   // what the muscles move
 const pctLighter = (n, w, p) => { const k = EX(n).k, l = loadOf(n, w) * (1 - p); return k === 'bw' ? Math.max(0, l - bodyLb()) : k === 'assist' ? bodyLb() - l : l; };
 const sessionsOf = n => { const out = []; for (const s of rec(n).good) { const l = out.at(-1); if (l && l[0].d === s.d) l.push(s); else out.push([s]); } return out; };   // the sets of each day, oldest first
+const NEWWHY = 'First time. Start light.';
 function suggest(n, lo, hi, sets = 3) {
   const k = EX(n).k, help = k === 'assist', own = k === 'bw' || help, kg = S.unit === 'kg', one = stepped(n) && S.steps[n], st = one || (own ? (kg ? 2.5 * LB : 5) : stepOf(n));
   const unit = one || (kg ? 2.5 * LB : k === 'stack' ? 2.5 : 5), heavier = (a, b) => help ? a < b - .1 : a > b + .1, up = w => help ? Math.max(0, one ? (Math.ceil(w / one - .01) - 1) * one : w - st) : one ? (Math.floor(w / one + .01) + 1) * one : w + st;
   const rd = w => Math.max(barOf(n), Math.round(w / unit) * unit), all = sessionsOf(n), last = all.at(-1), name = w => own ? wlEn(n, w) : W(w);
-  if (!last) return {w: k === 'bar' ? barOf(n) : own ? 0 : one ? Math.max(1, Math.round((kg ? 10 * LB : 20) / one)) * one : Math.max(barOf(n), kg ? 10 * LB : 20), r: lo, why: 'First time. Start light.'};
+  if (!last) return {w: k === 'bar' ? barOf(n) : own ? 0 : one ? Math.max(1, Math.round((kg ? 10 * LB : 20) / one)) * one : Math.max(barOf(n), kg ? 10 * LB : 20), r: lo, why:NEWWHY};
   const est = s => e1rm(loadOf(n, s.w), s.r), bestOf = L => L.reduce((a, b) => est(b) > est(a) ? b : a), topped = (L, w) => L.filter(s => !heavier(w, s.w) && s.r >= hi).length;
   const base = all.filter(L => !L.some(s => s.k === 'light')), L = base.at(-1) || last, t = bestOf(L), txt = 'Last time ' + name(t.w) + ' for ' + t.r + '. ', more = Math.min(hi, Math.floor(t.r) + 1), aim = S.aim[n];   // aim: a weight agreed with the assistant, for the next workout only
   if (aim != null) return {w:aim, r: Math.min(hi, Math.max(lo, Math.floor(own || !aim ? t.r : (e1rm(t.w, t.r) / aim - 1) * 30))), why:AIWHY};
@@ -208,7 +209,7 @@ function finishSes() {
   const end = restSet(); if (end) end.rt = 0;   // no set came after it
   const sets = S.ses.items.flatMap(i => i.sets.filter(s => s.done).map(s => ({ex:i.ex, w:s.w, r:s.r, x:s.x, tw:s.tw, lo:i.lo, rt:s.rt || 0, ...(s.k && (s.tw === s.rw || (EX(i.ex).k === 'assist' ? s.w > s.rw : s.w < s.rw)) ? {k:s.k, rw:s.rw} : {}), pr:s.pr ? s.pr.t : ''})));
   const id = Date.now().toString(36) + uid(), warm = S.ses.items.flatMap(i => (i.warm || []).filter(z => z.done).map(z => ({ex:i.ex, w:z.w, r:z.r}))), L = planDiff(S.ses);
-  if (sets.length) { S.logs.push({id, d:ymd(new Date(S.ses.at)), at:S.ses.at, ...(S.ses.end ? {end:S.ses.end} : {}), day:S.ses.day, note:S.ses.note || '', ...(warm.length ? {warm} : {}), sets}); S.ui.chg = L.length ? {log:id, pid:S.ses.pid, di:S.ses.di, day:S.ses.day, L} : null; byDay(S.logs); if (S.ses.pid === S.active) S.next = S.ses.di + 1; S.aim = {...S.aim}; sets.forEach(s => delete S.aim[s.ex]); dirtyRec(); }
+  if (sets.length) { S.logs.push({id, d:ymd(new Date(S.ses.at)), at:S.ses.at, ...(S.ses.end ? {end:S.ses.end} : {}), day:S.ses.day, note:S.ses.note || '', ...(warm.length ? {warm} : {}), sets}); S.ui.chg = L.length ? {log:id, pid:S.ses.pid, di:S.ses.di, day:S.ses.day, L} : null; byDay(S.logs); if (S.ses.pid === S.active && S.ses.di >= 0) S.next = S.ses.di + 1; S.aim = {...S.aim}; sets.forEach(s => delete S.aim[s.ex]); dirtyRec(); }
   S.ses = null; S.restEnd = 0; S.ui.day = null; return id;
 }
 const byDay = L => L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));   // workouts are kept oldest first, the same way after the app is opened again

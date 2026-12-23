@@ -1,6 +1,6 @@
 /* Saving. Everything lives on this phone (localStorage), as small documents: settings/<name>, programs/<id>, workouts/<id>, foods/<id>, meals/<date>, state/session.
    Stored data is checked before use, whoever wrote it. */
-const LSK = 'workout-log-1', SET = ['unit','len','active','next','ok','custom','rest','bars','before','lang','theme','aim','steps','notes','rests','home'], COLS = ['settings','programs','workouts','foods','meals','state'];
+const LSK = 'workout-log-1', SET = ['unit','len','active','next','ok','custom','rest','bars','before','brief','lang','theme','aim','steps','notes','rests','home','me'], COLS = ['settings','programs','workouts','foods','meals','state'];
 let lsOK = true, lastSaved = '', booted = false;   // booted: what was saved has been read. Until then nothing is written, or a page that only half loaded would wipe the log
 const plain = v => JSON.parse(JSON.stringify(v));
 function docsOf() {
@@ -22,6 +22,9 @@ const cV = v => [0,1,2,3].map(i => { const x = numOr(arr(v)[i]); return x == nul
 const cFood = f => ({n:T(f.n,80) || 'Food', u:['ml','x'].includes(f.u) ? f.u : 'g', per:N(f.per,.01,5000,100), v:cV(f.v), ...(+f.sv > 0 ? {sv:N(f.sv,.01,5000)} : {}), ...(+f.pk > 0 ? {pk:N(f.pk,.01,5000)} : {}), ...(/^\d{8,14}$/.test(f.b) ? {b:String(f.b)} : {}), by:['off','usda','tw','est','ai'].includes(f.by) ? f.by : 'me', ...(f.gone ? {gone:1} : {})});
 /* two things can't have the same time: it is what tells them apart. The second one moves by a bit of a millisecond, so it never lands on another */
 const cMeals = (L, had = new Map()) => objs(L).filter(e => +e.at > 0 && +e.q > 0 && /^[\w-]{1,80}$/.test(e.f || '')).map(e => { const t = N(e.at,0,1e14), k = had.get(t) || 0; had.set(t, k + 1); return {at:t + k / 4096, f:e.f, q:N(e.q,.01,5000), u:['ml','x'].includes(e.u) ? e.u : 'g', v:cV(e.v), ...(e.g ? {g:1} : {})}; });
+/* what the assistant knows about you: [answer, the day you gave it] */
+const MEK = {goal:['grow','cut','keep','strong'], eating:['more','same','less','unsure'], level:['new','some','years'], minutes:0, equipment:0, limits:0};
+const cMe = v => Object.fromEntries(Object.entries(MEK).flatMap(([k, L]) => { const [x, d] = arr(v?.[k]).map(y => ['string','number'].includes(typeof y) ? String(y) : ''), t = k === 'minutes' ? String(Math.round(N(x, 0, 240))) : T(x, 200).trim(); return t && t !== '0' && (!L || L.includes(t)) && /^\d{8}$/.test(d) && ymd(toDate(d)) === d ? [[k, [t, d]]] : []; }));
 function clean(path, d) {
   const [c, id] = path.split('/'); if (!COLS.includes(c) || !/^[\w-]{1,80}$/.test(id || '') || !d || typeof d !== 'object') return null;
   if (c === 'programs') return !Array.isArray(d.days) ? null : {name:T(d.name) || 'Program', at:N(d.at,0,1e14), days:arr(d.days).map(x => ({name:T(x?.name) || 'Day', wd:x?.wd == null ? null : N(x.wd,0,6), items:arr(x?.items).map(cItem)}))};
@@ -30,7 +33,7 @@ function clean(path, d) {
   if (c === 'meals') return /^\d{8}$/.test(id) ? {L:cMeals(d.L)} : null;
   if (c === 'state') { const s = d.ses; return {restEnd:arr(s?.items).length ? N(d.restEnd,0,1e14) : 0, ses: s && typeof s === 'object' ? {prog:T(s.prog), pid:T(s.pid), di:N(s.di,-1,50), day:T(s.day), at:N(s.at,0,1e14), cur:N(s.cur,0,Math.max(0,arr(s.items).length-1)), sel:s.sel == null ? null : N(s.sel,0,30), last:s.last && typeof s.last === 'object' ? {e:N(s.last.e,0,50), s:N(s.last.s,0,30)} : null, note:T(s.note,1000), own:s.own ?? (s.di < 0 && arr(s.items).length) ? 1 : 0, demo:s.demo ? 1 : 0, ...(s.t ? {t:N(s.t,0,1e14)} : {}), ...(s.end ? {end:N(s.end,0,1e14)} : {}), items:arr(s.items).map(i => ({ex:T(i?.ex), lo:N(i?.lo,1,100), hi:N(i?.hi,1,100), why:T(i?.why,200), ...cK(i), ...(i?.was ? {was:T(i.was)} : {}), ...(i?.add ? {add:1} : {}), ...cWarm(i?.warm), ...(i?.alt ? {alt:{w:N(i.alt.w,0,5000), r:N(i.alt.r,1,100)}} : {}), sets:objs(i?.sets).map(cSet)}))} : null}; }
   const v = d.v, map = f => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).map(([k,x]) => [T(k,200), f(x)]));
-  const f = {unit:() => v === 'kg' ? 'kg' : 'lb', len:() => v === 'in' ? 'in' : 'cm', active:() => T(v), next:() => N(v,0,50), rest:() => N(v,0,600,120), rests:() => map(x => N(x,0,600,120)), before:() => !!v, lang:() => ['en','zh'].includes(v) ? v : '', theme:() => ['light','dark'].includes(v) ? v : '', ok:() => map(() => 1), bars:() => map(x => N(x,0,500)), aim:() => map(x => N(x,0,5000)), steps:() => Object.fromEntries(Object.entries(map(x => N(x,0,200))).filter(([, x]) => x)), notes:() => map(x => T(x,300)), home:() => arr(v).filter(x => typeof x === 'string').slice(0,30).map(x => T(x,130)), custom:() => arr(v).map(e => ({n:T(e?.n,60), m:MUSCLES.includes(e?.m) ? e.m : 'Chest', k:KINDS[e?.k] ? e.k : 'stack'})).filter(e => e.n)}[id];
+  const f = {unit:() => v === 'kg' ? 'kg' : 'lb', len:() => v === 'in' ? 'in' : 'cm', active:() => T(v), next:() => N(v,0,50), rest:() => N(v,0,600,120), rests:() => map(x => N(x,0,600,120)), before:() => !!v, brief:() => !!v, lang:() => ['en','zh'].includes(v) ? v : '', theme:() => ['light','dark'].includes(v) ? v : '', ok:() => map(() => 1), bars:() => map(x => N(x,0,500)), aim:() => map(x => N(x,0,5000)), steps:() => Object.fromEntries(Object.entries(map(x => N(x,0,200))).filter(([, x]) => x)), notes:() => map(x => T(x,300)), me:() => cMe(v), home:() => arr(v).filter(x => typeof x === 'string').slice(0,30).map(x => T(x,130)), custom:() => arr(v).map(e => ({n:T(e?.n,60), m:MUSCLES.includes(e?.m) ? e.m : 'Chest', k:KINDS[e?.k] ? e.k : 'stack'})).filter(e => e.n)}[id];
   return f ? {v:f()} : null;
 }
 function apply(path, raw) {
@@ -70,7 +73,7 @@ function foodIn(p, d) {
 }
 function addAll(j) {
   if (S.ui.demo) ownLog(); let n = 0; const here = new Set(S.logs.map(l => 'workouts/' + l.id)), own = S.custom, used = named(); kept = opened = 0;
-  reunit(() => Object.entries(j.docs).forEach(([p,d]) => { if (here.has(p)) kept++; else if (/^(foods|meals)\//.test(p)) n += foodIn(p, d); else if (p !== 'state/session' && !p.startsWith('workouts/sample-') && apply(p, d)) n++; }));
+  reunit(() => Object.entries(j.docs).forEach(([p,d]) => { if (here.has(p)) kept++; else if (/^(foods|meals)\//.test(p)) n += foodIn(p, d); else if (p === 'settings/me') { S.me = {...S.me, ...cMe(d?.v)}; n++; } else if (p !== 'state/session' && !p.startsWith('workouts/sample-') && apply(p, d)) n++; }));
   const o = clean('state/session', j.docs['state/session'])?.ses;
   if (o && yours(o) && S.ses?.at !== o.at) {
     /* finished here after the backup was made? Workouts saved by older versions don't say when they started: then the day, the name, the note and every set done have to match, one for one */
@@ -80,7 +83,8 @@ function addAll(j) {
   }
   const stay = own.filter(o => used.has(o.n) || !S.custom.some(e => e.n === o.n)); S.custom = [...stay, ...S.custom.filter(e => !stay.some(o => o.n === e.n))]; unguess(); named().forEach(mine);   // the ones you use here stay as they are, the file adds the rest
   const has = new Set(S.ui.body.map(b => b[0] + b[1])); S.ui.body = S.ui.body.concat(bodyIn(j).filter(b => !has.has(b[0] + b[1]) && has.add(b[0] + b[1]))).sort((a,b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-  if (S.ses) { S.ses.demo = 0; const D = S.programs.find(p => p.id === S.ses.pid)?.days || [], i = D.findIndex(d => d.name === S.ses.day); if (i >= 0 && D[S.ses.di]?.name !== S.ses.day) S.ses.di = i; }   // the days may be in another order now
+  if (S.ses) S.ses.demo = 0;
+  if (S.ses?.di >= 0) { const D = S.programs.find(p => p.id === S.ses.pid)?.days || [], i = D.findIndex(d => d.name === S.ses.day); if (i >= 0 && D[S.ses.di]?.name !== S.ses.day) S.ses.di = i; }   // the days may be in another order now. One that came from no day, or whose day was deleted, stays that way
   return n;
 }
 const csvAll = () => tx`date,workout,exercise,total_lb,reps,partials,rest_seconds,warm_up` + '\n' + S.logs.flatMap(l => [...(l.warm || []).map(s => [s, 1]), ...l.sets.map(s => [s, ''])].map(([s, up]) => [l.d, say(l.day), say(s.ex), r1(s.w), s.r, s.x || 0, s.rt || '', up])).map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');

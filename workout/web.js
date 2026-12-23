@@ -11,7 +11,7 @@ Object.assign(ZH, {
   'The first time, form check has to be downloaded: about {} MB. After that it works without a connection.':'第一次用要先下载，大约 {} MB。下载好以后没有网络也能用。', 'Your video stays on this phone.':'视频只在这台手机里处理，不上传。', 'Download and choose a video':'下载并选视频'
 });
 
-const WEBV = ['73935992', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
+const WEBV = ['00144162', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
 
 /* ---------- the first page, before the introduction: where to open it, and where the log is ---------- */
 const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), isPhone = isIOS || /Android/.test(UA), inChat = /MicroMessenger|QQ\/|Weibo|Instagram|FBAN|Line\//.test(UA);
@@ -52,9 +52,31 @@ async function wSend(d) {
     throw 'off';
   } finally { clearTimeout(late); if (wGoing[d.n] === stop) delete wGoing[d.n]; }
 }
+/* signing in with OpenRouter leaves this page and comes back to it with a code in the address (https://openrouter.ai/docs/guides/overview/auth/oauth). The code is only good together with the secret kept here, and only once */
+const WLOG = 'workout-login', b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), wRand = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+{ const q = new URLSearchParams(location.search); if (q.has('login')) { try { sessionStorage.setItem(WLOG, JSON.stringify({id:q.get('login'), code:q.get('code'), state:q.get('state')})); } catch (e) {} history.replaceState(null, '', location.pathname); } }   // out of the address right away. take() may load the page once more, so it is kept until then
+async function wLogin(d) {
+  const code = wCode; wCode = '';
+  if (!code) {
+    const secret = wRand(), state = wRand(), hash = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))); saveAll(); if (!myTurn() || !lsOK) { toast(statusText()); throw 'stop'; }   // the page is about to go: not with something only it knows
+    localStorage.setItem(WLOG, JSON.stringify({secret, state, model:OF.model, at:Date.now()}));
+    location.assign('https://openrouter.ai/auth?' + new URLSearchParams({callback_url:location.origin + location.pathname + '?login=' + state, code_challenge:hash, code_challenge_method:'S256', state, key_label:d.label})); return new Promise(() => {});
+  }
+  const r = await fetch('https://openrouter.ai/api/v1/auth/keys', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({code:code[0], code_verifier:code[1], code_challenge_method:'S256'}), credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store'}).catch(() => { throw 'off'; }), {key} = await r.json().catch(() => ({}));
+  if (!r.ok || !key) throw 'failed'; return wOwn.postMessage({do:'save', id:d.id, key, url:OWN.router.at[0]});
+}
+/* back from there: carry on where you left. An address this page didn't ask for, or asked for more than an hour ago, does nothing. A no comes back without the state, so the address has it too */
+let wCode = '';
+const wBack = async () => {
+  if (document.readyState === 'loading') await new Promise(r => addEventListener('DOMContentLoaded', r, {once:true})); if (!held || !booted) return;   // app.js comes after this file. If it didn't arrive, what came back waits for the page to be opened again
+  await ownStart(); if (!held) return;   // also clears away a key left by a window that had to stop halfway
+  const back = JSON.parse(sessionStorage.getItem(WLOG)), was = JSON.parse(localStorage.getItem(WLOG)); if (!back) return; sessionStorage.removeItem(WLOG); if (!was || back.id !== was.state || back.code && back.state !== was.state || Date.now() - was.at > 36e5) return;
+  localStorage.removeItem(WLOG); S.ui.page = 'ai'; ownForm('router'); OF.model = was.model; if (!back.code) return draw();   // said no over there
+  wCode = [back.code, was.secret]; ownLogin();
+};
 const wOwn = {async postMessage(d) {
   const K = wKeys(), put = () => localStorage.setItem(WKEY, JSON.stringify(K));
-  if (d.do === 'send') return wSend(d); if (d.do === 'stop') wGoing[d.n]?.abort(); if (d.do === 'open') window.open(d.url, '_blank', 'noopener');
+  if (d.do === 'login') return wLogin(d); if (d.do === 'send') return wSend(d); if (d.do === 'stop') wGoing[d.n]?.abort(); if (d.do === 'open') window.open(d.url, '_blank', 'noopener'); if (d.do === 'copy') return navigator.clipboard.writeText(d.text); if (d.do === 'paste') return navigator.clipboard.readText();
   if (d.do === 'save') { K[d.id] = {key:d.key, url:d.url}; put(); } if (d.do === 'drop') { delete K[d.id]; put(); }
   return Object.keys(K).filter(k => OWN[k]);
 }};
@@ -88,15 +110,15 @@ async function take() {
   if (again || WAS !== webKept()) return location.reload();
   try { localStorage.setItem(OWNER, ME); } catch (e) { localStorage.removeItem(OWNER); }   // the others see that as well
   held = true; document.documentElement.inert = false; if (room) room.onmessage = ({data:d}) => { if (!d.ask || !held) return; saveAll(); if (!lsOK || !aiKept()) return room.postMessage({to:d.ask, full:1}); room.postMessage({to:d.ask}); leave(); letGo?.(); };
-  lastSaved = ''; save(); upDone();
+  lastSaved = ''; save(); upDone(); wBack();
 }
 take();
 addEventListener('storage', e => { if (e.key === OWNER && held && e.newValue !== ME) leave(); }); addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 /* ---------- a new version ----------
-   sw.js fetches it while you use this one, checks it, and notes it down as next. Opening the page moves on to next, so a tap on the note above the page only has to save everything and open the page again.
+   sw.js fetches it while you use this one, checks it, and notes it down as next. Opening the page moves on to next, so a tap on the card at the bottom only has to save everything and open the page again.
    Nobody closes an app on the Home Screen, so it also looks when you come back to it, when the connection is back, and every half hour. */
-Object.assign(ZH, {'New version, tap to update':'有新版，点一下更新', 'Update':'更新', 'Updating…':'正在更新', 'Updated':'已更新', 'Not updated':'没更新成', 'Something couldn’t be saved, this phone may be full. Save a backup in Settings, then try again.':'有东西没存上，手机可能满了。先到设置里保存一份备份，再点更新。', 'This phone may be full. It tries again the next time you open the app.':'手机可能满了。下次打开时会再试。', 'The new version is gone from this phone. Keep using this one, you’ll be told about the next.':'下好的新版被手机清掉了。先接着用这一版，下次有新版再告诉你。'});
+Object.assign(ZH, {'A new version is ready':'有新版，可以更新了', 'Update':'更新', 'Updating…':'正在更新', 'Updated':'已更新', 'Not updated':'没更新成', 'Something couldn’t be saved, this phone may be full. Save a backup in Settings, then try again.':'有东西没存上，手机可能满了。先到设置里保存一份备份，再点更新。', 'This phone may be full. It tries again the next time you open the app.':'手机可能满了。下次打开时会再试。', 'The new version is gone from this phone. Keep using this one, you’ll be told about the next.':'下好的新版被手机清掉了。先接着用这一版，下次有新版再告诉你。'});
 const upV = k => k?.split('-')[1], upBox = Object.assign(document.createElement('div'), {id:'fresh'}); upBox.setAttribute('role', 'status'); $('#app').before(upBox);
 let upNew = null, upNo = '', upGo = 0, upSaid = '', upAt = 0;   // what is ready: {v, at, zh, en}, the one you closed the note about, whether it is being put in, what the note says, and when it last looked
 async function upFind() {
@@ -114,17 +136,17 @@ async function upSeek() {
 }
 upSeek(); for (const t of ['visibilitychange','online']) addEventListener(t, upSeek); setInterval(upSeek, 18e5);
 
-/* busy: no note at all. A workout counts until an hour and a half after its last set. hold: it doesn't come in right now, because the page would move under your finger or you wouldn't see it */
+/* busy: no note at all. A workout counts until an hour and a half after its last set. hold: it doesn't come in right now, because you are in the middle of something or wouldn't see it */
 const upBusy = () => !held || !!S.ui.hi || inSes() || S.restEnd > Date.now() || !!S.ses && Date.now() - Math.max(S.ses.at, S.ses.t || 0) < 54e5 || !!AIS.job || !!OF?.busy;
 const upHold = () => document.hidden || typing() || down || !!sort || !!sheetFn || !!$('dialog[open]') || !!vt || !!$('#toast.on') || scrollY > 4;
-const upSay = () => { const t = upNew[zh() ? 'zh' : 'en'], h = `<div>${dis(upGo, btn('upGo', `<span class="tx"><b>${tx`New version, tap to update`}</b>${t ? `<small>${esc(t)}</small>` : ''}</span><i>${upGo ? tx`Updating…` : tx`Update`}</i>`, {}, 'go'))}${dis(upGo, btn('upNo', ic('x'), {}, 'del', tx`Close`))}</div>`; if (h !== upSaid) upBox.innerHTML = upSaid = h; };
-/* the page below slides to its new place, from where it is on the screen now */
+const upFit = () => document.documentElement.style.setProperty('--fresh', (upBox.classList.contains('on') ? upBox.offsetHeight : 0) + 'px'); addEventListener('resize', upFit);   // the toast goes above the card, and the end of the page can still be scrolled free of it (fresh.css)
+const upSay = () => { const t = upNew[zh() ? 'zh' : 'en'], h = `<div><b>${tx`A new version is ready`}</b>${t ? `<small>${esc(t)}</small>` : ''}<div class="two2">${dis(upGo, btn('upNo', tx`Not now`, {}, 'ghost'))}${dis(upGo, btn('upGo', upGo ? tx`Updating…` : tx`Update`, {}, 'main'))}</div></div>`; if (h !== upSaid) { upBox.innerHTML = upSaid = h; upFit(); } };
+/* up from behind the tab bar, and back down there, from wherever it is at that moment. At the end of the page the rest slides along when the room for the card goes */
 function upTurn(on) {
-  const top = () => $('#app main').getBoundingClientRect().top, a = top(), y = scrollY, L = upBox.classList; L.remove('bye'); L.toggle('on', on);
-  if (!on && y) scrollTo({top:Math.max(0, y - a + top()), behavior:'instant'}); if (vt || document.hidden) return; const d = a - top();
-  if (!calm.matches && Math.abs(d) > 1) $('#app main').animate([{transform:`translateY(${d}px)`}, {transform:'none'}], {duration:360, easing:OUT});
-  if (on) return upBox.animate([{opacity:0, transform:calm.matches ? 'none' : 'translateY(-10px)'}, {opacity:1, transform:'none'}], {duration:calm.matches ? 160 : 360, easing:OUT});
-  L.add('bye'); upBox.animate([{opacity:1}, {opacity:0}], {duration:160, easing:'ease-out', fill:'forwards'}).onfinish = e => { L.remove('bye'); e.target.cancel(); };
+  const top = () => $('#app main').getBoundingClientRect().top, a = top(), L = upBox.classList, at = L.length ? getComputedStyle(upBox).transform : ''; upBox.getAnimations().forEach(x => x.cancel()); L.remove('bye'); L.toggle('on', on); upFit(); if (vt || document.hidden || calm.matches) return;
+  const d = a - top(), low = 'translateY(calc(100% + 90px + env(safe-area-inset-bottom)))'; if (Math.abs(d) > 1) $('#app main').animate([{transform:`translateY(${d}px)`}, {transform:'none'}], {duration:320, easing:OUT});
+  if (on) return upBox.animate([{transform:at || low}, {transform:'none'}], {duration:460, easing:OUT});
+  L.add('bye'); upBox.animate([{transform:at}, {transform:low}], {duration:260, easing:'cubic-bezier(.4,0,.9,.6)', fill:'forwards'}).onfinish = e => { L.remove('bye'); e.target.cancel(); };
 }
 function upShow(only) {   // only: with a redraw, which may take it away or change its language, but never brings it in
   if (upGo) return upNew && upSay(); const on = upBox.classList.contains('on'), can = !!upNew && upNew.v !== upNo && !upBusy();
@@ -136,7 +158,8 @@ function upShow(only) {   // only: with a redraw, which may take it away or chan
 const UPK = 'workout-back'; let upBack = null; try { upBack = JSON.parse(sessionStorage.getItem(UPK)); } catch (e) {}
 const upKeep = () => JSON.stringify({from:WEBV[0], to:upGo && upNew?.v, page:S.ui.page, FQ, FD, PT, LV, OF, typed:[...document.querySelectorAll('#app :is(input,textarea)[id]:not([type=file],[type=checkbox])')].filter(e => e.value !== e.defaultValue && !C[e.dataset.c]).map(e => [e.id, e.value])});
 if (upBack) { const d = draw, b = upBack; draw = () => {   // the first time only. It can be this window's turn before that (upDone), when app.js is slow to come
-  draw = d; try { if (pages[b.page]) S.ui.page = b.page; const t = v => typeof v === 'string' ? v : ''; FQ = t(b.FQ); FD = t(b.FD); PT = t(b.PT); LV = {...LV, ...b.LV}; OF = b.OF || null; d(); for (const [id, v] of b.typed) { const e = document.getElementById(id); if (e) e.value = v; } } catch (e) { S.ui.page = ''; d(); }
+  draw = d; try { if (pages[b.page]) S.ui.page = b.page; else if (['plan','history'].includes(b.page)) A.page({p:b.page});   // pages of their own before the bar had five places
+  const t = v => typeof v === 'string' ? v : ''; FQ = t(b.FQ); FD = t(b.FD); PT = t(b.PT); LV = {...LV, ...b.LV}; OF = b.OF || null; d(); for (const [id, v] of b.typed) { const e = document.getElementById(id); if (e) e.value = v; } } catch (e) { S.ui.page = ''; d(); }
 }; }
 /* once this window may write, and the log is read: before that it isn't known which language to say it in */
 function upDone() { if (!upBack || gone) return; if (!booted) return setTimeout(upDone, 50); sessionStorage.removeItem(UPK); const b = upBack; upBack = null; if (!b.to) return; if (b.from !== WEBV[0]) { if (!$('#toast.on')) toast(tx`Updated`); } else { upNo = b.to; toast(tx`Not updated`, tx`This phone may be full. It tries again the next time you open the app.`); } }
