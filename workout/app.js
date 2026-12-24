@@ -15,7 +15,13 @@ const longDate = () => new Date().toLocaleDateString(loc(), {weekday:'long', mon
 
 /* ---------- training ---------- */
 const sid = k => k + ':' + S.ses.at;   // names a number for the motion code, per workout
-const weightDial = (e,k,I,z) => `<div class="dial">${btn('wt','−',{e,s:k,by:-1},'',tx`Less weight`)}<div>${inp('sw', conv(z.w), {e,s:k}, tx`Weight`, `${num} data-roll data-mo="${sid('sw' + e)}" data-v="${conv(z.w)}"`)}<span>${S.unit}${tx({db:' each',bw:' added',assist:' of help'}[EX(I.ex).k] || '')}</span></div>${btn('wt','+',{e,s:k,by:1},'',tx`More weight`)}</div>`;
+/* a machine with a pin: ten of its plates, the ones you lift lit up, and a small weight on top for what is left over. Tap a plate to put the pin there. Plates go by 10 lb or 5 kg, or by more if you set a bigger step; heavier than that, the picture moves down the stack */
+const hasPin = n => { const e = EX(n); return ['stack','assist'].includes(e.k) && ['cable','mach'].includes(fact(e).e); };
+const stackAt = (n, w) => { const P = Math.max(conv(stepOf(n)), S.unit === 'kg' ? 5 : 10), v = conv(w), at = Math.floor(v / P + .02), over = +(v - at * P).toFixed(2); return {P, at, over:over > 0 ? over : 0, from:at < 10 ? 0 : 5 * Math.floor((at - 5) / 5)}; };
+const pinStack = (e,k,I,z) => { const {P, at, over, from} = stackAt(I.ex, z.w);
+  return `<div class="stk" data-stk="${e}" data-at="${at}" data-from="${from}"><div class="rod">${over ? `<i>+${over}</i>` : ''}</div><div class="pls">${Array.from({length:10}, (_, i) => { const n = from + i + 1, v = +(n * P).toFixed(2); return btn('pin', v, {e,s:k,w:v}, n <= at ? 'on' : '', tx`Pin at ${v} ${S.unit}`); }).join('')}</div>${at ? `<u style="--i:${at - from}"></u>` : ''}</div>`; };
+const weightDial = (e,k,I,z,wu) => hasPin(I.ex) ? `<div class="mach">${pinStack(e,k,I,z)}<div>${dial(e,k,I,z)}${wu}</div></div>` : dial(e,k,I,z) + (wu ? `<div class="acts end">${wu}</div>` : '');
+const dial = (e,k,I,z) => `<div class="dial">${btn('wt','−',{e,s:k,by:-1},'',tx`Less weight`)}<div>${inp('sw', conv(z.w), {e,s:k}, tx`Weight`, `${num} data-roll data-mo="${sid('sw' + e)}" data-v="${conv(z.w)}"`)}<span>${S.unit}${tx({db:' each',bw:' added',assist:' of help'}[EX(I.ex).k] || '')}</span></div>${btn('wt','+',{e,s:k,by:1},'',tx`More weight`)}</div>`;
 /* the plates on the bar can miss the exact weight; only then the card says what each side should be */
 const offBar = (n, w) => isBar(n) && w >= barOf(n) && Math.abs(barOf(n) + 2 * platesOn(n, w).reduce((a,p) => a + back(p), 0) - w) > (S.unit === 'kg' ? 1.4 : .1);
 /* on both sides of the weight, out of the way of the plates: a pair off, and the warm-up */
@@ -59,7 +65,7 @@ function training() {
   const h = S.before && !z.done && prCheck(I.ex,z.w,z.r), hint = h ? `<p class="hotm">${tx`${esc(say(h.t))} if you get ${z.r}`}</p>` : '', bar = isBar(I.ex), rt = restSet()?.rt;
   const up = I.sets.some(s => s.done) ? [] : warmOf(I), wn = up.find(q => !q.done), wuL = wn ? tx`Log warm-up, ${wl(I.ex, wn.w)} × ${wn.r}` : tx`Warm-up done`, wu = !up.length ? '' : bar ? btn('warm', tx`Warm up` + `<small>${wn ? conv(wn.w) + '×' + wn.r : ic('ok')}</small>`, {e}, 'rb wu', wuL) : btn('warm', wuL, {e}, 'wu');
   const side = z.x ? tx`+${z.x} partial` : rt && S.restEnd <= Date.now() ? tx`rested ${mmss(rt)}` : '';
-  return `${tbar(n > 1 ? `<span aria-label="${tx`Exercise ${e+1} of ${n}`}">${tx`${e+1} of ${n}`}</span>` : '', hop(e, n))}${exTop(I, `<h1>${btn('ex', nameI(I.ex), {n:I.ex}, 'exn', tx`${say(I.ex)}, note, last workouts and records`)}</h1><p class="sub">${I.why === NEWWHY ? '' : esc(say(I.why))}${I.alt && !I.sets.some(s => s.done) ? ' ' + btn('useAlt', I.alt.w === I.sets[0].tw ? tx`Do ${I.alt.r} reps` : tx`Use ${esc(wl(I.ex, I.alt.w))}`, {e}, 'alt') : ''}</p>`)}${S.notes[I.ex] ? btn('ex', esc(S.notes[I.ex]), {n:I.ex}, 'nt', tx`Your note: ${S.notes[I.ex]}`) : ''}${strip(e,k,I)}<section class="todo">${bar ? loader(e,k,I,z,wu) : weightDial(e,k,I,z) + (wu ? `<div class="acts end">${wu}</div>` : '')}</section>${hint}${z.done ? `<div class="ask"><h2>${tx`Tap a number to change it`}</h2>${btn('log',tx`Update this set`,{e,s:k},'upd')}</div>` : side ? `<div class="ask"><span>${side}</span></div>` : ''}${repPad(e,k,I,z)}
+  return `${tbar(n > 1 ? `<span aria-label="${tx`Exercise ${e+1} of ${n}`}">${tx`${e+1} of ${n}`}</span>` : '', hop(e, n))}${exTop(I, `<h1>${btn('ex', nameI(I.ex), {n:I.ex}, 'exn', tx`${say(I.ex)}, note, last workouts and records`)}</h1><p class="sub">${I.why === NEWWHY ? '' : esc(say(I.why))}${I.alt && !I.sets.some(s => s.done) ? ' ' + btn('useAlt', I.alt.w === I.sets[0].tw ? tx`Do ${I.alt.r} reps` : tx`Use ${esc(wl(I.ex, I.alt.w))}`, {e}, 'alt') : ''}</p>`)}${S.notes[I.ex] ? btn('ex', esc(S.notes[I.ex]), {n:I.ex}, 'nt', tx`Your note: ${S.notes[I.ex]}`) : ''}${strip(e,k,I)}<section class="todo">${bar ? loader(e,k,I,z,wu) : weightDial(e,k,I,z,wu)}</section>${hint}${z.done ? `<div class="ask"><h2>${tx`Tap a number to change it`}</h2>${btn('log',tx`Update this set`,{e,s:k},'upd')}</div>` : side ? `<div class="ask"><span>${side}</span></div>` : ''}${repPad(e,k,I,z)}
     ${z.done ? btn('unlog',tx`Mark as not done`,{e,s:k},'quiet') : ''}${whole(e,k)}`;
 }
 
@@ -141,6 +147,7 @@ Object.assign(A, {
   sh(x) { S.ui.g.d = +x.d; }, shAdd() { A.dayAdd(); S.ui.g.d = P().days.length-1; }, srt(x) { S.ui.g.sort = x.k; }, opts() { sheet(optSheet); },
   bell(x) { S.bell = x.k; bellRing(); },
   stp(x) { const lb = r1(back(+x.k)), {[x.n]:_, ...rest} = S.steps; S.steps = Math.abs(lb - defStep(x.n)) < .1 ? rest : {...rest, [x.n]:lb}; },
+  pin(x) { setW(S.ses.items[+x.e], +x.s, back(+x.w)); feel('tap'); },
   warm(x) { const I = S.ses.items[+x.e], q = (I.warm = warmOf(I)).find(q => !q.done); if (!q) return A.warmL(x); q.done = 1; S.ses.own = 1; S.ses.t = Date.now(); feel('done'); undoable(tx`Warm-up logged, ${wl(I.ex, q.w)} × ${q.r}`, () => { q.done = 0; }); },
   warmL(x) { const I = S.ses.items[+x.e]; I.warm = warmOf(I); sheet(warmSheet(+x.e)); },
   warmOk(x) { const I = S.ses.items[+x.e], q = I.warm[+x.k]; q.done = q.done ? 0 : 1; S.ses.own = 1; S.ses.t = Date.now(); feel('tap'); if (I.warm.every(q => q.done)) sheetFn = null; },

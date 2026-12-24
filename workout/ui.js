@@ -53,7 +53,7 @@ const restBack = () => { const l = S.ses.last && {...S.ses.last}, end = S.restEn
 const noUndo = () => { undoTo = null; if ($('#toast [data-a=undo]')) $('#toast').classList.remove('on'); };
 function tick() {
   const left = Math.max(0, Math.ceil((S.restEnd - Date.now()) / 1000)), t = Math.floor(left/60) + ':' + String(left%60).padStart(2,'0');
-  document.querySelectorAll('[data-rest]').forEach(e => { const on = left > 0; if (e.hidden === on) e.hidden = !on; const n = e.querySelector('[data-t]'); if (n) n.textContent = t; const p = Math.min(1, Math.max(0, (S.restEnd - Date.now()) / 1000 / restLen())); e.querySelectorAll('[data-ring]').forEach(c => c.setAttribute('stroke-dasharray', (p*100).toFixed(1) + ' 100')); e.querySelectorAll('[data-hand]').forEach(c => c.setAttribute('transform', `rotate(${(p*360).toFixed(1)} 100 100)`)); e.querySelectorAll('[data-ptr]').forEach(c => c.style.left = (p*100).toFixed(1) + '%'); });
+  document.querySelectorAll('[data-rest]').forEach(e => { const on = left > 0 || e.matches('.clock'); if (e.hidden === on) e.hidden = !on; const n = e.querySelector('[data-t]'); if (n) n.textContent = t; const p = Math.min(1, Math.max(0, (S.restEnd - Date.now()) / 1000 / restLen())); e.querySelectorAll('[data-ring]').forEach(c => c.setAttribute('stroke-dasharray', (p*100).toFixed(1) + ' 100')); e.querySelectorAll('[data-hand]').forEach(c => c.setAttribute('transform', `rotate(${(p*360).toFixed(1)} 100 100)`)); e.querySelectorAll('[data-ptr]').forEach(c => c.style.left = (p*100).toFixed(1) + '%'); });
 }
 let restFull = 0;   // seconds in a full ring, longer after +15 s
 const restLen = () => restFull || restSet()?.rt || S.rest || 1;

@@ -397,6 +397,22 @@ main:has(.hedb){-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .hit.lift{z-index:5;cursor:grabbing;filter:drop-shadow(0 10px 22px rgb(0 0 0/.35))}.hit.lift .hin{background:var(--lift)}.hit.land{z-index:5}
 .hdl,.hsz{position:absolute;z-index:1;width:44px;min-height:44px;display:grid;place-items:center}.hdl{left:-15px;top:-15px}.hsz{right:-9px;bottom:-11px}.hdl i,.hsz i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--mut);color:var(--bg);box-shadow:0 1px 5px rgb(0 0 0/.3)}.hdl i:before{content:"";width:12px;height:2.4px;border-radius:2px;background:currentColor}.hsz svg{width:17px;stroke-width:2.2}
 .gal{position:relative;text-align:center;font-size:15px;line-height:20px}.gal>b{display:block;font-weight:550;margin:8px 2px 6px}.gpv{height:150px;overflow:hidden;border-radius:20px;text-align:left}.half .gpv{background:var(--in);padding:8px}.half .gpv>div{width:200%;transform:scale(.5);transform-origin:0 0}.gpv .hcard,.gpv .group{margin-bottom:0}.gpv h2:first-child{margin-top:4px}.gal>button{position:absolute;inset:0;width:100%;border-radius:20px}.gal .tile{height:150px;width:100%}
+/* a machine: the stack with its pin on the left, the weight on the right */
+.mach{--rh:25px;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:26px;align-items:center;padding:0 16px 14px;background:var(--card);border-radius:var(--rad);box-shadow:var(--sh,none)}
+.todo .mach .dial{grid-template-columns:1fr 1fr;gap:12px 10px;justify-items:center;padding:14px 0 0;background:none}.mach .wu{display:block;width:100%;margin-top:6px;color:var(--tool);font-size:15px;line-height:20px;font-weight:550}.mach .dial>div{grid-row:1;grid-column:1/-1;width:100%}.mach .dial input{width:100%;font-size:54px}
+.stk{position:relative}.rod{height:30px;margin:0 28%;border:solid var(--mut);border-width:0 5px;opacity:.75;display:flex;align-items:flex-end;justify-content:center}.rod i{flex:none;margin-bottom:2px;padding:0 9px;border-radius:5px;background:var(--ink);color:var(--card);font:600 13px/20px var(--fn)}.rod:has(i){opacity:1}
+.pls{overflow:hidden;border-radius:7px}.pls button{position:relative;display:block;width:100%;height:calc(var(--rh) - 2px);min-height:0;margin-bottom:2px;border-radius:5px;background:var(--in);color:var(--mut);font:550 13px/1 var(--fn)}.pls button:after{content:"";position:absolute;right:9px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:currentColor;opacity:.45}.pls .on{background:var(--acc);color:var(--on)}
+.stk>u{position:absolute;right:-17px;top:calc(30px + (var(--i) - .5)*var(--rh) - 10px);width:39px;height:18px;pointer-events:none;background:linear-gradient(var(--edge),var(--edge)) 0 50%/28px 6px no-repeat}.stk>u:after{content:"";position:absolute;right:0;top:-1px;width:14px;height:20px;border-radius:5px;background:var(--low)}
+@media(max-height:720px){.mach{--rh:21px}.mach .dial input{font-size:46px}.mach .dial>button{width:52px;height:52px}}
+/* logging a set: the number you tapped grows into the clock, and the picture and the name move to what comes next. When the rest is over they go back */
+@media(prefers-reduced-motion:no-preference){
+html[data-to] .clock,html[data-to=out] .reps .aim{view-transition-name:clk}html[data-to] :is(.exh,.nextup)>.mvm{view-transition-name:pic}html[data-to] :is(.exh .exn,.nextup b){view-transition-name:exn;width:fit-content}
+html[data-to=new] :is(.exh,.nextup)>.mvm,html[data-to=new] :is(.exh .exn,.nextup b){view-transition-name:none}
+html[data-to]::view-transition-old(main){animation:fo .14s ease-out both}html[data-to]::view-transition-new(main){animation:fi .3s .08s ease-out both}@keyframes fo{to{opacity:0}}
+::view-transition-group(clk),::view-transition-group(pic),::view-transition-group(exn){animation-duration:.4s}::view-transition-group(clk){z-index:1}
+::view-transition-old(clk),::view-transition-new(clk),::view-transition-old(pic),::view-transition-new(pic){height:100%;object-fit:contain}
+::view-transition-old(clk){animation-duration:.16s}::view-transition-old(exn){animation-duration:.1s}::view-transition-new(clk){animation-duration:.3s}
+}
 
 /* the camera, over everything */
 #eye{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;background:#000;color:#fff;overflow:hidden;outline:0;animation:eye .2s ease-out}#eye:after{content:none}#eye.out{opacity:0;transition:opacity .16s ease-in}#eye.got{transition-delay:.1s}@keyframes eye{from{opacity:0}}

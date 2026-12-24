@@ -50,8 +50,10 @@ function show(render) {
   const moved = old && old[0] !== now[0], sheetBusy = sheetFn || $('#sheet').open;
   if (!moved || !document.startViewTransition || sheetBusy || document.hidden) return render();
   document.documentElement.dataset.nav = now[1] !== old[1] ? (now[1] > old[1] ? 'in' : 'out') : now[2] >= old[2] ? 'next' : 'prev';
+  const H = document.documentElement.dataset, inn = now[0] === 'ses:rest' && old[0].startsWith('ses:set'), out = old[0] === 'ses:rest' && now[0].startsWith('ses:set'), L = S.ses?.last; delete H.to;
+  if (inn && L) { H.to = L.e === S.ses.cur ? 'in' : 'new'; const k = document.querySelector(`.reps [data-r="${S.ses.items[L.e]?.sets[L.s]?.r}"]`); if (k) k.style.viewTransitionName = 'clk'; } else if (out) H.to = 'out';
   wait = 120; vt?.skipTransition(); const v = vt = document.startViewTransition(render);
-  v.ready.catch(() => {}); v.finished.finally(() => { if (vt === v) vt = null; document.querySelectorAll('.part .art').forEach(e => e.style.viewTransitionName = ''); });
+  v.ready.catch(() => {}); v.finished.finally(() => { if (vt === v) { vt = null; delete H.to; } document.querySelectorAll('.part .art').forEach(e => e.style.viewTransitionName = ''); });
 }
 
 /* the plates on one side, innermost first, named by weight and count: 45#1, 45#2, 10#1 */
@@ -64,7 +66,8 @@ function before() {
   document.querySelectorAll('[data-ind]').forEach(e => { const p = e.querySelector('.pill'); if (p) { const r = p.getBoundingClientRect(); pill[e.dataset.ind] = [r.left - e.getBoundingClientRect().left + e.scrollLeft, r.width]; } });
   document.querySelectorAll('[data-row]').forEach(e => rows[e.dataset.row] = e.getBoundingClientRect().top + scrollY);
   const plates = [...document.querySelectorAll('.bb')].map(b => { const R = b.getBoundingClientRect(); return [...b.querySelectorAll('.sl')].map(s => new Map(sidePlates(s).map(([k, el]) => { const r = el.getBoundingClientRect(); return [k, {el, x:r.left - R.left, y:r.top - R.top, w:r.width, h:r.height}]; }))); });
-  return {cards:homeWas(), pill, rows, fold, plates, ring:ringNow(), sheet:d.open && !d.classList.contains('leaving') ? {top:d.getBoundingClientRect().top, h:d.offsetHeight} : null, key:lastKey};
+  const pins = {}; document.querySelectorAll('.stk').forEach(e => { const u = e.querySelector('u'); pins[e.dataset.stk] = {at:+e.dataset.at, from:+e.dataset.from, y:u ? u.getBoundingClientRect().top - e.getBoundingClientRect().top : null}; });
+  return {pins, cards:homeWas(), pill, rows, fold, plates, ring:ringNow(), sheet:d.open && !d.classList.contains('leaving') ? {top:d.getBoundingClientRect().top, h:d.offsetHeight} : null, key:lastKey};
 }
 const roll = (e, up) => e.animate([{transform:`translateY(${up ? 10 : -10}px)`, opacity:.25}, {transform:'none', opacity:1}], {duration:200, easing:OUT});
 /* then move only what changed. `turned`: the sheet now shows something else */
@@ -113,6 +116,11 @@ function after(o, turned) {
   all('[data-fold]', e => { const f = o.fold[e.dataset.fold], h = e.offsetHeight; if (f == null || Math.abs(f - h) < 2 || (f && h)) return; e.animate([{height:f + 'px'}, {height:h + 'px'}], {duration:360, easing:OUT}); e.previousElementSibling.querySelector(':scope > svg').animate([{transform:`rotate(${h ? 0 : 180}deg)`}, {}], {duration:360, easing:OUT}); });
   const fade = e => e.animate([{opacity:0}, {opacity:1}], {duration:220});
   all('[data-row]', e => { if (fresh.some(x => x.contains(e))) return; const f = o.rows[e.dataset.row]; if (f == null) return Object.keys(o.rows).length && fade(e); const y = f - e.getBoundingClientRect().top - scrollY; if (Math.abs(y) > innerHeight) fade(e); else if (Math.abs(y) > 1) e.animate([{transform:`translateY(${y}px)`}, {transform:'none'}], {duration:320, easing:OUT}); });
+  /* a machine: the pin slides to its new plate, the plates light up on the way, and further down the stack the plates move up */
+  all('.stk', e => { const f = o.pins[e.dataset.stk], at = +e.dataset.at, by = +e.dataset.from - f?.from, u = e.querySelector('u'), P = [...e.querySelectorAll('.pls button')]; if (!f || f.at === at) return;
+    if (u) u.animate([f.y == null ? {opacity:0, transform:'translateX(14px)'} : {transform:`translateY(${f.y - (u.getBoundingClientRect().top - e.getBoundingClientRect().top)}px)`}, {opacity:1, transform:'none'}], {duration:340, easing:OUT});
+    if (by) P.forEach(b => b.animate([{transform:`translateY(${by * P[0].parentNode.offsetHeight / 10}px)`}, {transform:'none'}], {duration:340, easing:OUT}));
+    P.forEach((b, i) => { const n = +e.dataset.from + i + 1; if (n > f.at && n <= at) b.animate([{opacity:.35}, {opacity:1}], {duration:200, delay:Math.min(120, (n - f.at - 1) * 25), fill:'backwards', easing:'ease-out'}); }); });
   /* plates: a new one slides on from the outside, the others make room, one taken off slides away */
   all('.bb', (b, n) => { const R = b.getBoundingClientRect(); b.querySelectorAll('.sl').forEach((s, m) => { const old = o.plates[n]?.[m], out = s.classList.contains('l') ? -34 : 34; if (!old) return;
     sidePlates(s).forEach(([k, p]) => { const q = old.get(k); old.delete(k); if (!q) return p.animate([{transform:`translateX(${out}px)`, opacity:0}, {transform:'none', opacity:1}], {duration:340, easing:OUT}); const x = q.x - p.getBoundingClientRect().left + R.left; if (Math.abs(x) > 1) p.animate([{transform:`translateX(${x}px)`}, {transform:'none'}], {duration:320, easing:OUT}); });
