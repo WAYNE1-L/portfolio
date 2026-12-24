@@ -31,6 +31,7 @@ const web = k => window.WEB?.[k]?.() || '';   // what only the web version says 
 
 /* where we are, as [key, depth, position]: decides whether to slide, and which way */
 function place() {
+  if (S.ui.hi === 6 || (!S.ui.hi && S.ui.page === 'lay')) { const [k, n] = layAt(); return ['lay:' + k, S.ui.hi ? 0 : 1, (S.ui.hi ? -4 : 0) + n]; }   // each step of it slides in after the one before
   if (S.ui.hi) { const t = S.ui.hi > 3 ? tuAt() : '', n = {plate:0, reps:0, rest:1, end:2}[t]; return ['hi' + S.ui.hi + (n || ''), 0, t ? n - 8 : S.ui.hi === 2 ? -5 : S.ui.hi - 10]; }
   if (S.ui.page === 'lib') return ['page:lib' + LV.g, LV.g ? 2 : 1, 0];
   if (S.ui.page) return ['page:' + S.ui.page, 1, 0];
@@ -106,7 +107,7 @@ function after(o, turned) {
   /* the muscles light up once, when the picture first shows */
   all('[data-lit]', e => { const k = 'lit:' + e.dataset.lit, v = sheetFn && e.dataset.v; if (was[k] !== v) e.animate([{opacity:0}, {opacity:1}], {duration:soft ? 160 : 700, delay:soft ? 0 : 180, easing:'ease-out', fill:'backwards'}); was[k] = v; }); if (!sheetFn) was['lit:f'] = was['lit:b'] = '';
   if (soft) return;
-  if (S.ui.hi && !same) introIn();
+  if (S.ui.hi && S.ui.hi !== 6 && !same) introIn();
   const cheer = $('[data-cheer]'); if (cheer && was.cheer !== cheer.dataset.cheer) { was.cheer = cheer.dataset.cheer; cheer.animate([{opacity:0, transform:'scale(.9)'}, {opacity:1, transform:'none'}], {duration:520, ...late, easing:SPRING}); cheer.querySelector('svg').animate([{transform:'scale(.3) rotate(-24deg)'}, {transform:'none'}], {duration:620, ...late, delay:wait + 120, easing:SPRING}); }
   all('[data-plot]', e => { const k = 'plot:' + e.dataset.plot, s = e.querySelector('svg'), v = s.getAttribute('aria-label') + e.dataset.key; if (was[k] === v) return; was[k] = v; e.querySelectorAll('[data-line]').forEach(g => g.animate([{clipPath:'inset(-20px 100% -20px -10px)'}, {clipPath:'inset(-20px -10px -20px -10px)'}], {duration:520, ...late})); e.querySelector('[data-cur]').animate([{opacity:0}, {opacity:0, offset:.6}, {opacity:1}], {duration:520, ...late}); });
   const d = $('#sheet'); if (o.sheet && sheetFn && !drag && Math.abs(d.offsetHeight - o.sheet.h) > 1) sheetTo(0, null, o.sheet.top - d.getBoundingClientRect().top + sheetNow(d));   // the sheet grows or shrinks from where it was

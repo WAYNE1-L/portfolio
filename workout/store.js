@@ -23,7 +23,7 @@ const cFood = f => ({n:T(f.n,80) || 'Food', u:['ml','x'].includes(f.u) ? f.u : '
 /* two things can't have the same time: it is what tells them apart. The second one moves by a bit of a millisecond, so it never lands on another */
 const cMeals = (L, had = new Map()) => objs(L).filter(e => +e.at > 0 && +e.q > 0 && /^[\w-]{1,80}$/.test(e.f || '')).map(e => { const t = N(e.at,0,1e14), k = had.get(t) || 0; had.set(t, k + 1); return {at:t + k / 4096, f:e.f, q:N(e.q,.01,5000), u:['ml','x'].includes(e.u) ? e.u : 'g', v:cV(e.v), ...(e.g ? {g:1} : {})}; });
 /* what the assistant knows about you: [answer, the day you gave it] */
-const MEK = {goal:['grow','cut','keep','strong'], eating:['more','same','less','unsure'], level:['new','some','years'], minutes:0, equipment:0, limits:0};
+const MEK = {goal:['grow','cut','keep','strong'], eating:['more','same','less','unsure'], level:['new','some','years'], minutes:0, equipment:0, limits:0, sit:['all day','half the day','little'], posture:0, want:['back','chest','shoulders','arms','glutes and legs','abs']};
 const cMe = v => Object.fromEntries(Object.entries(MEK).flatMap(([k, L]) => { const [x, d] = arr(v?.[k]).map(y => ['string','number'].includes(typeof y) ? String(y) : ''), t = k === 'minutes' ? String(Math.round(N(x, 0, 240))) : T(x, 200).trim(); return t && t !== '0' && (!L || L.includes(t)) && /^\d{8}$/.test(d) && ymd(toDate(d)) === d ? [[k, [t, d]]] : []; }));
 const cSesItem = i => ({ex:T(i?.ex), lo:N(i?.lo,1,100), hi:N(i?.hi,1,100), why:T(i?.why,200), ...cK(i), ...(i?.was ? {was:T(i.was)} : {}), ...(i?.add ? {add:1} : {}), ...(N(i?.cut,0,100) ? {cut:N(i.cut,0,100)} : {}), ...(i?.two ? {two:1} : {}), ...cWarm(i?.warm), ...(i?.alt ? {alt:{w:N(i.alt.w,0,5000), r:N(i.alt.r,1,100)}} : {}), sets:objs(i?.sets).map(cSet)});   // an exercise of the open workout
 function clean(path, d) {
@@ -66,7 +66,7 @@ let kept = 0, opened = 0;   // the last backup: how many workouts were already h
 function restore(text) {        // adds what is in the file; what you logged here stays as it is now
   let j; try { j = JSON.parse(text); } catch (e) { return -1; } if (j?.app !== 'workout-log' || !j.docs || typeof j.docs !== 'object') return -1;
   try { Object.entries(j.docs).forEach(([p, d]) => clean(p, d)); bodyIn(j); } catch (e) { return -1; }   // read all of it before changing anything
-  let n = 0; const c = S.ui.chg, di = c?.di, back = asWas(() => { n = addAll(j); }, [...SET, 'foods', 'meals']), to = c?.di; undoable('', () => { back(); if (c?.di === to && di !== to) c.di = di; }); dirtyRec(); return n;
+  let n = 0; const c = S.ui.chg, di = c?.di, me0 = S.me, back = asWas(() => { n = addAll(j); }, [...SET, 'foods', 'meals']), to = c?.di, me1 = S.me; undoable('', () => { const me = S.me, J = JSON.stringify; back(); S.me = cMe(Object.fromEntries(Object.keys(MEK).map(k => [k, J(me[k]) === J(me1[k]) ? me0[k] : me[k]]))); if (c?.di === to && di !== to) c.di = di; }); dirtyRec(); return n;
 }
 /* what you ate on a day that is also in the file: both lists, each thing once. A food you have here keeps your numbers */
 function foodIn(p, d) {
@@ -75,7 +75,7 @@ function foodIn(p, d) {
 }
 function addAll(j) {
   if (S.ui.demo) ownLog(); let n = 0; const here = new Set(S.logs.map(l => 'workouts/' + l.id)), own = S.custom, used = named(), unit = new Map([...used].map(n => [n, tUnit(n)])), days = o => S.programs.find(p => p.id === o.pid)?.days || [], key = d => d && JSON.stringify([d.name, d.items.map(i => [i.ex, i.sets, i.lo, i.hi])]), was = [S.ses, S.ui.chg].filter(o => o?.di >= 0).map(o => [o, key(days(o)[o.di])]); kept = opened = 0;
-  reunit(() => Object.entries(j.docs).forEach(([p,d]) => { if (here.has(p)) kept++; else if (/^(foods|meals)\//.test(p)) n += foodIn(p, d); else if (p === 'settings/me') { S.me = {...S.me, ...cMe(d?.v)}; n++; } else if (p !== 'state/session' && !p.startsWith('workouts/sample-') && apply(p, d)) n++; }));
+  reunit(() => Object.entries(j.docs).forEach(([p,d]) => { if (here.has(p)) kept++; else if (/^(foods|meals)\//.test(p)) n += foodIn(p, d); else if (p === 'settings/me') { const old = cMe(d?.v), L = Object.keys(old).filter(k => !S.me[k] || old[k][1] > S.me[k][1]); if (L.length) { S.me = {...S.me, ...Object.fromEntries(L.map(k => [k, old[k]]))}; n++; } } else if (p !== 'state/session' && !p.startsWith('workouts/sample-') && apply(p, d)) n++; }));
   const o = clean('state/session', j.docs['state/session'])?.ses;
   if (o && yours(o) && S.ses?.at !== o.at) {
     /* finished here after the backup was made? Workouts saved by older versions don't say when they started: then the day, the name, the note and every set done have to match, one for one */

@@ -283,6 +283,7 @@ button,.shead,.plot,.ck,.file{-webkit-user-select:none;user-select:none;-webkit-
 .go{padding:16px}.go p{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.go p>b{width:100%;font-size:20px;font-weight:650}.go p span{color:var(--mut)}.go .rst b{font-family:var(--fn);font-variant-numeric:tabular-nums;color:var(--tool)}.go .huge{margin:14px 0 10px}.go .two2{margin:0;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 /* assistant */
 .tb{display:flex;justify-content:flex-end;gap:8px}
+.pgb:has(~.cht)+.top{position:sticky;top:0;z-index:2;margin:calc(-1*max(14px,env(safe-area-inset-top))) calc(var(--gut)*-1) 4px;padding:max(14px,env(safe-area-inset-top)) var(--gut) 10px;background:var(--bg)}
 .aia{display:flex;gap:10px}.aia input{flex:1;min-height:52px;border-radius:26px;padding:8px 18px}.aia .main{flex:none;width:52px;min-height:52px;padding:0;display:grid;place-items:center}.aia svg{width:24px}
 .aibox{margin-top:14px}.aiq{margin-bottom:10px}.aiq b,.aiq small{display:block}.aiq b{font-weight:600}.ait p{margin:0 0 8px;font-size:17px;line-height:1.5;text-wrap:pretty;overflow-wrap:anywhere}
 .aibox h3{margin:18px 0 8px}.aibox .group{background:var(--in);border-radius:16px;box-shadow:none}
@@ -348,6 +349,8 @@ move-pic{flex:none;width:52px;height:52px;margin:-3px 0;border-radius:13px;backg
 .hif{position:sticky;bottom:0;z-index:2;margin-top:auto;padding:22px 0 max(18px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 20px)}.hif .huge{margin:0}.wks{--ind:72px}.wks .rw{min-height:68px}.wks .dn{flex:none;width:40px;text-align:center;font:700 32px/1 var(--fn);color:var(--tool)}.wks .tx{color:var(--ink);font-size:17px;line-height:1.300}.wks small{margin-top:1px}.wel .wide{margin-top:8px}.wel .quiet{margin-top:14px;font-size:16px;color:var(--mut)}
 .dayc>.rw{min-height:92px;gap:16px;padding-top:12px;padding-bottom:12px}.dayc>.rw b{font-size:20px;font-weight:650;line-height:1.25}.dayc>.rw small{font-size:15px;margin-top:2px}.dayc>.rw>svg{transition:none}.dayc>.rw[aria-expanded=true]>svg{transform:rotate(180deg)}.mini{flex:none;display:flex;gap:3px}.mini svg{width:28px;height:68px}.fold{position:relative;height:0;overflow:hidden}.fold>*:before{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;background:var(--line)}.dayc>.fold:before{display:none}.fold.on{height:auto}
 .one1 h2{margin:0 0 4px}.one1 p{color:var(--mut);margin:0 0 14px;font-size:16px}.one1 .main{min-height:54px;font-size:17px}.lk{margin:14px 0}.shead .glass{margin:2px 0 0}
+/* a plan laid out for you */
+.layc{margin-bottom:14px}.wel .layc{background:var(--acc);color:var(--on);min-height:84px;margin-bottom:26px}.wel .layc :is(b,small,svg){color:inherit}.wel .layc b{font-size:20px}.wel .layc .gl{background:none;color:inherit}.wel .layc .gl svg{width:28px}.layf h3:first-child{margin-top:4px}.layf input{width:100%}.layf .huge{margin-top:14px}.layw{flex:1;display:grid;place-items:center;min-height:38dvh}.layw .aiw{transform:scale(1.6)}.layt{margin-bottom:12px}.hif .quiet{margin-top:8px}.hif .wide{margin-top:0}
 /* one set for practice */
 .try .clock{width:100%}.try .rack:not(:has(:nth-child(7))){grid-template-columns:repeat(6,minmax(0,54px));gap:4px}.try .sub{min-height:44px;margin-bottom:14px}.try .tb .glass:not(.rnd){margin-left:auto;padding:0 18px}.try .stage{--bh:clamp(84px,18dvh,150px)}.try .his{margin:clamp(20px,4dvh,36px) 0 0;max-width:none}.try .sets p{padding-top:7px;font-size:15px;line-height:20px;color:var(--mut);box-shadow:inset 0 3px 0 var(--in)}.try .sets .now{color:var(--ink)}
 .tur{animation:tur linear both}@keyframes tur{from{stroke-dasharray:100 100}to{stroke-dasharray:0 100}}
@@ -418,6 +421,18 @@ html[data-to]::view-transition-old(main){animation:fo .14s ease-out both}html[da
 }
 /* swapping an exercise */
 .pe>.swp{display:grid;place-items:center;color:var(--tool)}.pe>.swp,.pe>.del,.pe>.hold{width:40px}.swk{margin:0 0 4px}#sheetin .sub+h3{margin-top:14px}
+/* the assistant: a conversation */
+main:has(>.cht){display:flex;flex-direction:column;min-height:100dvh;padding-bottom:0}.pgb:has(~.cht)+.top h1{margin-right:112px}
+.cht{display:flex;flex-direction:column;gap:26px;flex:1}.cht>.chip{align-self:center}.chm,.chn{display:flex;flex-direction:column;gap:12px;scroll-margin-top:80px}.chm>*,.chn>*{margin:0!important;width:100%}
+.layf.cht{gap:12px}.layf .cha b{font-weight:650}
+.cha{font-size:17px;line-height:1.5;text-wrap:pretty}.cha.old{color:var(--mut)}.cha b{font-weight:650}
+.chm>.chq,.cht>.chq{align-self:flex-end;width:auto;max-width:86%;text-align:left;background:var(--acc);color:var(--on);padding:10px 17px;border-radius:22px 22px 7px 22px;font-size:17px;line-height:1.35;font-weight:600;min-height:44px;overflow-wrap:anywhere}
+.chm>.cht0,.cht0{font-size:13px;line-height:18px;color:var(--mut)}
+main .chm>.chips.scroll{margin:0 calc(var(--gut)*-1)!important;width:auto}.chm>.note{padding:0}.chm>.cot0{background:var(--card);border-radius:var(--rad);padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px}.chm .cot0>*{margin:0!important}.chm .cot0 h3{font-size:21px;font-weight:650}.chm .cot0 .note{padding:0;color:inherit;opacity:.75}.chm .cot0 .group{background:none;margin:0 -16px!important}.now>.cot0{background:var(--acc);color:var(--on)}.now>.cot0 :is(small,.inf,.tx){color:inherit}.now>.cot0 small{opacity:.75}.now>.cot0 .main{background:var(--on);color:var(--acc)}
+.chm>.chip{align-self:flex-start;width:auto}.chm .ait p:last-child{margin:0}.chm h3{margin:8px 0 0!important}
+.chd{position:sticky;bottom:var(--kb,0px);z-index:3;margin:18px calc(var(--gut)*-1) 0;padding:18px var(--gut) max(14px,calc(env(safe-area-inset-bottom) - 8px));background:linear-gradient(transparent,var(--bg) 22px)}.chd .chips{margin-top:0;margin-bottom:10px}.chd .aia input{background:var(--in)}
+.chs{padding:18px;margin:0}.chs h2{font-size:21px;margin:0 0 10px}.hcard.chs h3{margin:12px 0 2px!important;font-size:14px;line-height:19px;font-weight:600;color:var(--mut)}.chs p{font-size:17px;line-height:1.4}
+.chp{background:var(--acc);color:var(--on);padding:18px;margin:0 0 14px}.chs+.chp{margin-top:12px}.chh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 8px}.chh h2{font-size:21px;margin:0}.chh span{flex:none;font-size:15px;font-weight:550}.chp p{display:flex;gap:14px;padding:11px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);font-size:16px;line-height:1.35}.chp p b{flex:none;font-weight:650}.chp p span{flex:1;text-align:right;opacity:.72;text-wrap:pretty}.chp .huge{background:var(--on);color:var(--acc);margin-top:10px}
 
 /* the camera, over everything */
 #eye{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;background:#000;color:#fff;overflow:hidden;outline:0;animation:eye .2s ease-out}#eye:after{content:none}#eye.out{opacity:0;transition:opacity .16s ease-in}#eye.got{transition-delay:.1s}@keyframes eye{from{opacity:0}}

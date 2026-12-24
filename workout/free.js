@@ -67,6 +67,9 @@ Object.assign(WEB, {
     return `<section class="hcard joinc frc"><h2>${ic('ai')}<span>${tx`Ask an AI for free, ${3} times a day`}</span></h2><p>${tx`No account and no key. It answers questions about your training and food, and plans your workouts.`}</p>${code ? `${freeWhat()}${bad}${dis(FR.busy, btn('freeGo', FR.busy ? tx`One moment…` : tx`Agree and start`, {}, look))}${isPhone && !onHome() && freeHas() ? `<p class="note">${tx`Using the icon on your Home Screen? Copy the invitation, open the icon, and paste it on the assistant’s page there.`}</p>${btn('freeCopy', tx`Copy the invitation`, {}, 'ghost wide')}` : ''}`
       : `<p>${tx`It is for friends. Copy the invitation from the group chat, then tap here.`}</p>${bad}${btn('freePaste', tx`Paste the invitation`, {}, look)}${FR.box ? `<input id="i-invite" style="margin-top:10px" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="${tx`Or hold here to paste the invitation`}" aria-label="${tx`Or hold here to paste the invitation`}">` : ''}`}</section>`;
   },
+  /* a plan from the AI (workout-app/lay.js): agreeing happens on that page, and the question goes right after */
+  layAsk:() => !!FREE_AT && !freeOn() && !!freeHas() && !AIS.free?.no, layStop:() => FREE_AT ? freeStop({q:''})?.say || '' : '', layDone:() => { localStorage.removeItem(FGO); },
+  layAgree:() => `${freeWhat()}${FR.bad ? `<p class="ownbad" role="alert">${freeSay(FR.bad)}</p>` : ''}${dis(FR.busy, btn('freeGo', FR.busy ? tx`One moment…` : tx`Agree, and let AI make it`, {lay:1}, 'huge'))}`,
   freeRow:() => freeOn() ? btn('freePage', `<span class="tx"><b>${tx`Free AI`}</b><small>${tx`${AIS.free.of} questions a day`}</small></span>${ic('chev')}`, {}, 'rw') : '',
   freeNote:() => freeWhat()
 });
@@ -75,8 +78,8 @@ const freeGot = t => { const c = freeCode(t); FR.bad = c ? '' : 'none'; if (c) {
 Object.assign(A, {
   freePaste() { navigator.clipboard?.readText ? navigator.clipboard.readText().then(freeGot, () => { FR.box = 1; draw(); $('#i-invite')?.focus(); }) : FR.box = 1; },
   freeCopy() { navigator.clipboard.writeText(location.origin + location.pathname + '#i=' + freeHas()).then(() => toast(tx`Copied`), () => toast(tx`Couldn’t copy it`)); },
-  async freeGo() {
-    if (FR.busy) return; FR.bad = ''; const on = () => { const other = AIS.who && AIS.who !== 'free' && aiAll().includes(AIS.who); if (!other) AIS.who = 'free'; feel('done'); other ? toast(tx`Added`, tx`Choose it at “Answered by”.`) : toast(tx`You can ask now`, tx`${AIS.free.of} questions a day`); S.ui.page = 'ai'; toTop(); };
+  async freeGo(x) {
+    if (FR.busy) return; FR.bad = ''; const on = () => { if (x?.lay) { AIS.who = 'free'; aiSave(); return layAsk(layQ(LY ||= layNew())); } const other = AIS.who && AIS.who !== 'free' && aiAll().includes(AIS.who); if (!other) AIS.who = 'free'; feel('done'); other ? toast(tx`Added`, tx`Choose it at “Answered by”.`) : toast(tx`You can ask now`, tx`${AIS.free.of} questions a day`); S.ui.page = 'ai'; toTop(); };
     if (AIS.free?.no) { delete AIS.free.no; on(); aiSave(); return; }   // agreed again: the same phone, and what it has left today
     FR.busy = 1; draw(); try { const {key, ...j} = await freeCall('enter', {invite:freeHas(), tz:-new Date().getTimezoneOffset()}, undefined, ''); AIS.free = {key}; freeTake(j); if (!aiSave()) { delete AIS.free; throw 'unsaved'; } localStorage.removeItem(FINV); on(); aiSave(); } catch (e) { FR.bad = typeof e === 'string' ? e : 'off'; if (e === 'invite') localStorage.removeItem(FINV); }
     FR.busy = 0; draw();

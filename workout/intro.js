@@ -1,15 +1,16 @@
 /* The first time: what this is, and one question. Nothing about you is asked: the first weights are light and the app learns from there.
-   S.ui.hi: 1 and 2 are the two pages, 3 is the first one again, opened from Settings. Between 1 and 2 comes one set for practice: 4, or 5 when opened later. Below 1: the page before them on the web. */
+   S.ui.hi: 1 and 2 are the two pages, 3 is the first one again, opened from Settings. Between 1 and 2 comes one set for practice: 4, or 5 when opened later. 6: from the second page, a plan laid out for you (lay.js). Below 1: the page before them on the web. */
 const WEEKS = [[2,'fb3','Whole body each time'], [3,'fb3','Whole body each time'], [4,'ul4','Upper body and lower body in turn'], [5,'phul','Upper body, lower body, push (chest and shoulders), pull (back), legs'], [6,'ppl6','Push (chest and shoulders), pull (back), legs, each twice']];
 const hiBar = () => S.unit === 'kg' ? [20, [20,10,5]] : [45, [45,25,10]];
 function intro() {
   if (S.ui.hi < 1) return web('hi');
+  if (S.ui.hi === 6) return `<main class="wel">${layPage()}</main>`;
   if (S.ui.hi > 3) return tryOut();
   const [bar, pl] = hiBar(), sum = bar + 2 * pl.reduce((a, b) => a + b, 0), row = (i, a, b) => `<div class="hir"><i>${ic(i)}</i><p><b>${a}</b><span>${b}</span></p></div>`, top = l => `<div class="tb">${l}${langB()}</div>`;
   const got = !S.ui.demo && S.logs.length;   // old workouts are already in
-  if (S.ui.hi === 2) return `<main class="wel">${top(btn('hiGo', ic('back'), {s:1}, 'glass rnd', tx`Back`))}<h1>${tx`How many days a week?`}</h1><p class="sub">${got ? tx`Your old workouts are in: ${S.logs.length}. Now choose your days.` : tx`Your plan is made from this. You can change everything later.`}</p>
-    ${group(WEEKS.map(([n, k, t]) => btn('hiWeek', `<b class="dn">${n}</b><span class="tx">${tx(t)}${n === 3 ? `<small>${tx`Good for starting out`}</small>` : ''}</span>${ic('chev')}`, {n, k}, 'rw', tx`${n} days: ${tx(t)}`)).join(''), 'wks')}
-    ${got ? btn('hiEnd', tx`Not now`, {}, 'quiet') : `<label class="ghost wide file">${tx`Bring in past workouts`}<input type="file" id="i-old" accept=".csv,.json,text/csv,text/plain,application/json"></label><p class="note mid">${tx`From Strong, Hevy, Fitbod, or a backup from this app.`}</p>${btn('hiSkip', tx`Explore with sample data`, {}, 'quiet')}`}</main>`;
+  if (S.ui.hi === 2) return `<main class="wel">${top(btn('hiGo', ic('back'), {s:1}, 'glass rnd', tx`Back`))}<h1>${tx`Start with a plan`}</h1><p class="sub">${got ? tx`Your old workouts are in: ${S.logs.length}. Now choose your days.` : tx`You can change everything later.`}</p>
+    ${layCard()}<h2>${tx`Or choose the days yourself`}</h2>${group(WEEKS.map(([n, k, t]) => btn('hiWeek', `<b class="dn">${n}</b><span class="tx">${tx(t)}${n === 3 ? `<small>${tx`Good for starting out`}</small>` : ''}</span>${ic('chev')}`, {n, k}, 'rw', tx`${n} days: ${tx(t)}`)).join(''), 'wks')}
+    ${got ? btn('hiEnd', tx`Not now`, {}, 'quiet') : `<label class="ghost wide file">${tx`Bring in past workouts`}<input type="file" id="i-old" accept=".csv,.json,text/csv,text/plain,application/json"></label><p class="note mid">${tx`From Strong, Hevy, Fitbod, or a backup from this app.`}</p>${S.ui.demo ? btn('hiSkip', tx`Explore with sample data`, {}, 'quiet') : btn('hiEnd', tx`Not now`, {}, 'quiet')}`}</main>`;
   return `<main class="wel one">${top('<span></span>')}<div class="hib" aria-hidden="true">${barbell(pl, {both:1})}<p><b data-hin="${bar}">${sum}</b><small>${S.unit}</small></p></div>
     <h1>${tx`Welcome to Workout`}</h1><div class="his">${row('bars', tx`It tells you what to lift`, tx`Based on your last workouts, with the reason.`)}${row('ok', tx`One tap logs a set`, tx`Tap the reps you got. The rest timer starts by itself.`)}${row('lock', tx`No account. No setup.`, tx`No height or weight needed. Your log stays on this phone.`)}</div>
     <div class="hif">${S.ui.hi === 3 ? btn('hiEnd', tx`Done`, {}, 'huge') : btn('hiGo', tx`Continue`, {s:4}, 'huge')}</div></main>`;

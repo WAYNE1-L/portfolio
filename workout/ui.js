@@ -17,7 +17,7 @@ function render() {
   document.querySelectorAll('[data-keep]').forEach(e => { const k = keep[e.dataset.keep]; if (turned && e.id === 'sheetin') { e.scrollTop = sheetTop; sheetTop = 0; } else if (k) [e.scrollLeft, e.scrollTop] = k; else if (e.matches('.days')) { const o = $('.days .on'); if (o) e.scrollLeft = o.offsetLeft + (o.offsetWidth - e.clientWidth) / 2; } });   // you come to the plan: the day that is open is in view
   Object.entries(draft).forEach(([k, v]) => { const e = document.getElementById(k); if (e) e.value = v; });
   if (id) { const e = document.getElementById(id); if (e && e !== document.activeElement) { e.focus({preventScroll:true}); try { e.setSelectionRange(sel, sel); } catch (x) {} } }
-  if (topNext) { const y = topNext.y || 0; topNext = false; scrollTo({top:y, behavior:place()[0] === old.key && !calm.matches ? 'smooth' : 'auto'}); }
+  if (topNext || chEnd) { const y = topNext.y || chTop(); topNext = false; chEnd = 0; scrollTo({top:y, behavior:place()[0] === old.key && !calm.matches ? 'smooth' : 'auto'}); }
   seatToast(); tick(); after(old, turned);
   if (focusNext) { $(focusNext)?.focus(); focusNext = ''; }
 }
