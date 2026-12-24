@@ -11,7 +11,7 @@ const colours = () => { const d = document.documentElement, k = d.dataset.theme;
 const ready = () => { if (st || tries > 3) return !!st; tries++; try { st = stage(); } catch (e) { st = null; } if (st) { born = performance.now(); st.cv.addEventListener('webglcontextlost', () => { if (performance.now() - born > 1e4) tries = 0; st?.cv.remove(); st = null; wake(); }); } return !!st; };
 
 function paint() {
-  if (!el || !ready()) return el && fail(); colours(); const w = el.clientWidth, h = el.clientHeight - ('mini' in el.dataset ? 0 : 28); if (!w || !h) return; if (st.cv.parentNode !== el) el.prepend(st.cv);
+  if (!el || !ready()) return el && fail(); colours(); const w = el.clientWidth, h = el.clientHeight - 28; if (!w || !h) return; if (st.cv.parentNode !== el) el.prepend(st.cv);
   const r = Math.min(3, devicePixelRatio || 1), s = V.still && !V.t ? at(V.n, 0, 1, 1) : scene(V.n, V.t);   // standing still from the start: show the hard end of the move, not the easy one
   st.draw({...s, main:V.main, also:V.also, yaw:V.yaw, tilt:V.tilt, box:box(V.n, V.yaw, V.tilt), col}, Math.round(w*r), Math.round(h*r)); if (st) el.classList.add('on');
 }

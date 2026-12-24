@@ -26,7 +26,7 @@ customElements.define('move-pic', class extends HTMLElement {
 });
 /* beside the name during a workout: moving when it is new to you, else a still one. Tap it for the whole page about it */
 const hasHow = n => moveIn(n) || LX.has(n);
-const figB = (n, go) => { const f = fact(EX(n)), pic = moveFig !== false && moveIn(n) ? go ? `<move-fig data-n="${esc(n)}" data-mini></move-fig>` : movePic(n) : `<span class="mini">${['f','b'].map(s => bodyPic(s, '96 60 532 1330', [f.p], f.h)).join('')}</span>`; return hasHow(n) ? btn('exHow', pic + `<i>${ic(moveIn(n) && !go ? 'play' : 'chev')}</i>`, {n}, 'mvm', tx`How to do ${say(n)}`) : `<span class="mvm" aria-hidden="true">${pic}</span>`; };
+const figB = n => { const f = fact(EX(n)), pic = moveFig !== false && moveIn(n) ? movePic(n) : `<span class="mini">${['f','b'].map(s => bodyPic(s, '96 60 532 1330', [f.p], f.h)).join('')}</span>`; return hasHow(n) ? btn('exHow', pic + `<i>${ic(moveIn(n) ? 'play' : 'chev')}</i>`, {n}, 'mvm', tx`How to do ${say(n)}`) : `<span class="mvm" aria-hidden="true">${pic}</span>`; };
 addEventListener('nofig', moveOff);
 addEventListener('turned', () => { if (S.ui.spun) return; S.ui.spun = 1; draw(); });
 setTimeout(() => { moveLines(); import('./moves/show.js').catch(() => {}); }, 1500);   // fetched early, so the first look isn't a wait; nothing is drawn yet

@@ -10,7 +10,7 @@ function tally(L) { const o = {n:0, ok:0, light:0, few:0, both:0}; L.forEach(s =
 const sesDay = () => ymd(new Date(S.ses.at));   // a workout belongs to the day it started, also past midnight
 const setsIn = (from, to) => S.logs.filter(l => l.d >= from && l.d <= to).flatMap(l => l.sets).concat(S.ses && sesDay() >= from && sesDay() <= to ? live0() : []);
 const meter = () => tally(setsIn(back1(6), today()));
-const trained = () => new Set(S.logs.map(l => l.d).concat(live0().length ? [sesDay()] : []));
+const trained = () => new Set(S.logs.filter(l => l.sets.length).map(l => l.d).concat(live0().length ? [sesDay()] : []));
 const dayRow = () => { const T = trained(); let n = 0; const h = Array.from({length:7}, (_,i) => { const k = back1(6-i), on = T.has(k); n += on; return `<i class="${on ? 'on' : ''}${i === 6 ? ' now' : ''}"><span>${zh() ? '日一二三四五六'[toDate(k).getDay()] : DAYS[toDate(k).getDay()].slice(0,1)}</span><u>${on ? svg('<path d="M6.5 12.5l3.8 3.8 7.2-8"/>') : ''}</u></i>`; }).join(''); return {n, html:`<div class="days7" role="img" aria-label="${tx`Trained ${n} of the last 7 days`}">${h}</div>`}; };
 const live = () => { const t = tally(live0()); return t.n ? `<div class="live"><span>${tx`${zh() ? `<b>${t.ok} / ${t.n}</b> ` : `<b>${t.ok} of ${t.n}</b>`} sets on target`}</span><i class="mbar"><u data-mo="live" data-v="${t.pct}" style="width:${t.pct}%"></u></i><b>${t.pct}%</b></div>` : ''; };
 

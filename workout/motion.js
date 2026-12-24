@@ -21,7 +21,7 @@ function place() {
   if (inSes()) { const {e, k} = at(), n = e * 100 + k * 2; return allDone() && S.ses.sel == null ? ['ses:end', 2, 1e4] : resting() ? ['ses:rest', 2, n - 1] : ['ses:set' + e + ':' + k, 2, n]; }
   if (tabNow() === 'plan') { const s = S.ui.w?.step || 0; return ['tab:plan' + s, s ? 1 : 0, 100 + s]; }
   if (tabNow() !== 'train') return ['tab:' + tabNow(), 0, tabNow() === 'trend' ? 200 : 300];
-  const i = today0().i; return ['tab:train' + i, 0, i];
+  const i = today0().i; return HE ? ['tab:train:edit', 1, i] : ['tab:train' + i, 0, i];
 }
 let fadeAll = false;                 // the next draw changes the language or the colours
 let lastPlace = null, wait = 0;      // wait: while a page slides in, its numbers and bars hold back a moment so they can be seen
@@ -48,13 +48,14 @@ function before() {
   document.querySelectorAll('[data-ind]').forEach(e => { const p = e.querySelector('.pill'); if (p) { const r = p.getBoundingClientRect(); pill[e.dataset.ind] = [r.left - e.getBoundingClientRect().left + e.scrollLeft, r.width]; } });
   document.querySelectorAll('[data-row]').forEach(e => rows[e.dataset.row] = e.getBoundingClientRect().top + scrollY);
   const plates = [...document.querySelectorAll('.bb')].map(b => { const R = b.getBoundingClientRect(); return [...b.querySelectorAll('.sl')].map(s => new Map(sidePlates(s).map(([k, el]) => { const r = el.getBoundingClientRect(); return [k, {el, x:r.left - R.left, y:r.top - R.top, w:r.width, h:r.height}]; }))); });
-  return {pill, rows, fold, plates, ring:ringNow(), sheet:d.open && !d.classList.contains('leaving') ? {top:d.getBoundingClientRect().top, h:d.offsetHeight} : null, key:lastKey};
+  return {cards:homeWas(), pill, rows, fold, plates, ring:ringNow(), sheet:d.open && !d.classList.contains('leaving') ? {top:d.getBoundingClientRect().top, h:d.offsetHeight} : null, key:lastKey};
 }
 const roll = (e, up) => e.animate([{transform:`translateY(${up ? 10 : -10}px)`, opacity:.25}, {transform:'none', opacity:1}], {duration:200, easing:OUT});
 /* then move only what changed. `turned`: the sheet now shows something else */
 function after(o, turned) {
   const key = place()[0], same = key === o.key, soft = calm.matches; lastKey = key;
   const late = {delay:wait, fill:'backwards', easing:OUT}, all = (s, f) => document.querySelectorAll(s).forEach(f);
+  homeMoved(same ? o.cards : null);
   all('.days', e => e.addEventListener('touchmove', sortKeep, {passive:false}));
   all('[data-ind]', e => {
     const on = e.querySelector('[aria-current=true],.on'); if (!on) return;
@@ -129,20 +130,20 @@ function closeSheet() { const d = $('#sheet'); if (!d.open || d.classList.contai
   d.addEventListener('cancel', e => { e.preventDefault(); A.close(); draw(); });
 }
 
-/* ---------- drag to a new place: a row (an exercise, a card on the start screen) by its handle, a day by holding it, because the row of days also scrolls ---------- */
+/* ---------- drag to a new place: an exercise by its handle, a day by holding it, because the row of days also scrolls ---------- */
 const gripB = (k, d, name) => `<button type="button" class="hold" data-grip="${k}" ${Object.entries(d).map(([n, v]) => `data-${n}="${v}"`).join(' ')} aria-label="${esc(tx`Drag to move ${name}`)}">${ic('more')}</button>`;
 const ids = new WeakMap(); let idN = 0; const idOf = o => ids.get(o) ?? (ids.set(o, ++idN), idN);   // the same day or exercise keeps its name when it moves, so it isn't drawn as a new one
 let sort = null, sortEnd = 0;
-const sortList = from => [...from.children].filter(e => e.matches('[data-grip=day],.pe,.hmr'));
+const sortList = from => [...from.children].filter(e => e.matches('[data-grip=day],.pe'));
 const sortScroll = s => s.x ? s.box.scrollLeft : s.in ? s.in.scrollTop : scrollY;   // in: the sheet, when the list is on one
 const sortBoxes = s => s.L.map(e => s.x ? {a:e.offsetLeft, n:e.offsetWidth} : {a:e.offsetTop, n:e.offsetHeight});
 const sortShift = (e, x) => { const m = new DOMMatrix(getComputedStyle(e).transform); return x ? m.m41 : m.m42; };
 /* is the list still the one on screen? A backup that comes back can change it under your finger, and the page waits for the finger before it redraws */
-const sortSame = s => s.L.map(e => e.dataset.row || e.dataset.id).join() === (s.k === 'home' ? homeL().map(id => 'hm:' + id) : s.x ? P().days.map(idOf) : (P().days[S.ui.g.d]?.items || []).map(x => 'pe:' + idOf(x))).join();
+const sortSame = s => s.L.map(e => e.dataset.row || e.dataset.id).join() === (s.x ? P().days.map(idOf) : (P().days[S.ui.g.d]?.items || []).map(x => 'pe:' + idOf(x))).join();
 function sortHold(e) {
   if (sort) { if (e.isPrimary) sortDrop(); return; }   // a first finger while one is still held: the phone never told us that one was lifted
   const g = e.target.closest('[data-grip]'); if (!g || e.button) return;
-  const x = g.dataset.grip === 'day', el = x ? g : g.closest('.pe,.hmr'), box = el.parentNode, L = sortList(box), i = L.indexOf(el); if (L.length < 2) return;
+  const x = g.dataset.grip === 'day', el = x ? g : g.closest('.pe'), box = el.parentNode, L = sortList(box), i = L.indexOf(el); if (L.length < 2) return;
   const p = x ? e.clientX : e.clientY; sort = {id:e.pointerId, k:g.dataset.grip, in:g.closest('#sheetin'), x, el, box, L, i, to:i, p0:p, p, d:0, on:0, mouse:e.pointerType === 'mouse'};
   if (!x) sortLift(); else if (!sort.mouse) sort.t = setTimeout(sortLift, 260);
 }
@@ -171,10 +172,10 @@ function sortDrop(keep) {
   const s = sort; clearTimeout(s.t); if (!s.on || !s.el.isConnected) return sort = null;
   if (!sortSame(s)) { sort = null; return draw(); }
   const from = s.r.map((r, j) => r.a + (j === s.i ? s.d : sortShift(s.L[j], s.x))), to = keep ? s.to : s.i, order = s.L.map((_, j) => j); order.splice(to, 0, order.splice(s.i, 1)[0]);
-  if (to !== s.i) { const by = to - s.i; if (s.x) { A.dayMv({d:s.i, by}); S.ui.g.d = mvd(s.i, to)(S.ui.g.d); S.ui.held = 1; } else if (s.k === 'home') A.homeMv({i:s.i, by}); else A.itMv({d:S.ui.g.d, i:s.i, by}); }
+  if (to !== s.i) { const by = to - s.i; if (s.x) { A.dayMv({d:s.i, by}); S.ui.g.d = mvd(s.i, to)(S.ui.g.d); S.ui.held = 1; } else A.itMv({d:S.ui.g.d, i:s.i, by}); }
   else if (keep && s.x && Math.abs(s.d) < 6) S.ui.g.d = s.i;   // held a little long but not moved: that was a tap
   sort = null; feel('tap'); draw(); sortEnd = performance.now(); if (calm.matches) return;
-  const at = $({day:'.days [data-grip]', ex:'.pe', home:'.hmr'}[s.k]); if (!at) return;
+  const at = $({day:'.days [data-grip]', ex:'.pe'}[s.k]); if (!at) return;
   const now = {...s, L:sortList(at.parentNode)}, r = sortBoxes(now);
   /* everything settles from where it was let go; the one you held stays on top until it lands */
   now.L.forEach((e, k) => { const d = from[order[k]] - r[k].a, t = `translate${s.x ? 'X' : 'Y'}(${d}px)`, top = k === to; if (!top && Math.abs(d) < 1) return; if (top) e.classList.add('land'); e.animate(top ? [{transform:t + ' scale(1.02)', boxShadow:'0 8px 26px rgb(0 0 0/.3)'}, {transform:'none', boxShadow:'0 0 0 transparent', ...(s.x ? {} : {backgroundColor:getComputedStyle(e.parentNode).backgroundColor})}] : [{transform:t}, {transform:'none'}], {duration:320, easing:OUT}).onfinish = () => e.classList.remove('land'); });
@@ -187,4 +188,4 @@ addEventListener('visibilitychange', () => { if (document.hidden && sort) sortDr
 const sortKeep = e => { if (sort?.on) e.preventDefault(); };   // once a day is picked up, the row under it stops scrolling. Only that row listens (after), so scrolling anywhere else never waits for it
 addEventListener('contextmenu', e => { if (sort) e.preventDefault(); });
 addEventListener('click', e => { if (performance.now() - sortEnd < 80) { e.stopPropagation(); e.preventDefault(); } }, true);   // letting go is not a tap
-addEventListener('keydown', e => { const g = e.target.closest?.('.hold'), by = {ArrowUp:-1, ArrowDown:1}[e.key]; if (!g || !by) return; e.preventDefault(); const k = g.dataset.grip, i = +g.dataset.i, j = i + by; if (j < 0 || j >= sortList(g.closest('.pe,.hmr').parentNode).length) return; if (k === 'home') A.homeMv({i, by}); else A.itMv({d:g.dataset.d, i, by}); focusNext = `[data-grip=${k}][data-i="${j}"]`; draw(); });
+addEventListener('keydown', e => { const g = e.target.closest?.('.hold'), by = {ArrowUp:-1, ArrowDown:1}[e.key]; if (!g || !by) return; e.preventDefault(); const k = g.dataset.grip, i = +g.dataset.i, j = i + by; if (j < 0 || j >= sortList(g.closest('.pe').parentNode).length) return; A.itMv({d:g.dataset.d, i, by}); focusNext = `[data-grip=${k}][data-i="${j}"]`; draw(); });

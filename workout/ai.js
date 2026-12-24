@@ -58,9 +58,9 @@ function aiAte(from, day) {
 /* the rest of the app: the start screen, the settings, the other plans, and what was trained before the workouts above */
 function aiApp(from, day, nm) {
   const ex = (k, f) => Object.entries(S[k]).map(([n, v]) => `${n} ${f(v)}`).join('; ') || 'none', old = S.logs.filter(l => l.d < from).reverse().slice(0, 150), others = S.programs.filter(p => p.id !== P().id);
-  return [`\nSTART SCREEN, top to bottom: ${homeL().join('|')}. Cards it can have: ${Object.entries(HOMEN).map(([k, n]) => `${k} (${n})`).join(', ')}, body:<measurement> (chart, and a field to add today’s), lift:<exercise> (its chart).`,
+  return [`\nSTART SCREEN, top to bottom: ${homeL().join('|')}. Cards it can have: ${Object.entries(HOMEN).map(([k, n]) => `${k} (${n})`).join(', ')}, body:<measurement> (chart, and a field to add today’s), lift:<exercise> (its chart), tile:body:<measurement> and tile:lift:<exercise> (the same at half width, just the latest number and its line).`,
     `MEASUREMENT KEYS: ${Object.entries(BM).map(([k, n]) => `${k} (${n})`).join(', ')}.`,
-    `SETTINGS: unit ${S.unit}; lengths ${S.len}; language ${zh() ? 'zh' : 'en'}; appearance ${S.theme || 'auto'}; rest ${S.rest} seconds; records ${S.before ? 'on' : 'off'}; simple ${S.brief ? 'on' : 'off'}; review ${AIS.auto ? 'on' : 'off'}.`,
+    `SETTINGS: unit ${S.unit}; lengths ${S.len}; language ${zh() ? 'zh' : 'en'}; appearance ${S.theme || 'auto'}; rest ${S.rest} seconds; records ${S.before ? 'on' : 'off'}; review ${AIS.auto ? 'on' : 'off'}.`,
     `SETTINGS OF SINGLE EXERCISES. rest: ${ex('rests', v => v + ' s')}. step: ${ex('steps', conv)}. bar: ${ex('bars', conv)}. Notes: ${ex('notes', v => aiJ(v))}. Steps can be ${STEPS[S.unit].join(', ')} ${S.unit}.`,
     others.length ? 'OTHER PLANS: ' + others.map((p, k) => `"${p.name}" (${p.days.map((d, i) => d.name + (k < 4 ? ': ' + d.items.map(x => `${x.ex} ${x.sets}x${x.lo}-${x.hi}`).join(', ') : '')).join(' | ')})`).join('; ') : '', old.length ? 'OLDER WORKOUTS, newest first: ' + old.map(l => `${day(l.d)} "${l.day}" ${l.sets.length} sets`).join('; ') : ''].filter(Boolean);
 }
@@ -102,7 +102,7 @@ const aiNs = n => n === 1 ? tx`${n} set` : tx`${n} sets`, aiSrl = i => tx`${i.se
 const AISET = {
   unit:['Weights', 'set/unit', v => ['lb','kg'].includes(v) ? v : null, v => v], lengths:['Body measurements', 'set/len', v => ['cm','in'].includes(v) ? v : null, v => tx(v)],
   language:['Language', 'set/lang', v => ['zh','en'].includes(v) ? v : null, v => ({zh:'中文', en:'English'}[v] || tx`Automatic`)], appearance:['Appearance', 'set/theme', v => ({auto:'', light:'light', dark:'dark'}[v] ?? null), v => ({light:tx`Light`, dark:tx`Dark`}[v] || tx`Automatic`)],
-  rest:['Rest between sets', 'set/rest', v => /^\d+$/.test(v) && +v <= 600 ? +v : null, v => v ? mmss(v) : tx`Off`], records:['Show possible records before a set', 'set/before', v => ({on:true, off:false}[v] ?? null), aiSwitch], simple:['Simple workout screen', 'set/brief', v => ({on:true, off:false}[v] ?? null), aiSwitch], review:['Look at each workout when I finish', 'auto', v => ({on:true, off:false}[v] ?? null), aiSwitch]
+  rest:['Rest between sets', 'set/rest', v => /^\d+$/.test(v) && +v <= 600 ? +v : null, v => v ? mmss(v) : tx`Off`], records:['Show possible records before a set', 'set/before', v => ({on:true, off:false}[v] ?? null), aiSwitch], review:['Look at each workout when I finish', 'auto', v => ({on:true, off:false}[v] ?? null), aiSwitch]
 };
 /* the same for one exercise. lb: turns a number in the person's unit into pounds */
 const AIEXSET = {
@@ -159,7 +159,7 @@ function aiOne(c, q, at0) {
     const old = q.get(D[1]); if (old === v || (c.item === 'language' && (old || (zh() ? 'zh' : 'en')) === v)) return null; put(D[1], v); return row(tx(D[0]), '', D[3](old), D[3](v));
   }
   if (kind === 'home') {
-    const L = val.split(/[|｜]/).map(s => s.trim()).filter(Boolean).map(s => /^lift:/.test(s) ? 'lift:' + aiEx(s.slice(5)) : s), was = homeL(q.get('set/home')), now = [...new Set(L)].filter(homeOk); if (!now.length || now.length !== new Set(L).size || aiJ(now) === aiJ(was)) return null;   // one it doesn't have: say no to all of it, rather than leave something out unseen
+    const L = val.split(/[|｜]/).map(s => s.trim()).filter(Boolean).map(s => homeEx(s) ? s.replace(homeEx(s), aiEx(homeEx(s))) : s), was = homeL(q.get('set/home')), now = [...new Set(L)].filter(homeOk); if (!now.length || now.length !== new Set(L).size || aiJ(now) === aiJ(was)) return null;   // one it doesn't have: say no to all of it, rather than leave something out unseen
     put('set/home', aiJ(now) === aiJ(home0()) ? [] : now); return row(tx`Start screen`, '', '', '', {home:[...now.map(id => [homeN(id), was.includes(id) ? '' : 'new']), ...was.filter(id => !now.includes(id)).map(id => [homeN(id), 'gone'])]});
   }
   if (['body','fixset','lognote'].includes(kind)) {
@@ -255,7 +255,7 @@ function aiDo(m) {
   const {q, rows} = aiTry(m), pk = 'prog/' + m.pid; if (!rows.length) return; noUndo();
   if (Object.keys(q.put).some(k => k.startsWith('body/'))) { realNow(); if (S.ses) S.ses.demo = 0; } else if (q.fresh || Object.keys(q.put).some(k => k.startsWith('eat/'))) realNow();   // your own measurement: the samples go, as when you add one yourself
   const K = Object.keys(q.put).filter(k => !k.startsWith('log/') || q.fresh?.has(k) || aiRead(k)), was = K.map(aiRead), di = S.ses?.pid === m.pid ? S.ses.di : -1;
-  K.filter(k => k.startsWith('prog/')).forEach(k => q.put[k].days.forEach(d => d.items.forEach(x => mine(x.ex)))); K.filter(k => k.startsWith('set/home')).forEach(k => q.put[k].forEach(id => id.startsWith('lift:') && mine(id.slice(5))));
+  K.filter(k => k.startsWith('prog/')).forEach(k => q.put[k].days.forEach(d => d.items.forEach(x => mine(x.ex)))); K.filter(k => k.startsWith('set/home')).forEach(k => q.put[k].forEach(id => homeEx(id) && mine(homeEx(id))));
   K.forEach(k => aiWrite(k, q.put[k])); if (pk in q.put && q.was[di]) { const to = q.put[pk].days.indexOf(q.was[di]); if (to >= 0) S.ses.di = to; m.di = [S.ses.at, di, S.ses.di]; }
   if ('set/active' in q.put) planTop();
   m.ses2 = S.ses ? aiSesDo(q) : null; m.was = K.map((k, i) => [k, was[i], q.fresh?.has(k) ? {h:paHash(aiKey(k, aiRead(k)))} : aiRead(k)]); m.nx = q.fresh && 'set/next' in q.put ? paLogs() : ''; m.rows = rows.map(r => r.past ? {...r, past:paShort(r.past)} : r); m.st = 'done'; if (q.fresh) named().forEach(mine); aiSettled(m.was); feel('done'); if (q.fresh) keepCopy();   // a workout it added is remembered by its print: whole, it would be kept twice

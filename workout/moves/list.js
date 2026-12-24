@@ -28,7 +28,7 @@ put('Decline Barbell Bench Press', {...two(DECL, {h:[.38,1.17,-.36]}, {h:at(DECL
 const FLY = b => two({...b, th:BACK}, {ua:[.36,.93,.06], fa:[-.55,.83,.0]}, {ua:[1,-.10,.10], fa:[.86,.48,.05]}, {dn:1, turn:34, tilt:16});
 put('Dumbbell Fly', {...FLY(LIE), kit:r => [...flatB(), ...db(r)]});
 put('Incline Dumbbell Fly', {...FLY(SLOPE), kit:(r, a) => [...slopeB(r, a), ...db(r)]});
-put('Dumbbell Pullover', {...two({...LIE, el:[.6,1,.2]}, {ua:[-.32,1,-.02], fa:[-.12,1,.08], ht:4}, {ua:[-.30,.30,-1], fa:[-.12,.10,-1], ht:-4, st:-6}, {dn:1, turn:68}), kit:r => { const f = unit(sub(mid(...r.wri), mid(...r.elb))); return [...flatB(), ...bell(add(mid(...r.hand), mul(f, -.075)), f)]; }});
+put('Dumbbell Pullover', {...two({...LIE, el:[.6,1,.2]}, {ua:[-.32,1,-.02], fa:[-.12,1,-.20], ht:4}, {ua:[-.30,.30,-1], fa:[-.12,.10,-1], ht:-4, st:-6}, {dn:1, turn:68}), kit:r => { const f = unit(sub(mid(...r.wri), mid(...r.elb))); return [...flatB(), ...bell(add(mid(...r.hand), mul(f, -.075)), f)]; }});
 
 /* ---------- press machines ---------- */
 const SIT = {p:[0,.545,0], pt:-6, f:[.24,.46], fy:14, kn:[.2,1,.6]};
@@ -86,7 +86,7 @@ put('Hammer Curl', {...two({...STAND, tq:NEUTRAL}, {...DOWN, ua:[.14,-1,.02], fa
 const low = z => [0,.14,z];
 put('Cable Curl', {...two({...STAND, th:OUT}, DOWN, CURLED, {turn:48}), kit:(r, a, u) => [...stack([0,.80], u), ...pulley(low(.60)), wire(low(.60), mid(...r.hand)), ...handleBar(r)]});
 put('Hammer Curl (Rope)', {...two({...STAND, tq:NEUTRAL}, {ua:[.05,-1,.02], fa:[-.32,-1,.30]}, {ua:[.05,-1,.12], fa:[-.34,.78,.56]}, {turn:52}), kit:(r, a, u) => { const q = low(.60), m = mid(...r.hand), k = add(m, mul(unit(sub(q, m)), .17)); return [...stack([0,.80], u), ...pulley(q), wire(q, k), ...rope(r, k)]; }});
-put('Bayesian Cable Curl', {...two({...STAND, pt:6, p:[0,.905,0], f:[.13,.32], fR:[-.13,-.12], fpR:14, ...HANGR, tq:PALMUP}, {ua:[.08,-1,-.46], fa:[.08,-1,-.40]}, {ua:[.08,-1,-.26], fa:[.02,.72,.70]}, {turn:34}), kit:(r, a, u) => { const q = [.20,.14,-.74]; return [...stack([.20,-.90], u), ...pulley(q), wire(q, r.hand[0]), ...dee(r.hand[0], r.thumb[0], q)]; }});
+put('Bayesian Cable Curl', {...two({...STAND, pt:6, p:[0,.905,0], f:[.13,.32], fR:[-.13,-.12], fpR:14, ...HANGR, tq:PALMUP}, {ua:[.08,-1,-.46], fa:[.11,-1,-.26]}, {ua:[.08,-1,-.26], fa:[.02,.72,.70]}, {turn:34}), kit:(r, a, u) => { const q = [.20,.14,-.74]; return [...stack([.20,-.90], u), ...pulley(q), wire(q, r.hand[0]), ...dee(r.hand[0], r.thumb[0], q)]; }});
 const RECL = {...SIT, pt:-38, f:[.25,.50]};
 put('Incline Dumbbell Curl', {...two(RECL, {ua:[.26,-1,-.04], fa:[.22,-1,.08], tq:-80}, {ua:[.24,-1,.06], fa:[.14,.72,.70], tq:PALMUP}, {turn:56}), kit:(r, a) => [...slopeB(r, a), ...db(r)]});
 const PRE = {...SIT, pt:16, ht:6, p:[0,.545,-.10]}, prePad = (r, a) => { const d = unit(sub(a.elb[0], a.sho[0])), n = unit(cross([1,0,0], [0,d[1],d[2]])), c = add([0, (a.sho[0][1] + a.elb[0][1]*3)/4, (a.sho[0][2] + a.elb[0][2]*3)/4], mul(n, .080)); return [pad(c, [.24, .125, .030], {up:[0,-d[1],-d[2]], to:n}), rod(c, [0,.03,c[2] - .04], .028, 1), rod([-.22,.025,c[2]-.04], [.22,.025,c[2]-.04], .024, 1), ...seat(a, {z:.05, l:.16})]; };
@@ -101,9 +101,9 @@ const PD = {...STAND, p:[0,.915,-.06], pt:12};
 const PDA = {ua:[.04,-1,.12], fa:[-.22,.42,.88]}, PDZ = {ua:[.04,-1,.10], fa:[-.10,-1,.16]};
 put('Tricep Pushdown / Extension (Cable)', {...two({...PD, th:IN}, PDA, PDZ, {turn:112}), kit:(r, a, u) => { const q = [0,1.98,.36]; return [...stack([0,.60], u, {h:2.0}), ...pulley(q), wire(q, mid(...r.hand)), ...handleBar(r, {half:.20})]; }});
 const OE = {...STAND, tq:NEUTRAL, p:[0,.90,0], pt:30, ht:-6, f:[.13,.34], fR:[-.13,-.22], fpR:20};
-put('Overhead Cable Tricep Extension', {...two(OE, {ua:[-.10,.62,.78], fa:[-.12,.10,-1]}, {ua:[-.10,.55,.84], fa:[-.10,.50,.86]}, {turn:66}), kit:(r, a, u) => { const q = [0,1.34,-.78], m = mid(...r.hand), k = add(m, mul(unit(sub(q, m)), .15)); return [...stack([0,-.96], u, {h:1.9}), ...pulley(q), wire(q, k), ...rope(r, k)]; }});
-put('Dumbbell Overhead Tricep Extension', {...two({...SIT, pt:-3, tq:20}, {ua:[-.22,1,.12], fa:[-.25,-.55,-.80]}, {ua:[-.28,1,.04], fa:[-.24,1,.02]}, {turn:58}), kit:(r, a) => { const f = unit(sub(mid(...r.wri), mid(...r.elb))); return [...against(a, -1, {y1:.40}), ...seat(a, {z:.07}), ...bell(add(mid(...r.hand), mul(f, .06)), f)]; }});
-const SKA = {ua:[-.02,1,-.22], fa:[-.04,-.55,-.84]}, SKZ = {ua:[-.02,1,-.24], fa:[-.04,1,-.14]};
+put('Overhead Cable Tricep Extension', {...two(OE, {ua:[-.10,.62,.78], fa:[-.12,.10,-1]}, {ua:[-.10,.55,.84], fa:[-.16,.69,.73]}, {turn:66}), kit:(r, a, u) => { const q = [0,1.34,-.78], m = mid(...r.hand), k = add(m, mul(unit(sub(q, m)), .15)); return [...stack([0,-.96], u, {h:1.9}), ...pulley(q), wire(q, k), ...rope(r, k)]; }});
+put('Dumbbell Overhead Tricep Extension', {...two({...SIT, pt:-3, tq:20}, {ua:[-.22,1,.12], fa:[-.25,-.55,-.80]}, {ua:[-.28,1,.04], fa:[-.31,1,-.14]}, {turn:58}), kit:(r, a) => { const f = unit(sub(mid(...r.wri), mid(...r.elb))); return [...against(a, -1, {y1:.40}), ...seat(a, {z:.07}), ...bell(add(mid(...r.hand), mul(f, .06)), f)]; }});
+const SKA = {ua:[-.02,1,-.22], fa:[-.04,-.55,-.84]}, SKZ = {ua:[-.02,1,-.24], fa:[-.04,1,-.46]};
 put('Skull Crusher', {...two({...LIE, th:[-.95,-.1,.2]}, SKZ, SKA, {dn:1, turn:62}), kit:r => [...flatB(), ...ez(r)]});
 put('Skull Crusher (Dumbbell)', {...two({...LIE, th:undefined, tq:NEUTRAL}, SKZ, SKA, {dn:1, turn:62}), kit:r => [...flatB(), ...db(r)]});
 put('Tricep Kickback (Dumbbell)', {...two({...BENT, pt:70, tq:NEUTRAL}, {ua:[.18,.28,-1], fa:[.06,-1,.05]}, {ua:[.18,.30,-1], fa:[.10,.24,-1]}, {turn:66}), kit:r => db(r)});
@@ -183,7 +183,7 @@ put('Rack Pull', {...two({...LIFT, f:[.15,.11]}, {p:[0,.80,-.27], pt:46, ht:-18,
 put('Stiff-Leg Deadlift', {...two({...LIFT, f:[.15,.11], kn:[.1,0,1]}, STANDB, {p:[0,.895,-.24], pt:92, st:6, ht:-16, h:[.27,.27,.12]}, {dn:1, bow:{h:[0,.03,0], pt:8}, turn:118}), kit:r => bar(r)});
 put('Romanian Deadlift (Barbell)', {...two({...LIFT, f:[.15,.11]}, STANDB, {p:[0,.83,-.29], pt:74, ht:-20, h:[.27,.42,.085]}, {dn:1, bow:{pt:8}, turn:118}), kit:r => bar(r)});
 put('Romanian Deadlift (Dumbbell)', {...two({...LIFT, f:[.15,.11]}, {p:[0,.925,-.01], pt:0, h:[.22,.78,.185], th:[-1,0,.25]}, {p:[0,.83,-.29], pt:74, ht:-20, h:[.19,.42,.11], th:[-1,0,.15]}, {dn:1, bow:{pt:8}, turn:118}), kit:r => db(r)});
-put('Single-Leg Romanian Deadlift', {...two({...LIFT, f:[.06,.08], fy:4, kn:[.0,.05,1], knR:[0,-.4,1]}, {p:[0,.925,-.03], pt:0, h:[.21,.78,.18], tlR:[-.05,-1,-.10], slR:[0,-1,-.35], afR:10}, {p:[0,.885,-.13], pt:76, ht:-16, h:[.16,.42,.20], tlR:[-.05,-.12,-1], slR:[0,-.10,-1], afR:20}, {dn:1, bow:{pt:8}, turn:114}), kit:r => db(r)});
+put('Single-Leg Romanian Deadlift', {...two({...LIFT, f:[.06,.08], fy:4, kn:[.0,.05,1], knR:[0,-.4,1]}, {p:[0,.925,-.03], pt:0, h:[.21,.78,.18], tlR:[-.05,-1,-.10], slR:[0,-1,-.35], afR:10}, {p:[0,.885,-.13], pt:76, ht:-16, h:[.16,.42,.20], tlR:[-.05,-.12,-1], slR:[0,.05,-1], afR:20}, {dn:1, bow:{pt:8}, turn:114}), kit:r => db(r)});
 put('Sumo Deadlift', {...two({...LIFT, f:[.44,.08], fy:38, kn:[1,.1,.75]}, {p:[0,.545,-.18], pt:47, ht:-18, h:[.17,.225,.08]}, {p:[0,.835,-.01], pt:0, h:[.17,.690,.135]}, {bow:{p:[0,-.03,-.02], pt:8}, turn:146}), kit:r => bar(r)});
 put('Trap Bar Deadlift', {...two({f:[.16,.11], fy:10, kn:[.2,0,1], th:FWD, el:[.4,0,-1]}, {p:[0,.55,-.25], pt:50, ht:-16, h:[.31,.225,.03]}, {p:[0,.925,-.01], pt:0, h:[.31,.775,.03]}, {bow:{h:[0,.03,0]}, turn:42}), kit:r => { const c = mid(...r.hand), y = c[1], z = c[2], q = [[.31,.22],[.31,-.22],[.14,-.40],[-.14,-.40],[-.31,-.22],[-.31,.22],[-.14,.40],[.14,.40]].map(([a, b]) => [a, y, z+b]); return [...q.map((p, i) => rod(p, q[(i+1)%8], .015)), ...[-1, 1].flatMap(s => [rod([s*.31,y,z], [s*.80,y,z], .022), ...plateOn([s*.54,y,z], [s,0,0], .21)])]; }});
 put('Good Morning', {...two({...RACK, f:[.18,.09], fy:14, kn:[.2,0,1]}, {p:[0,.925,-.02], pt:4}, {p:[0,.86,-.27], pt:70, ht:-20}, {dn:1, turn:118}), kit:r => bar(r)});
@@ -228,7 +228,7 @@ put('Crunch', {...two(FLOOR, {st:0}, {st:44, ht:12, p:[0,.098,0]}, {turn:64, til
 put('Sit Up', {...two(FLOOR, {st:0}, {pt:-32, st:34, ht:8, p:[0,.105,0]}, {turn:64, tilt:10, open:3}), kit:() => []});
 const DC = {...DECL, ...EARS, el:undefined, th:undefined};
 put('Decline Crunch', {...two(DC, {st:0}, {st:46, ht:12}, {turn:64, open:3}), kit:(r, a) => declB(r, a)});
-put('Leg Raise', {...two({p:[0,.098,0], pt:-90, open:1, hn:[0,-1,0], hf:[.0,0,1], el:[.5,1,0], h:[.25,.004,.06], af:22}, {tl:[.04,.10,1], sl:[.0,.06,1]}, {tl:[.04,1,.14], sl:[.0,1,.06]}, {turn:64, tilt:12, open:3}), kit:() => []});
+put('Leg Raise', {...two({p:[0,.098,0], pt:-90, open:1, hn:[0,-1,0], hf:[.0,0,1], el:[.5,1,0], h:[.25,.004,.06], af:22}, {tl:[.04,.10,1], sl:[.02,-.04,1]}, {tl:[.04,1,.14], sl:[.02,1,.30]}, {turn:64, tilt:12, open:3}), kit:() => []});
 const HL = {...HANGP, th:IN, h:[.25,HB,0], af:22};
 put('Hanging Leg Raise', {...two(HL, {tl:[.04,-1,.02], sl:[.0,-1,-.02]}, {p:[0,1.085,-.10], pt:-16, tl:[.05,.12,1], sl:[.0,.10,1]}, {turn:58}), kit:() => hangBar()});
 put('Hanging Knee Raise', {...two(HL, {tl:[.04,-1,.02], sl:[.0,-1,-.06]}, {p:[0,1.085,-.08], pt:-16, st:12, tl:[.05,.42,1], sl:[.0,-1,-.02]}, {turn:58}), kit:() => hangBar()});
