@@ -85,9 +85,12 @@ Object.assign(A, {
 });
 addEventListener('paste', e => { if (e.target.id !== 'i-invite') return; e.preventDefault(); const t = e.clipboardData?.getData('text/plain'); e.target.blur(); freeGot(t); }); addEventListener('input', e => { if (e.target.id === 'i-invite' && freeCode(e.target.value)) { const t = e.target.value; e.target.blur(); freeGot(t); } });
 { const p = A.paste; A.paste = x => { if (!WEB.freeOut()) return p(x); sheetFn = null; S.ui.page = 'ai'; toTop(); }; }   // nothing left to read the notes with: the page says so
-/* the link in the group chat ends in #i= and the invitation. It is out of the address right away, and the assistant's page opens once the log is there. Not in the middle of the introduction or a workout */
-const freeLink = () => { const c = FREE_AT && freeCode(location.hash); if (!c) return; try { localStorage.setItem(FINV, c); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); const go = () => { if (gone) return; if (!held || !booted) return setTimeout(go, 100); if (S.ui.hi || inSes()) return; if (freeOn()) localStorage.removeItem(FINV); S.ui.page = 'ai'; toTop(); draw(); }; go(); };
+/* the link in the group chat ends in #i= and the invitation. It is out of the address right away. Whoever hasn't agreed yet is taken to "Agree and start", once: now, when the introduction ends, or the next time the app opens after a workout.
+   With an AI of your own the assistant's page doesn't offer the free one, so it is the page to connect one */
+const FGO = 'workout-invite-go', freeOpen = () => { if (!FREE_AT || !freeHas() || !localStorage.getItem(FGO) || S.ui.hi || S.ses) return false; localStorage.removeItem(FGO); if (freeOn() || AIS.free?.no) return false; sheetFn = null; S.ui.page = aiOn() ? 'join' : 'ai'; toTop(); FR.see = 1; return true; };
+const freeLink = () => { const c = FREE_AT && freeCode(location.hash); if (c) { try { localStorage.setItem(FINV, c); localStorage.setItem(FGO, 1); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); } const go = () => { if (gone) return; if (!held || !booted) return setTimeout(go, 100); if (freeOpen()) draw(); if (freeOn()) localStorage.removeItem(FINV); }; if (freeHas()) go(); };
 freeLink(); addEventListener('hashchange', freeLink);
+{ const d = draw; let hi = 0; draw = () => { if (hi && !S.ui.hi) freeOpen(); hi = S.ui.hi; d(); }; }   // the introduction has just ended
 /* the page is open and what it says may be old: ask the server */
 const freeSeek = () => { if (!freeOn() || document.hidden || !held || AIS.job || S.ui.page !== 'ai' || AIS.who !== 'free' || Date.now() - FR.at < 3e5) return; FR.at = Date.now(); freeCall('me').then(() => { aiSave(); redrawLater(); }, e => { if (e === 'key') freeGone(); }); };
-{ const r = render; render = () => { r(); freeSeek(); }; }
+{ const r = render; render = () => { r(); if (FR.see) { FR.see = 0; const y = $('.frc').getBoundingClientRect().bottom + 16 - innerHeight; if (y > 0) scrollBy(0, y); } freeSeek(); }; }   // see: just taken there. On a small screen the button is further down
