@@ -1,5 +1,5 @@
 /* The exercise list. m is the main muscle and s the ones that help; k is how it is loaded, see KINDS. New ones go at the end: new plans take from the top. No history is built in: everything shown comes from workouts logged on this phone, or from the samples in sample.js. */
-window.DATA = {why:[''], alias:{}, held:{}, sets:[], ex:[
+window.DATA = {why:[''], held:{}, sets:[], ex:[
   {n:"Barbell Bench Press", m:'Chest', k:'bar', s:['Triceps','Shoulders']},
   {n:"Lateral Raise (Dumbbell)", m:'Shoulders', k:'db'},
   {n:"Lat Pulldown", m:'Back', k:'stack', s:['Biceps']},

@@ -3,7 +3,7 @@
 /* ---------- target meter ----------
    A finished set is on target when it met the weight suggested at the start of the workout and at least the bottom of its rep range.
    For assisted lifts, less help counts as more weight. */
-const judge = s => s.tw == null ? null : {w: EX(s.ex).k === 'assist' ? s.w <= s.tw + .1 : s.w >= s.tw - .1, r: s.r >= s.lo};
+const judge = s => s.tw == null || s.t ? null : {w: EX(s.ex).k === 'assist' ? s.w <= s.tw + .1 : s.w >= s.tw - .1, r: s.r >= s.lo};
 const back1 = n => { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); };
 const live0 = () => S.ses ? S.ses.items.flatMap(i => i.sets.filter(z => z.done).map(z => ({...z, ex:i.ex, lo:i.lo}))) : [];
 function tally(L) { const o = {n:0, ok:0, light:0, few:0, both:0}; L.forEach(s => { const j = judge(s); if (!j) return; o.n++; o[j.w && j.r ? 'ok' : j.w ? 'few' : j.r ? 'light' : 'both']++; }); o.pct = o.n ? Math.round(o.ok / o.n * 100) : 0; return o; }
@@ -15,8 +15,8 @@ const dayRow = () => { const T = trained(); let n = 0; const h = Array.from({len
 const live = () => { const t = tally(live0()); return t.n ? `<div class="live"><span>${tx`${zh() ? `<b>${t.ok} / ${t.n}</b> ` : `<b>${t.ok} of ${t.n}</b>`} sets on target`}</span><i class="mbar"><u data-mo="live" data-v="${t.pct}" style="width:${t.pct}%"></u></i><b>${t.pct}%</b></div>` : ''; };
 
 /* ---------- muscles ---------- */
-const perMuscle = L => { const v = {}; L.forEach(s => { const m = EX(s.ex).m; v[m] = (v[m] || 0) + 1; }); return v; };
-const muscleTxt = L => { const v = perMuscle(L); return MUSCLES.filter(m => v[m]).map(m => say(m) + ' ' + v[m]).join(zh() ? '，' : ', '); };
+const perMuscle = L => { const v = {}; L.forEach(s => { if (tUnit(s.ex) === 60) return; const m = EX(s.ex).m; v[m] = (v[m] || 0) + 1; }); return v; };
+const muscleTxt = L => { const v = perMuscle(L); const c = L.reduce((a, s) => a + (tUnit(s.ex) === 60 && s.t || 0), 0); return [...MUSCLES.filter(m => v[m]).map(m => say(m) + ' ' + v[m]), ...(c ? [say('Cardio') + ' ' + dur(c)] : [])].join(zh() ? '，' : ', '); };
 /* what each muscle got in the last 7 days, next to what the plan gives it, so one that keeps being missed shows up */
 function muscleWeek() {
   const v = perMuscle(setsIn(back1(6), today())), plan = weekSets(P()), L = MUSCLES.filter(m => v[m] || plan[m]); if (!L.length) return '';
@@ -38,9 +38,14 @@ const entries = (m, n = 6) => { const L = S.ui.body.filter(b => b[1] === m).slic
 
 /* ---------- trend plots ---------- */
 const CH = {};
-const liftUnit = n => liftIsReps(n) ? tx`reps` : S.unit;
-const liftIsReps = n => ['bw','assist'].includes(EX(n).k);
-function liftPts(n) { const by = new Map(), reps = liftIsReps(n), top = S.ui.lm === 'top'; rec(n).good.forEach(s => { const v = reps ? s.r : top ? s.w : e1rm(s.w, s.r); if (v && (!by.has(s.d) || by.get(s.d) < v)) by.set(s.d, v); }); return [...by.entries()].sort((a,b) => a[0] < b[0] ? -1 : 1).map(([d,v]) => ({d, v:reps ? v : top ? Math.round(conv(v) * 2) / 2 : Math.round(conv(v))})); }
+/* what an exercise is followed by: the time, your reps when it is only ever your own weight, or else the weight. Pull ups with weight on, or with help, count your own weight in: less help, more weight and more reps all go up */
+const liftIsReps = n => selfW(n) && !tUnit(n) && !rec(n).good.some(s => s.w);
+const liftUnit = n => { const u = tUnit(n); return u ? u === 1 ? tx`s` : tx`min` : liftIsReps(n) ? tx`reps` : S.unit; };
+function liftPts(n) {
+  const by = new Map(), u = tUnit(n), reps = liftIsReps(n), top = S.ui.lm === 'top';
+  rec(n).good.forEach(s => { if (!s.t === !!u) return; const w = loadOf(n, s.w), v = u ? s.t : reps ? s.r : top ? w : e1rm(w, s.r), had = by.get(s.d) || 0; if (v) by.set(s.d, u === 60 ? had + v : Math.max(had, v)); });   // cardio: all of it that day
+  return [...by.entries()].sort((a,b) => a[0] < b[0] ? -1 : 1).map(([d,v]) => ({d, v:u ? Math.round(v / u * 10) / 10 : reps ? v : top ? Math.round(conv(v) * 2) / 2 : Math.round(conv(v))}));
+}
 const RG = [['1m','1M','1 month',31],['3m','3M','3 months',92],['6m','6M','6 months',183],['1y','1Y','1 year',366],['all','All','All',1e5]];
 const cut = (P, k) => { const n = RG.find(r => r[0] === k)[3], from = n > 9999 ? '0' : back1(n); return P.filter(p => p.d >= from); };
 const dShort = (d, yr) => toDate(d).toLocaleDateString(loc(), yr && yearOf(d).year ? {month:'short', year:'numeric'} : {month:'short', day:'numeric'});
@@ -78,9 +83,11 @@ const unscrub = e => document.querySelectorAll('[data-plot]').forEach(b => { con
 ['pointerup','pointercancel','pointerout'].forEach(t => addEventListener(t, unscrub));
 ['pointerdown','pointermove'].forEach(t => addEventListener(t, scrub));
 const GREEN = 'var(--mark)', CYAN = 'var(--cy)';
-const liftPlot = (n, id, o = {}) => plot('l' + id, liftPts(n), {unit:liftUnit(n), c:GREEN, kind:'l', name:n, ...o});
+const liftPlot = (n, id, o = {}) => plot('l' + id, liftPts(n), {unit:liftUnit(n), c:GREEN, kind:'l', name:n, ...o}) + liftOwn(n);
 const bodyPlot = (m, id = '', o = {}) => plot('b' + id, bodyPts(m), {unit:bUnit(m), c:CYAN, kind:'b', name:m, ...o});
-const LM = {e1:'Estimated max', top:'Heaviest set'}, liftWhat = n => liftIsReps(n) ? tx`Most reps` : tx(LM[S.ui.lm] || LM.e1);
+const LM = {e1:'Estimated max', top:'Heaviest set'}, liftWhat = n => { const u = tUnit(n); return u ? u === 1 ? tx`Longest set` : tx`Time a day` : liftIsReps(n) ? tx`Most reps` : tx(LM[S.ui.lm] || LM.e1); };
+/* under the plot of pull ups with weight or help: what was counted as your own weight */
+const liftOwn = n => !selfW(n) || tUnit(n) || liftIsReps(n) ? '' : `<p class="note">${bodyLast('weight') ? tx`With your body weight counted in, ${W(bodyLb())}.` : tx`With your body weight counted in as ${W(bodyLb())}. Add yours under Measurements to make this right.`}</p>`;
 
 Object.assign(A, {
   rg(x) { S.ui[x.key] = x.k; },

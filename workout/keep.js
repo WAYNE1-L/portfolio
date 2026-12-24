@@ -28,7 +28,7 @@ Object.assign(A, {
 });
 /* open since another day, with nothing logged for four hours: you forgot to finish it */
 function forgot() {
-  const s = S.ses; if (!s || !sesCount()[0] || sesDay() === today() || Date.now() - (s.t || s.at) < 4 * 36e5) return false;
+  const s = S.ses; if (!s || !sesCount()[0] || running() || sesDay() === today() || Date.now() - (s.t || s.at) < 4 * 36e5) return false;
   let id; const back = asWas(() => { id = finishSes(); }, ['aim']); undoable('', () => { back(); if (S.ses) S.ses.t = Date.now(); }); undoTo.log = id; S.ui.away = 0; toast(tx`Your last workout is saved`, tx`You hadn’t tapped Finish`, 1); keepCopy(); return true;
 }
 addEventListener('visibilitychange', () => { if (document.hidden) keepCopy(); else if (forgot()) { toTop(); draw(); } });

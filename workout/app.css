@@ -119,6 +119,9 @@ input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
 .dial>div{text-align:center}
 .dial input{background:none;text-align:center;padding:0;font-size:64px;line-height:1.05;font-weight:600;letter-spacing:-.045em}
 .dial span{font-size:15px;color:var(--mut)}
+/* done for a time: the clock where the weight is, and the button that starts it */
+.tmr{grid-template-columns:1fr}.tmr b{display:block;font:600 64px/1.05 var(--fn);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.tmgo{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:99px;background:var(--goal);color:var(--goalo);font-size:17px;font-weight:650;margin:0 0 10px}.tmgo svg{width:20px;flex:none}.dial+.tmgo{margin-top:10px}
 .clock{max-width:min(322px,max(220px,calc(100dvh - 552px)));margin:22px auto 0;text-align:center}
 .clock span{color:var(--mut);font-size:17px;line-height:22px}
 .clock b{font-size:86px;line-height:92px;font-weight:200;letter-spacing:-.035em}
@@ -184,7 +187,7 @@ figure{margin:16px 0;background:none;box-shadow:none}figcaption{font-size:15px;c
 .ck input:before{content:"";position:absolute;left:2px;top:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgb(0 0 0/.35);transition:transform .28s cubic-bezier(.22,1,.36,1)}
 .ck input:checked{background:var(--acc)}.ck input:checked:before{transform:translateX(20px)}
 .file{display:grid;place-items:center;cursor:pointer}.rw.file{display:flex}.file input{position:absolute;width:1px;height:1px;min-height:0;padding:0;opacity:0;pointer-events:none}.file:focus-within{outline:2.5px solid var(--mark);outline-offset:2px}.file:not(.rw):active{transform:scale(.98)}
-.logr{display:grid;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:6px 0}
+.logr{display:grid;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:6px 0}.logr.lgt{grid-template-columns:minmax(0,1.300fr) 14px minmax(0,1fr) 6px minmax(0,1fr) 44px}
 .rl{display:flex;justify-content:space-between;gap:12px;width:100%;padding:10px 0;text-align:left;border-bottom:1px solid var(--line)}
 #toast{position:fixed;left:12px;right:12px;top:calc(62px + env(safe-area-inset-top));z-index:9;max-width:430px;margin:auto;display:flex;align-items:center;gap:12px;padding:11px 18px;background:var(--tst,#2c2c2e);color:var(--tsti,#fff);border-radius:20px;box-shadow:0 10px 34px rgb(0 0 0/.28);transform:translateY(-16px);opacity:0;pointer-events:none;transition:.2s}
 #toast.on{transform:none;opacity:1}#toast:has(button).on{pointer-events:auto}#toast div{flex:1}#toast span{display:block;font-size:15px}#toast button{font-weight:650;padding:0 8px}

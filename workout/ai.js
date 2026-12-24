@@ -32,14 +32,14 @@ IC.ai = '<path d="M12 4c.7 4.4 2.9 6.6 7.3 7.3-4.4.7-6.6 2.9-7.3 7.3-.7-4.4-2.9-
 const aiExs = nm => '\nEXERCISES THEY USE OR THAT ARE COMMON (the app knows about 900; others can be named in plain English): ' + exAll().map(e => `${nm(e.n)} [${e.m}]`).join('; ');
 function aiData(q = '', short) {   // short: for an AI app you paste it into. Four weeks instead of twelve
   const p = P(), day = d => d.slice(0,4) + '-' + d.slice(4,6) + '-' + d.slice(6), nm = n => zh() && NAMES[n] ? `${n} (${NAMES[n]})` : n, L = [], from = back1(short ? 27 : 84);
-  const sets = (Q, rests) => { const by = []; Q.forEach(s => { if (by.at(-1)?.ex !== s.ex) by.push({ex:s.ex, tw:s.tw, lo:s.lo, S:[], R:[]}); by.at(-1).R.push(s.rt); by.at(-1).S.push(conv(s.w) + 'x' + s.r + (s.x ? '+' + s.x + ' partial' : '')); }); return by.map(b => `  ${b.ex}${b.tw != null ? ` [goal ${conv(b.tw)}, at least ${b.lo} reps]` : ''}: ${b.S.join(', ')}${rests && b.R.some(Boolean) ? ` (rested ${b.R.map(x => x || '-').join(', ')} s)` : ''}`).join('\n'); };
+  const sets = (Q, rests) => { const by = []; Q.forEach(s => { if (by.at(-1)?.ex !== s.ex) by.push({ex:s.ex, tw:s.t ? null : s.tw, lo:s.lo, S:[], R:[]}); by.at(-1).R.push(s.rt); by.at(-1).S.push(s.t ? (s.w ? conv(s.w) + 'x' : '') + s.t + ' s' : conv(s.w) + 'x' + s.r + (s.x ? '+' + s.x + ' partial' : '')); }); return by.map(b => `  ${b.ex}${b.tw != null ? ` [goal ${conv(b.tw)}, at least ${b.lo} reps]` : ''}: ${b.S.join(', ')}${rests && b.R.some(Boolean) ? ` (rested ${b.R.map(x => x || '-').join(', ')} s)` : ''}`).join('\n'); };
   L.push(`Today: ${day(today())} (${DAYS[new Date().getDay()]}), ${new Date().toTimeString().slice(0,5)}. Weights in ${S.unit}, lengths in ${S.len}. Barbell and machine weights are the total; dumbbells are each; bodyweight lifts show added weight; assisted lifts show the help, so less is better.`);
   if (S.ui.demo) L.push('THIS IS SAMPLE DATA that came with the app, not the person’s own. Say so once.');
-  L.push(`\nPLAN "${p.name}", next up is day ${nextDay() + 1}:`); p.days.forEach((d, i) => L.push(`day ${i + 1} "${d.name}"\n` + d.items.map(x => { const g = suggest(x.ex, x.lo, x.hi, x.sets); return `  ${nm(x.ex)}: ${x.sets} sets of ${x.lo}-${x.hi}, app suggests ${conv(g.w)} x ${g.r} next. ${g.why}${S.notes[x.ex] ? ' Their note: ' + JSON.stringify(S.notes[x.ex]) : ''}`; }).join('\n')));
+  L.push(`\nPLAN "${p.name}", next up is day ${nextDay() + 1}:`); p.days.forEach((d, i) => L.push(`day ${i + 1} "${d.name}"\n` + d.items.map(x => { const g = suggest(x.ex, x.lo, x.hi, x.sets); return `  ${nm(x.ex)}: ${x.sets} sets of ${x.lo}-${x.hi}${aiU(x.ex)}, app suggests ${g.t ? (g.w ? conv(g.w) + ' x ' : '') + g.t + ' s' : conv(g.w) + ' x ' + g.r} next. ${g.why}${S.notes[x.ex] ? ' Their note: ' + JSON.stringify(S.notes[x.ex]) : ''}`; }).join('\n')));
   L.push('Sets per muscle a week in the plan: ' + Object.entries(weekSets(p)).map(([m, n]) => m + ' ' + n).join(', '));
-  if (S.ses) L.push(`\nWORKOUT OPEN RIGHT NOW "${S.ses.day}"${S.ses.pid === p.id && p.days[S.ses.di] ? ` (day ${S.ses.di + 1}, which can't be taken out of the plan until this is finished)` : ''}, started ${new Date(S.ses.at).toTimeString().slice(0,5)}. Exercises: ${S.ses.items.map(I => `${I.ex} (${I.sets.filter(z => z.done).length} of ${I.sets.length} sets done, ${I.lo}-${I.hi} reps)`).join(', ')}. Done so far:\n` + (sets(live0()) || '  nothing yet'));
+  if (S.ses) L.push(`\nWORKOUT OPEN RIGHT NOW "${S.ses.day}"${S.ses.pid === p.id && p.days[S.ses.di] ? ` (day ${S.ses.di + 1}, which can't be taken out of the plan until this is finished)` : ''}, started ${new Date(S.ses.at).toTimeString().slice(0,5)}. Exercises: ${S.ses.items.map(I => `${I.ex} (${I.sets.filter(z => z.done).length} of ${I.sets.length} sets done, ${I.lo}-${I.hi}${aiU(I.ex) || ' reps'})`).join(', ')}. Done so far:\n` + (sets(live0()) || '  nothing yet'));
   L.push(...coAbout()); L.push(`\nWORKOUTS, last ${short ? 4 : 12} weeks, newest first (weight x reps; for the last 4 weeks also the seconds rested after each set, as far as the timer counted):`); S.logs.filter(l => l.d >= from).reverse().slice(0, short ? 14 : 60).forEach(l => L.push(`${day(l.d)} "${l.day}"${l.at && l.end > l.at ? `, ${Math.round((l.end - l.at) / 6e4)} min` : ''}${l.note ? ' note: ' + JSON.stringify(l.note.slice(0, 300)) : ''}\n` + sets(l.sets, l.d >= back1(28))));
-  L.push(short ? '\nBEST SETS:' : '\nBEST SETS AND ESTIMATED MAX BY MONTH:'); exAll().filter(e => rec(e.n).top).forEach(e => { const R = rec(e.n); L.push(`${nm(e.n)}: best ${conv(R.top.w)} x ${R.top.r} on ${day(R.top.d)}` + (short || liftIsReps(e.n) ? '' : '; ' + monthly(e.n).slice(-12).map(([m, v]) => m.slice(0,4) + '-' + m.slice(4) + ' ' + Math.round(conv(v))).join(', '))); });
+  L.push(short ? '\nBEST SETS:' : '\nBEST SETS AND ESTIMATED MAX BY MONTH:'); exAll().filter(e => rec(e.n).top).forEach(e => { const R = rec(e.n); L.push(`${nm(e.n)}: best ${R.top.t ? (R.top.w ? conv(R.top.w) + ' x ' : '') + R.top.t + ' s' : conv(R.top.w) + ' x ' + R.top.r} on ${day(R.top.d)}` + (short || R.top.t || selfW(e.n) ? '' : '; ' + monthly(e.n).slice(-12).map(([m, v]) => m.slice(0,4) + '-' + m.slice(4) + ' ' + Math.round(conv(v))).join(', '))); });
   const B = Object.keys(BM).map(m => [m, bodyPts(m).slice(-10)]).filter(b => b[1].length); if (B.length) L.push('\nMEASUREMENTS:\n' + B.map(([m, Q]) => `${BM[m]} (${m === 'weight' ? S.unit : S.len}): ` + Q.map(q => day(q.d) + ' ' + q.v).join(', ')).join('\n'));
   L.push(...aiAte(from, day), ...aiApp(from, day, nm)); L.push(aiExs(nm)); L.push(coLib(q, nm));
   return L.join('\n');
@@ -68,7 +68,7 @@ function aiApp(from, day, nm) {
 /* ---------- suggested changes. One function works out both what is shown and what is done, so they cannot differ ----------
    Everything it may touch has a path: prog/<id>, aim/<exercise>, rests/ steps/ bars/ notes/<exercise>, me/<what it knows about you>, own/<exercise you made>, body/<date>/<measurement>, log/<id>, food/<id>, eat/<date>/<time>, set/<setting>, and auto.
    A draft only collects new values for paths. Doing it writes them, and keeps what each was before and after, so putting it back leaves alone whatever changed again since. */
-const intIn = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, aiJ = JSON.stringify, AIMAPS = ['aim','rests','steps','bars','notes','me'];
+const intIn = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, aiJ = JSON.stringify, AIMAPS = ['aim','rests','steps','bars','notes','timed','me'];
 const aiCut = k => { const i = k.indexOf('/'); return i < 0 ? [k, ''] : [k.slice(0, i), k.slice(i + 1)]; };
 const aiBody = r => { const [d, m] = r.split('/'); return b => b[0] === d && b[1] === m; };
 function aiRead(k) {
@@ -91,13 +91,13 @@ function aiWrite(k, v) {
 const aiSort = v => Array.isArray(v) ? v.map(aiSort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, aiSort(v[k])])) : v;
 const aiKey = (k, v) => aiJ(aiSort(plain(v && k.startsWith('prog/') ? clean('programs/x', v) : v && k.startsWith('log/') ? clean('workouts/x', v) : v && k.startsWith('food/') ? cFood(v) : v)));
 const aiItKey = I => aiJ(aiSort(plain(clean('state/session', {ses:{items:[I]}}).ses.items[0])));
-const aiHas = I => I.sets.some(z => z.done) || !!I.warm?.some(z => z.done);   // something of it is done, getting ready included
+const aiHas = I => I.sets.some(z => z.done || z.run) || !!I.warm?.some(z => z.done);   // something of it is done or being timed, getting ready included
 /* an exercise by its name, also when it is written a little differently or comes from the library. '' when there is no such exercise */
 function aiEx(s) {
   s = T(s).trim(); if (!s) return ''; if (exAll().some(e => e.n === s) || LX.get(s)?.m) return s;
-  const bag = t => norm(t).split(' ').sort().join(' '), k = bag(s), L = libAll(); return (L.find(e => bag(e.n) === k || NAMES[e.n] === s) || (norm(s) && searchEx(s, L)[0]))?.n || '';
+  const k = aiBag(s), L = libAll(); return (L.find(e => aiBag(e.n) === k || NAMES[e.n] === s) || (norm(s) && searchEx(s, L)[0]))?.n || '';
 }
-const aiNs = n => n === 1 ? tx`${n} set` : tx`${n} sets`, aiSrl = i => tx`${i.sets} × ${i.lo} to ${i.hi} reps`, aiRep = c => intIn(c?.lo, 1, 50) && intIn(c?.hi, c?.lo, 50), aiSwitch = v => v ? tx`On` : tx`Off`;
+const aiNs = n => n === 1 ? tx`${n} set` : tx`${n} sets`, aiSrl = i => tUnit(i.ex) ? `${i.sets} × ${rangeT(i)}` : tx`${i.sets} × ${i.lo} to ${i.hi} reps`, aiU = n => ({1:' s', 60:' min'}[tUnit(n)] || ''), aiRep = c => { const top = tUnit(aiEx(c?.to || c?.ex)) ? 100 : 50; return intIn(c?.lo, 1, top) && intIn(c?.hi, c?.lo, top); }, aiSwitch = v => v ? tx`On` : tx`Off`;
 /* the app's own settings, by the name the AI uses: what it is called here, where it is kept, how a value is read (null: it can't be that) and how it is shown */
 const AISET = {
   unit:['Weights', 'set/unit', v => ['lb','kg'].includes(v) ? v : null, v => v], lengths:['Body measurements', 'set/len', v => ['cm','in'].includes(v) ? v : null, v => tx(v)],
@@ -168,8 +168,8 @@ function aiOne(c, q, at0) {
     if (kind === 'body') { const m = c.item; if (!Object.hasOwn(BM, m) || !(c.weight > 0)) return null; const v = r1(m === 'weight' ? lbs(c.weight) : q.len === 'in' ? c.weight * 2.54 : c.weight), k = `body/${d}/${m}`, old = q.get(k); if (m === 'weight' ? v < 50 || v > 900 : v < 8 || v > 300) return null; if (old && !old[1] && Math.abs(old[0] - v) < .05) return null; put(k, [v]); const t = v => bShow(m, v) + ' ' + bUnit(m); return row(bm(m), fmtD(d), old ? t(old[0]) : '', t(v), {bare:!old}); }
     const L = S.logs.filter(l => l.d === d && (kind === 'lognote' || l.sets.some(s => s.ex === aiEx(c.ex)))); if (L.length !== 1) return null; const k = 'log/' + L[0].id, l = q.get(k);   // two on one day: it can't be sure which
     if (kind === 'lognote') { const t = T(c.value, 1000).trim(); if (t === (l.note || '')) return null; const old = l.note; l.note = t; put(k, l); return row(say(l.day), comma(fmtD(d), tx`Note`), old || tx`None`, t || tx`None`); }
-    const ex = aiEx(c.ex), s = intIn(c.sets, 1, 60) && l.sets.filter(s => s.ex === ex)[c.sets - 1], w = Math.abs(conv(s?.w ?? 0) - c.weight) < .13 && unit === S.unit ? s.w : r1(lbs(c.weight)); if (!s || !(c.weight >= 0) || w > MAXW || !intIn(c.lo, 1, 100) || (!w && !['bw','assist'].includes(EX(ex).k)) || (Math.abs(s.w - w) < .1 && s.r === c.lo)) return null;
-    const t = s => wl(ex, s.w) + ' × ' + s.r, old = t(s); if (loadOf(ex, w) < loadOf(ex, s.w) - .1 || c.lo < s.r) s.pr = ''; Object.assign(s, {w, r:c.lo}); put(k, l); return row(say(ex), comma(fmtD(d), tx`Set ${c.sets}`), old, t(s));
+    const ex = aiEx(c.ex), s = intIn(c.sets, 1, 60) && l.sets.filter(s => s.ex === ex)[c.sets - 1]; if (!s) return null; const w = Math.abs(conv(s.w) - c.weight) < .13 && unit === S.unit ? s.w : r1(lbs(c.weight)); if (!(c.weight >= 0) || w > MAXW || !intIn(c.lo, 1, s.t ? 86400 : 100) || (!w && !['bw','assist'].includes(EX(ex).k)) || (Math.abs(s.w - w) < .1 && (s.t || s.r) === c.lo)) return null;
+    const t = s => setOf(ex, s), old = t(s); if (loadOf(ex, w) < loadOf(ex, s.w) - .1 || c.lo < (s.t || s.r)) s.pr = ''; Object.assign(s, {w}, s.t ? {t:c.lo} : {r:c.lo}); put(k, l); return row(say(ex), comma(fmtD(d), tx`Set ${c.sets}`), old, t(s));
   }
   if (kind === 'plan' && c.id && !S.programs.some(p => p.id === c.id)) {   // a whole new one, next to the ones there are. All of it has to make sense, or none of it is shown
     const p = c.plan, D = objs(p?.days).map(d => ({name:T(d.name, 60).trim(), wd:null, items:objs(d.items).map(x => ({x, n:aiEx(x.ex)})).map(({x, n}) => n && intIn(x.sets, 1, 10) && aiRep(x) ? it(n, x.sets, x.lo, x.hi) : null)})), name = T(p?.name, 60).trim() || tx`New plan`;
@@ -211,7 +211,7 @@ const aiSig = d => d.name + '|' + d.items.map(x => x.ex).join('|');
 const aiDays = (m, days) => (m.days || []).map(([name, sig], i) => { if (days[i] && aiSig(days[i]) === sig) return i + 1; const at = f => days.flatMap((d, k) => f(d) ? [k + 1] : []), same = at(d => aiSig(d) === sig), named = at(d => d.name === name); return same.length === 1 ? same[0] : named.length === 1 ? named[0] : 0; });
 /* D: the days as the AI numbered them, new ones at the end. was: the days as they are now, to follow each one to its new place */
 function aiDraft(m) {
-  const pk = 'prog/' + m.pid, own = aiRead(pk), q = {pid:m.pid, at:m.at || 0, day:ymd(new Date(m.at || Date.now())), ate:m.day, unit:m.unit || S.unit, len:m.len || S.len, auto:m.auto, put:{}, ses:[], live:S.ses && S.ses.at === m.on ? S.ses.items.map(I => ({ex:I.ex, done:aiHas(I), left:I.sets.some(z => !z.done), n:I.sets.length, did:I.sets.filter(z => z.done).length})) : null, get:k => k === pk ? own : k in q.put ? clone(q.put[k]) : aiRead(k)};
+  const pk = 'prog/' + m.pid, own = aiRead(pk), q = {pid:m.pid, at:m.at || 0, day:ymd(new Date(m.at || Date.now())), ate:m.day, unit:m.unit || S.unit, len:m.len || S.len, auto:m.auto, put:{}, ses:[], live:S.ses && S.ses.at === m.on ? S.ses.items.map(I => ({ex:I.ex, done:aiHas(I), left:I.sets.some(z => !z.done), n:I.sets.length, did:I.sets.filter(z => z.done || z.run).length})) : null, get:k => k === pk ? own : k in q.put ? clone(q.put[k]) : aiRead(k)};
   q.was = own ? own.days.slice() : []; q.D = m.days ? aiDays(m, q.was).map(n => q.was[n - 1]) : q.was.slice(); return q;
 }
 function aiTry(m, all) {               // what these suggestions would do to things as they are now. One that is left out is worked out in a draft of its own
@@ -220,6 +220,18 @@ function aiTry(m, all) {               // what these suggestions would do to thi
     const open = q.live || S.ses?.items.map(I => ({ex:I.ex, left:I.sets.some(z => !z.done)})) || []; rows.forEach(r => { if (r.next) r.sub = open.some(x => x.ex === r.next && x.left) ? tx`Sets left today` : tx`Next time`; }); return {q, rows}; }, off = i => !!m.off?.includes(i), {q, rows} = run(off);
   if (all) L.forEach((_, i) => { if (!off(i)) return; const r = run(j => j > i || (j !== i && off(j))).rows.find(r => r.i === i); if (r) rows.push({...r, off:true}); });
   return {q, rows:rows.sort((a, b) => a.i - b.i)};
+}
+/* an exercise got another name, a is now b: puts that in something the assistant said. to: which names were a. Your own words (s, e) only when they are exactly it */
+const aiBag = t => norm(t).split(' ').sort().join(' ');
+const aiSwapN = (v, a, b, to, k, home) => typeof v === 'string' ? home ? v.split('|').map(s => homeEx(s.trim()) === a ? s.replace(a, () => b) : s).join('|') : v === a && [0,'ex','to','was','n','s','e','said'].includes(k) || (k === 'ex' || k === 'to') && v && to(v) ? b : v : Array.isArray(v) ? v.map(x => aiSwapN(x, a, b, to, 0)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => k.includes('|') ? [k.split('|').map(s => s === a ? b : s).join('|'), aiSwapN(x, a, b, to, 0)] : [k, aiSwapN(x, a, b, to, k, k === 'value' && v.kind === 'home')])) : v;
+/* before the name changes: what was suggested and not done yet, and what would put back what was, go by the new one. An answer still on its way gets it when it comes. Returns what puts that back.
+   merge: b was there already. A suggestion about one set, or about the open workout, can't be sure any more which of the two it means, so it is dropped */
+function aiNamed(a, b, merge) {
+  if (!AIS.talk.length) return () => {};
+  const F = ['ch','today','show','ses2'], J = m => aiJ(F.map(k => m[k])), was = AIS.talk.map(m => [m, clone(Object.fromEntries(F.filter(k => m[k]).map(k => [k, m[k]])))]), to = s => s === a || aiEx(s) === a, ren = [a, b], job = AIS.talk.find(m => m.at === AIS.job?.at);
+  AIS.talk.forEach(m => { if (merge) arr(m.ch).forEach(c => { if (c && (c.kind === 'fixset' || (c.day === 0 && ['reps','swap','remove'].includes(c.kind))) && [a, b].includes(aiEx(c.ex))) c.ex = ''; }); F.forEach(k => { if (m[k]) m[k] = aiSwapN(m[k], a, b, to, k); }); }); if (job) job.ren = [...(job.ren || []), ren];
+  aiSave(); const now = new Map(AIS.talk.map(m => [m, J(m)]));
+  return () => { was.forEach(([m, x]) => { if (AIS.talk.includes(m) && J(m) === now.get(m)) Object.assign(m, x); }); if (job?.ren) job.ren = job.ren.filter(x => x !== ren); aiSave(); };
 }
 const aiNth = I => { const L = S.ses.items.filter(x => x.ex === I.ex); return [L.indexOf(I), L.length]; };   // exercises can be skipped or added later, so never by place in the workout
 const AIWHY = 'Weight you chose with the assistant.';
@@ -230,7 +242,7 @@ function aiSesDo(q) {
     if (op === 'add') { mine(a.ex); s.items.push({...sesItem(a), add:1}); b.x.push([op, now(s.items.length - 1)]); return; }
     if (op === 'sets') {   // sets that are done stay. The rest go from the end, or more like the last one come
       const i = s.items.findIndex(I => I.ex === a && I.sets.some(z => !z.done)), I = s.items[i]; if (!I) return; const L = I.sets, cut = [], more = [];
-      while (L.length > to) { const k = L.findLastIndex(z => !z.done); if (k < 0) break; cut.push([k, L.splice(k, 1)[0]]); aiSets(i, k, -1); } while (L.length < to) { const l = L.at(-1); L.push({w:l.tw ?? l.w, tw:l.tw, r:l.r, x:0, done:0}); more.push(aiSetKey(L.at(-1))); }
+      while (L.length > to) { const k = L.findLastIndex(z => !z.done && !z.run); if (k < 0) break; cut.push([k, L.splice(k, 1)[0]]); aiSets(i, k, -1); } while (L.length < to) { const l = L.at(-1); L.push({w:l.tw ?? l.w, tw:l.tw, r:l.r, ...(l.t ? {t:l.t} : {}), x:0, done:0}); more.push(aiSetKey(L.at(-1))); }
       if (cut.length || more.length) b.x.push([op, [I.ex, ...aiNth(I)], cut, more, L.length]); return;
     }
     const i = s.items.findIndex(I => I.ex === a && !aiHas(I)), I = s.items[i]; if (!I) return;
@@ -242,7 +254,7 @@ function aiSesDo(q) {
   s.items.forEach(I => { const w = aims[I.ex], e = [I.ex, ...aiNth(I)]; if (w == null || I.sets.every(z => z.done) || (I.why === AIWHY && I.sets.every(z => z.done || z.tw === w))) return; b.y.push([e, I.why, I.alt, I.k, I.rw]); I.why = AIWHY; delete I.alt; if (I.k && !(EX(I.ex).k === 'assist' ? w > I.rw + .1 : w < I.rw - .1)) { delete I.k; delete I.rw; } I.sets.forEach((z, k) => { if (!z.done) { b.w.push([e, k, z.w, z.tw, w]); z.w = z.tw = w; } }); });
   return b.x.length || b.w.length ? b : null;
 }
-const aiSetKey = z => aiJ([z.w, z.r, z.x || 0, z.done ? 1 : 0]), aiSets = (i, k, by) => { const t = S.ses.last; if (t?.e === i && (t.s > k || (by > 0 && t.s === k))) t.s += by; };
+const aiSetKey = z => aiJ([z.w, z.r, z.x || 0, z.done ? 1 : 0, ...(z.t ? [z.t] : []), ...(z.run ? ['run'] : [])]), aiSets = (i, k, by) => { const t = S.ses.last; if (t?.e === i && (t.s > k || (by > 0 && t.s === k))) t.s += by; };
 const aiSlide = (i, by) => { const s = S.ses; if (s.cur > i || (by > 0 && s.cur === i)) s.cur += by; if (s.last && (s.last.e > i || (by > 0 && s.last.e === i))) s.last.e += by; };
 function aiSesBack(b) {
   const s = S.ses; if (!s || s.at !== b?.at) return; const find = ([ex, n, of]) => { const L = s.items.filter(I => I.ex === ex); return L.length === of ? L[n] : null; };
@@ -264,8 +276,8 @@ function aiDo(m) {
 /* what can still be put back: everything that is as the assistant left it. Workouts came or went since: which day is up is no longer its doing */
 const aiSame = m => arr(m.was).filter(([k, , now]) => k === 'set/next' && m.nx && m.nx !== paLogs() ? false : now?.h ? now.h === paHash(aiKey(k, aiRead(k))) : aiKey(k, aiRead(k)) === aiKey(k, now)), aiSesOn = m => !!m.ses2 && S.ses?.at === m.ses2.at;
 function aiBack(m) {
-  const L = aiSame(m), all = L.length === m.was.length; if (!L.length && !aiSesOn(m)) return; noUndo(); const last = k => /^(prog|food|own)\//.test(k) && L.find(x => x[0] === k)[1] == null;   // a new plan or food goes last, once nothing uses it any more
-  L.filter(([k]) => !last(k)).forEach(([k, v]) => aiWrite(k, v)); L.filter(([k]) => last(k)).forEach(([k]) => { const id = k.slice(5); if (k.startsWith('own/')) { if (!named().has(k.slice(4))) aiWrite(k, null); } else if (k.startsWith('food/')) { if (!Object.values(S.meals).some(L => L.some(e => e.f === id))) aiWrite(k, null); } else if (S.active !== id && S.ses?.pid !== id) aiWrite(k, null); });
+  const L = aiSame(m), all = L.length === m.was.length; if (!L.length && !aiSesOn(m)) return; noUndo(); const last = k => /^(prog|food|own|timed)\//.test(k) && L.find(x => x[0] === k)[1] == null;   // a new plan or food goes last, once nothing uses it any more
+  L.filter(([k]) => !last(k)).forEach(([k, v]) => aiWrite(k, v)); L.filter(([k]) => last(k)).forEach(([k]) => { const id = k.slice(5); if (/^(own|timed)\//.test(k)) { if (!named().has(aiCut(k)[1])) aiWrite(k, null); } else if (k.startsWith('food/')) { if (!Object.values(S.meals).some(L => L.some(e => e.f === id))) aiWrite(k, null); } else if (S.active !== id && S.ses?.pid !== id) aiWrite(k, null); });
   if (m.di && L.some(([k]) => k === 'prog/' + m.pid) && S.ses?.at === m.di[0] && S.ses.di === m.di[2]) S.ses.di = m.di[1]; aiSesBack(m.ses2); if (L.some(([k]) => k === 'set/active')) planTop();
   m.st = 'back'; m.was = m.ses2 = m.di = null; aiSettled(L); feel('tap'); if (L.some(([k]) => k.startsWith('log/'))) keepCopy(); if (!all) toast(tx`Put back`, tx`What you changed again since stays as it is`);
 }
@@ -296,6 +308,7 @@ async function aiRun(m, b) {
      if (AIS.job?.at !== m.at) return aiCall('ask/' + id, null, 'DELETE', pc).catch(() => {}); AIS.job.id = id; aiSave(); aiWait(); } catch (e) { if (AIS.job?.at === m.at) aiFail(e); }
 }
 function aiGot(r) {
+  arr(AIS.talk[0].ren).forEach(([a, b]) => { r = aiSwapN(r, a, b, s => aiBag(s) === aiBag(a)); });   // renamed while it was thinking
   if (AIS.talk[0].txt) return paGot(AIS.talk[0], r);
   const m = AIS.talk[0], ate1 = m.auto ? [] : objs(r.eaten).map(({food, from, q, unit, kcal, protein, carbs, fat, date, why}) => ({kind:'eat', food, from, q, unit, kcal, protein, carbs, fat, date, why})), day = {day:ymd(new Date(m.at)), ate:m.day}, L = [...(arr(r.plan?.days).length && !m.auto ? [{kind:'plan', plan:r.plan, id:uid(), why:''}] : []), ...r.changes.filter(c => !['plan','eat','past'].includes(c?.kind))].slice(0, 12).map(c => { if (c?.kind !== 'fixfood') return c; const {e, ...x} = c, d = aiDate(x.date, day, 1), f = d && aiNthF(x, d, m.ate); return f ? {...x, e:f.at} : null; }).concat(ate1.slice(0, 20), m.auto ? [] : paChange(paRead(r.past, m.q))), fits = L.map((c, i) => aiTry({...m, ch:L.slice(0, i + 1)}).rows.some(x => x.i === i)), ch = fits.includes(true) ? L.flatMap((c, i) => fits[i] ? [c] : c?.kind === 'addday' ? [{kind:'addday'}] : []) : [];   // a plan only comes from its own place in the answer, with a number made here
   if (!m.auto) coGot(m, r); Object.assign(m, {st:'', text:T(r.reply, 4000), ch, miss:ate1.length - L.filter((c, i) => c?.kind === 'eat' && fits[i]).length}); m.seen = S.ui.page === 'ai' ? 1 : 0; AIS.job = null; delete m.ate; delete m.need; aiSave(); feel('pick'); redrawLater();
@@ -312,7 +325,7 @@ function aiWait() {
 /* a finished workout is looked at by itself. Not the samples */
 const aiAfter = ses => { if (aiOn() && !['hand','free'].includes(AIS.who) && AIS.auto && !S.ui.demo && !AIS.talk.some(m => m.ses === ses.ses && m.sum === ses.sum && m.st !== 'bad')) aiAsk(zh() ? '看一下我刚练完的这次训练：和之前比怎么样，下次要不要调整？' : 'Look at the workout I just finished: how does it compare, and should anything change next time?', ses); };
 /* the same workout, saved again after an undo, is not asked about twice */
-const aiSes = () => ({ses:S.ses.at, sum:JSON.stringify(S.ses.items.map(i => [i.ex, i.sets.filter(z => z.done).map(z => [z.w, z.r, z.x])])) + S.ses.note});
+const aiSes = () => ({ses:S.ses.at, sum:JSON.stringify(S.ses.items.map(i => [i.ex, i.sets.filter(z => z.done).map(z => [z.w, z.t || z.r, z.x])])) + S.ses.note});
 const aiUndone = () => { const m = AIS.talk[0]; if (AIS.job && m?.auto && m.ses === S.ses?.at) A.aiStop(); };
 
 /* ---------- screens ---------- */

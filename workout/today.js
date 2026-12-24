@@ -27,7 +27,7 @@ Object.keys(CON).forEach(k => { AISET[k] = [CON[k], 'me/' + k, v => { const x = 
 /* ---------- what goes with a question ---------- */
 const COP = [[/胸|chest|pec|bench|卧推/i, ['Chest']], [/背|back|lat\b|lats|划船|引体/i, ['Back']], [/肩|三角肌|shoulder|delt/i, ['Shoulders','Rear delts']], [/手臂|胳膊|臂围|\barms?\b/i, ['Biceps','Triceps']], [/二头|bicep/i, ['Biceps']], [/三头|拜拜肉|tricep/i, ['Triceps']], [/腹|马甲线|核心|\babs?\b|core/i, ['Abs']], [/腰|lower back/i, ['Lower back']], [/腿|下肢|下半身|下身|深蹲|\blegs?\b|squat|lower body/i, ['Quads','Hamstrings','Glutes','Calves']], [/股四|quad/i, ['Quads']], [/腘绳|股二|大腿后|hamstring/i, ['Hamstrings']], [/臀|屁股|glute|\bbutt\b/i, ['Glutes']], [/小腿|calf|calves/i, ['Calves']], [/前臂|forearm|握力|grip/i, ['Forearms']], [/斜方|trap/i, ['Back']], [/推的|推日|练推|推力|\bpush\b/i, ['Chest','Shoulders','Triceps']], [/拉的|拉日|练拉|拉力|\bpull\b/i, ['Back','Biceps']], [/全身|full body/i, ['Quads','Hamstrings','Chest','Back','Shoulders']], [/上肢|上半身|上身|upper body/i, ['Chest','Back','Shoulders','Biceps','Triceps']]];
 const coParts = q => [...new Set(COP.flatMap(([re, L]) => re.test(q) ? L : []))];
-const coCan = n => { const t = fact(EX(n)).t; return t !== 's' && t !== 'c'; };   // sets and reps make sense for it
+const coCan = n => fact(EX(n)).t !== 's';   // it can be logged
 /* the app's own exercises for what the question is about, the ones they use first */
 function coLib(q, nm) {
   const P0 = coParts(q); if (!P0.length) return ''; const n = Math.max(10, Math.ceil(48 / P0.length));
@@ -35,7 +35,7 @@ function coLib(q, nm) {
 }
 /* counted here, because an AI miscounts. A set counts half for the muscles that help */
 function coWeek() {
-  const v = {}, add = L => L.forEach(s => { const e = EX(s.ex), f = fact(e); v[e.m] = (v[e.m] || 0) + 1; new Set(f.h.map(m => HOME_M[m] || m)).forEach(m => { if (m !== e.m) v[m] = (v[m] || 0) + .5; }); });
+  const v = {}, add = L => L.filter(s => tUnit(s.ex) !== 60).forEach(s => { const e = EX(s.ex), f = fact(e); v[e.m] = (v[e.m] || 0) + 1; new Set(f.h.map(m => HOME_M[m] || m)).forEach(m => { if (m !== e.m) v[m] = (v[m] || 0) + .5; }); });
   S.logs.forEach(l => { if (l.d >= back1(6)) add(l.sets); }); if (S.ses) add(live0()); return v;
 }
 function coAbout() {
@@ -43,7 +43,7 @@ function coAbout() {
   return ['\nABOUT THEM: ' + Object.keys(CON).map(k => `${k}: ${coMe(k) ? coMe(k) + (k === 'goal' || k === 'eating' ? ` (told on ${S.me[k][1]})` : '') : 'not told'}`).join('; ') + '.', `Workouts logged: ${S.logs.length}, ${S.logs.filter(l => l.d >= back1(27)).length} of them in the last 4 weeks.${T0.length ? ` They usually take ${Math.round(T0[T0.length >> 1])} minutes.` : ''}${days >= 10 ? ` Body weight: ${z.v > a.v ? '+' : ''}${r1((z.v - a.v) / days * 7)} ${S.unit} a week over the last ${Math.round(days)} days.` : ''}`,
     'SETS PER MUSCLE, last 7 days (helping counts half), weekly goal in the app, last trained: ' + MUSCLES.map(m => { const d = lastTrained(m); return `${m} ${v[m] || 0} of ${target(m)}, ${d ? daysAgo(d) + ' days ago' : 'never'}`; }).join('; ') + '.'];
 }
-const coTold = m => m.today ? '\n[The workout you gave: ' + m.today.L.map(x => `${x.ex} ${x.sets}x${x.lo}-${x.hi}${m.today.off?.includes(x.ex) ? ' (they left it out)' : ''}`).join(', ') + ']' : m.show ? '\n[The exercises you showed: ' + m.show.map(x => x.n).join(', ') + ']' : '';
+const coTold = m => m.today ? '\n[The workout you gave: ' + m.today.L.map(x => `${x.ex} ${x.sets}x${x.lo}-${x.hi}${aiU(x.ex)}${m.today.off?.includes(x.ex) ? ' (they left it out)' : ''}`).join(', ') + ']' : m.show ? '\n[The exercises you showed: ' + m.show.map(x => x.n).join(', ') + ']' : '';
 
 /* ---------- reading the answer ---------- */
 function coGot(m, r) {
@@ -55,10 +55,10 @@ function coGot(m, r) {
 
 /* ---------- the workout for today ---------- */
 const coOn = t => t.L.filter(x => !t.off?.includes(x.ex));
-const coMin = L => Math.max(5, Math.round((L.reduce((a, x) => a + x.sets * (45 + (restOf(x.ex) || 90)), 0) + L.length * 90) / 300) * 5);   // 45 s for a set, the rest you have set, and a minute and a half to get to the next exercise
+const coMin = L => Math.max(5, Math.round((L.reduce((a, x) => a + x.sets * ((tUnit(x.ex) * x.lo || 45) + (tUnit(x.ex) === 60 ? 0 : restOf(x.ex) || 90)), 0) + L.length * 90) / 300) * 5);   // 45 s for a set or the time it takes, the rest you have set, and a minute and a half to get to the next exercise
 const coDay = m => { const D = P().days, i = m.pid === P().id && m.today.day ? aiDays(m, D)[m.today.day - 1] - 1 : -1, on = new Set(coOn(m.today).map(x => EX(x.ex).m)); return D[i]?.items.every(x => on.has(EX(x.ex).m)) ? i : -1; };   // it only counts as that day when it trains everything that day does, or the rest would be skipped
 const coLoad = x => { const g = suggest(x.ex, x.lo, x.hi, x.sets), R = !S.ui.demo && rec(x.ex).good.length;   // the samples go when it starts, and their weights with them
-   return comma(tx`${x.sets} × ${x.lo} to ${x.hi} reps`, R ? wl(x.ex, g.w) : tx`first time, start light`); };
+   return comma(aiSrl(x), R ? tUnit(x.ex) && !g.w ? '' : wl(x.ex, g.w) : tUnit(x.ex) === 60 ? '' : tx`first time, start light`); };
 function coToday(m, n) {
   const t = m.today; if (!t) return m.lost0 ? `<p class="note">${tx`Couldn’t lay out this workout. Ask again, or say it another way.`}</p>` : '';
   const L = coOn(t), i = coDay(m), now = t.at && S.ses?.at === t.at, did = t.at && !now, live = S.ses && !now;
@@ -73,8 +73,8 @@ function coGo(m) {
   const away = S.ui.away, own0 = S.custom, n0 = dayMoves.length; let back, told; t.at = S.ses ? S.ses.at : Date.now(); if (S.ses) t.in = 1; if (!aiSave()) { delete t.at; delete t.in; return toast(tx`Nothing was changed`, tx`This phone is out of room. Free some up, then try again.`); }
   if (m.ch?.length && !m.st) { const {rows} = aiTry(m); if (rows.length && rows.every(r => r.me && r.bare)) { aiDo(m); told = m.st === 'done'; } }   // what you said about yourself in the same breath. Only what wasn't told before: changing an answer takes its own tap
   if (S.ses) {   // the sets that are done stay where they are, and so does the rest that is running
-    const s = S.ses, was = s.items.slice(), {cur, sel, last, own, day, pid, di, prog} = s, lastI = last && was[last.e], has = was.filter(aiHas), gone = has.filter(I => !I.sets.some(z => z.done) && !L.some(y => y.ex === I.ex)), keep = has.filter(I => !gone.includes(I)), warm0 = s.warm, got0 = s.got, sets0 = was.map(I => I.sets), lastZ = lastI?.sets[last.s], same = i >= 0 && pid === P().id && di === i, add = items().filter(x => !keep.some(I => I.ex === x.ex)).map(x => ({...x, add:1})), rest = restBack(), at = I => I && s.items.includes(I) && I.sets.includes(lastZ) ? {e:s.items.indexOf(I), s:I.sets.indexOf(lastZ)} : null;
-    keep.forEach(I => { const x = L.find(y => y.ex === I.ex), did = I.sets.filter(z => z.done).length; let more = x ? x.sets - did : 0; I.sets = I.sets.filter(z => z.done || more-- > 0); const z = I.sets.at(-1); while (more-- > 0) I.sets.push({w:z.w, tw:z.tw ?? z.w, r:z.r, x:0, done:0}); });   // as many sets as it says now, never fewer than are done
+    const s = S.ses, was = s.items.slice(), {cur, sel, last, own, day, pid, di, prog} = s, lastI = last && was[last.e], has = was.filter(aiHas), gone = has.filter(I => !I.sets.some(z => z.done || z.run) && !L.some(y => y.ex === I.ex)), keep = has.filter(I => !gone.includes(I)), warm0 = s.warm, got0 = s.got, sets0 = was.map(I => I.sets), lastZ = lastI?.sets[last.s], same = i >= 0 && pid === P().id && di === i, add = items().filter(x => !keep.some(I => I.ex === x.ex)).map(x => ({...x, add:1})), rest = restBack(), at = I => I && s.items.includes(I) && I.sets.includes(lastZ) ? {e:s.items.indexOf(I), s:I.sets.indexOf(lastZ)} : null;
+    keep.forEach(I => { const x = L.find(y => y.ex === I.ex), did = I.sets.filter(z => z.done || z.run).length; let more = x ? x.sets - did : 0; I.sets = I.sets.filter(z => z.done || z.run || more-- > 0); const z = I.sets.at(-1); while (more-- > 0) I.sets.push({w:z.w, tw:z.tw ?? z.w, r:z.r, ...(z.t ? {t:z.t} : {}), x:0, done:0}); });   // as many sets as it says now, never fewer than are done
     if (gone.length) s.warm = [...(warm0 || []), ...gone.flatMap(I => I.warm.filter(z => z.done).map(z => ({ex:I.ex, w:z.w, r:z.r, done:1})))];   // only warmed up for: that stays in the log, the exercise goes
     s.items = [...keep, ...add]; if (!same) Object.assign(s, {day:keep.length ? T(say(day) + ' + ' + t.n) : d ? d.name : t.n, pid:d && !keep.length ? P().id : '', di:keep.length ? -1 : i, prog:d && !keep.length ? P().name : ''}); s.last = at(lastI); s.own = 1; s.got = [...(got0 || []), m.at]; s.sel = null; s.cur = Math.max(0, s.items.findIndex(I => I.sets.some(z => !z.done))); if (last && !s.last) S.restEnd = 0;
     back = () => { if (S.ses !== s) return; const more = s.items.filter(I => !was.includes(I) && aiHas(I)); was.forEach((I, k) => { I.sets = [...sets0[k], ...I.sets.filter(z => z.done && !sets0[k].includes(z))]; }); s.items = [...was, ...more]; if (warm0) s.warm = warm0; else delete s.warm; Object.assign(s, {day, pid, di, prog}); daySince(s, n0); s.last = at(lastI) || s.last; s.own = own; s.sel = sel; s.cur = clamp(cur, 0, s.items.length - 1); rest(); if (!more.length) { delete t.at; delete t.in; if (got0) s.got = got0; else delete s.got; } }; undoable(tx`In this workout now`, () => {

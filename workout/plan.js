@@ -50,7 +50,7 @@ const LOODD = /balance board|scapular|rope climb|london bridge|slid(e|er|ing)\b|
 const loBars = (e, o) => o.hurt.some(k => LOBAD[k][1](e, fact(e)));
 /* the ones you do, then the common ones, then the rest of the library, only plain strength work */
 function loPool(m, o) {
-  const own = new Set(exAll().map(e => e.n)), L = libFind('', m, '').L.filter(e => { const f = fact(e); return coCan(e.n) && (!o.only || o.only.includes(e.n)) && (own.has(e.n) || (!f.t && f.l < 3)) && !(o.gear && !o.gear.includes(f.e)) && !loBars(e, o) && !o.skip?.includes(e.n) && !o.no?.some(r => new RegExp(r, 'i').test(e.n)) && !LOODD.test(e.n) && !(o.fresh && !rec(e.n).good.length && LOHARD.test(e.n)); }), first = e => rec(e.n).good.length ? 0 : own.has(e.n) ? 1 : 2, easy = e => o.fresh && !rec(e.n).good.length ? ['mach','plate','cable','smith'].includes(fact(e).e) ? 0 : 1 : 0;
+  const own = new Set(exAll().map(e => e.n)), L = libFind('', m, '').L.filter(e => { const f = fact(e); return coCan(e.n) && tUnit(e.n) !== 60 && (!o.only || o.only.includes(e.n)) && (own.has(e.n) || (!f.t && f.l < 3)) && !(o.gear && !o.gear.includes(f.e)) && !loBars(e, o) && !o.skip?.includes(e.n) && !o.no?.some(r => new RegExp(r, 'i').test(e.n)) && !LOODD.test(e.n) && !(o.fresh && !rec(e.n).good.length && LOHARD.test(e.n)); }), first = e => rec(e.n).good.length ? 0 : own.has(e.n) ? 1 : 2, easy = e => o.fresh && !rec(e.n).good.length ? ['mach','plate','cable','smith'].includes(fact(e).e) ? 0 : 1 : 0;
   return L.map((e, i) => [first(e) + easy(e) * 1.5, i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
 }
 function loPick(o, n) {

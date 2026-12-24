@@ -26,7 +26,7 @@ const swapSheet = () => {
 };
 swapSheet.out = 1;
 /* live: in the workout, where a machine can be taken. used: what is on that day already */
-const openSwap = (cb, n, used, live) => { openPick(cb, EX(n).m); if (!coCan(n)) return; PK.sw = {n, used, live, busy:0, hurt:swKnown(), where:swWhere()}; sheet(swapSheet); };
+const openSwap = (cb, n, used, live) => { openPick(cb, EX(n).m); if (!coCan(n) || tUnit(n) === 60) return; PK.sw = {n, used, live, busy:0, hurt:swKnown(), where:swWhere()}; sheet(swapSheet); };
 Object.assign(A, {
   swWhy({k}) { const w = PK.sw; if (!k) { w.busy = 0; w.hurt = swKnown(); } else if (k === 'busy') w.busy = w.busy ? 0 : 1; else w.hurt = w.hurt.includes(k) ? w.hurt.filter(x => x !== k) : [...w.hurt, k]; feel('pick'); },
   swWhere({k}) { PK.sw.where = S.ui.sww = k; feel('pick'); },
@@ -37,11 +37,12 @@ Object.assign(A, {
   itSwap(x) { const L = D(x).items, i = +x.i, o = L[i], day = D(x), p = P(), one = Q => Q.filter(y => y.ex === o.ex || y.was === o.ex).length === 1; openSwap(n => { if (L[i] !== o) return; const s = S.ses, sure = one(L) && s?.pid === p.id && p.days[s.di] === day && s.day === day.name && p.days.filter(d => d.name === day.name).length === 1 && one(s.items); L[i] = it(n, o.sets, ...range(n)); const k = sure ? s.items.findIndex(I => I.ex === o.ex && !I.was && !I.add && !I.two && !I.cut && !aiHas(I)) : -1; if (k >= 0) { s.items[k] = sesItem(it(n, s.items[k].sets.length, ...range(n))); toast(tx`Changed in this workout too`); } }, o.ex, L.map(y => y.ex)); },
   /* the sets already done stay with the exercise they were done on, the rest go to the new one. */
   sesSwap(x) { const s = S.ses, I = s.items[+x.e]; if (I.sets.every(z => z.done)) return toast(tx`This one is done`, tx`Add an exercise if you want to do more`); openSwap(n => {
-    const e = s.items.indexOf(I); if (S.ses !== s || e < 0) return; const all = I.sets, did = all.filter(z => z.done), left = all.length - did.length, {cur, sel} = s, N = {...sesItem(it(n, left, I.lo, I.hi)), ...swapOf(I, did.length)}; s.own = 1;
-    if (!did.length) { const w = (I.warm || []).filter(z => z.done); if (w.length) s.warm = [...(s.warm || []), ...w.map(z => ({ex:I.ex, w:z.w, r:z.r, done:1}))]; noUndo(); s.items[e] = N; return; }
+    const e = s.items.indexOf(I); if (S.ses !== s || e < 0) return; const all = I.sets, did = all.filter(z => z.done), left = all.length - did.length, run = all.some(z => z.run && !z.done), same = tUnit(n) === tUnit(I.ex), {cur, sel} = s, N = {...sesItem(same ? it(n, left, I.lo, I.hi) : it(n, tUnit(n) === 60 ? 1 : tUnit(I.ex) === 60 ? 3 : left, ...range(n))), ...swapOf(I, did.length)}, size = N.sets.length; s.own = 1;   // counted another way: the usual range of that one
+    if (!did.length) { const w0 = s.warm, w = warmDid(I); if (w.length) s.warm = [...(w0 || []), ...w]; s.items[e] = N; if (!w.length && !run) return noUndo();
+      undoable('', () => { const k = s.items.indexOf(N); if (S.ses !== s || k < 0 || aiHas(N)) return; s.items[k] = I; if (w0) s.warm = w0; else delete s.warm; }); return toast(tx`Exercise swapped`, keptT(I, 0, run), 1); }
     keepLast(() => { I.sets = did; s.items.splice(e + 1, 0, N); }); if (cur === e) s.sel = null; if (cur >= e) s.cur++;
-    undoable(tx`Exercise swapped`, () => { const k = s.items.indexOf(N); if (S.ses !== s || k < 0 || aiHas(N)) return; let by = N.sets.length - left; keepLast(() => { s.items.splice(k, 1); I.sets = [...all, ...I.sets.filter(z => !all.includes(z))]; });
-      for (; by > 0; by--) { const {w, tw, r} = I.sets.at(-1); I.sets.push({w, tw, r, x:0, done:0}); } for (; by < 0 && !I.sets.at(-1).done; by++) I.sets.pop();   // a set added or taken off since stays that way
-      if (s.cur === k) { s.cur = k - 1; s.sel = cur === e ? sel : null; } else if (s.cur > k) s.cur--; });
+    undoable('', () => { const k = s.items.indexOf(N); if (S.ses !== s || k < 0 || aiHas(N)) return; let by = N.sets.length - size; keepLast(() => { s.items.splice(k, 1); I.sets = [...all, ...I.sets.filter(z => !all.includes(z))]; });
+      for (; by > 0; by--) { const {w, tw, r, t} = I.sets.at(-1); I.sets.push({w, tw, r, ...(t ? {t} : {}), x:0, done:0}); } for (; by < 0 && !I.sets.at(-1).done; by++) I.sets.pop();   // a set added or taken off since stays that way
+      if (s.cur === k) { s.cur = k - 1; s.sel = cur === e ? sel : null; } else if (s.cur > k) s.cur--; }); toast(tx`Exercise swapped`, keptT(I, did.length, run), 1);
   }, I.ex, s.items.map(y => y.ex), 1); }
 });

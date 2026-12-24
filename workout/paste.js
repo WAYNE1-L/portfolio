@@ -38,18 +38,18 @@ function paBody(m) {
 }
 
 /* ---------- reading the answer ---------- */
-/* "100x5, 100x5": every set, or null when one of them makes no sense */
+/* "100x5, 100x5", or "0x45s, 0x30min": every set as [weight, reps, seconds], or null when one of them makes no sense */
 function paSets(s) {
-  const L = T(s, 3000).normalize('NFKC').split(/[,;、]/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+)$/i); return m && +m[2] >= 1 && +m[2] <= 500 ? [r1(+m[1]), +m[2]] : null; });
+  const L = T(s, 3000).normalize('NFKC').split(/[,;、]/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(s|min)?$/i), v = +m?.[2], t = m?.[3] && Math.round(v * (/m/i.test(m[3]) ? 60 : 1)); return !m ? null : m[3] ? t >= 1 && t <= 86400 ? [r1(+m[1]), 1, t] : null : intIn(v, 1, 500) ? [r1(+m[1]), v] : null; });
   return L.includes(null) || L.length > 40 ? null : L;
 }
 /* kept short, because it stays with the answer. d: day, n: name, it: exercises. s: the words for it, e: what the AI makes of them, u: unit, z: sets, h: warm-up, odd: a weight that isn't in the text */
 function paRead(L, text) {
   const t = T(text, 1e5).normalize('NFKC'), nums = new Set((t.match(/\d+(?:\.\d+)?/g) || []).map(Number)), words = /[一二两三四五六七八九十百半]\s*(多)?\s*(公斤|千克|斤|磅|kg|lb)/i.test(t); let bad = 0;
   const years = new Set(t.match(/(?<!\d)(19|20)\d\d(?=\s*[-/.年])/g) || []), out = objs(L).slice(0, 60).flatMap(w => {
-    const d = T(w.date).replace(/-/g, ''), Q = objs(w.items), it = Q.slice(0, 40).flatMap(x => { const z = paSets(x.sets), h = paSets(x.warm) || [], s = T(x.said, 60).trim(), e = T(x.ex, 60).trim(), u = PAU[x.unit] ? x.unit : ''; if (!z?.length || !(s || e) || [...z, ...h].some(([v]) => v * (PAU[u] || LB) > MAXW)) return [];
+    const d = T(w.date).replace(/-/g, ''), Q = objs(w.items), it = Q.slice(0, 40).flatMap(x => { const z = paSets(x.sets), h = paSets(x.warm) || [], s = T(x.said, 60).trim(), e = T(x.ex, 60).trim(), u = PAU[x.unit] ? x.unit : ''; if (!z || !(z.length || h.length) || !(s || e) || [...z, ...h].some(([v]) => v * (PAU[u] || LB) > MAXW)) return [];
       return [{s:s || e, e:e || s, u, z, ...(h.length ? {h} : {}), ...(T(x.why).trim() ? {why:T(x.why, 160).trim()} : words || [...z, ...h].every(([v]) => !v || nums.has(v)) ? {} : {odd:1})}]; });
-    if (!/^\d{8}$/.test(d) || ymd(toDate(d)) !== d || d > today() || d < '19700101' || !it.length) { bad++; return []; }
+    if (!/^\d{8}$/.test(d) || ymd(toDate(d)) !== d || d > today() || d < '19700101' || !it.some(x => x.z.length)) { bad++; return []; }
     return [{d, n:T(w.name, 60).replace(/\s+/g, ' ').trim(), t:T(w.note, 1000).trim(), it, x:Q.length - it.length, ...(years.size && !years.has(d.slice(0, 4)) ? {yr:1} : {})}];
   });
   return {L:out, bad:bad + Math.max(0, objs(L).length - 60)};
@@ -65,17 +65,18 @@ const paKey = x => x.s + '|' + (paEx(x) || x.e);   // the same words can mean tw
 function paEx(x, fix) {
   const has = n => n && (exAll().some(e => e.n === n) || LX.get(n)?.m) ? n : '', {cn, en} = paFind(); return (fix && has(fix[paKey(x)])) || has(x.s) || cn.get(paK(x.s)) || en(x.s) || has(x.e) || cn.get(paK(x.e)) || en(x.e) || '';
 }
-const paSig = L => L.map(s => s.ex + ' ' + s.w.toFixed(2) + ' ' + s.r).sort().join('|');
+const paSig = L => L.map(s => s.ex + ' ' + s.w.toFixed(2) + ' ' + s.r + (s.t ? ' ' + s.t : '')).sort().join('|');
 function aiPast(c, q) {
-  const own = new Map(), map = new Map(), days = new Map(), seen = new Set(), U = c.unit || q.unit, bare = new Map(); let had = 0; S.logs.forEach(l => { if (!l.id.startsWith('sample-')) days.set(l.d, [...(days.get(l.d) || []), l]); });
-  c.L.forEach(w => w.it.forEach(x => { const k = paKey(x); bare.set(k, (bare.get(k) ?? true) && x.z.every(([v]) => !v)); }));
+  const own = new Map(), map = new Map(), days = new Map(), seen = new Set(), U = c.unit || q.unit, bare = new Map(), used0 = named(); let had = 0; S.logs.forEach(l => { if (!l.id.startsWith('sample-')) days.set(l.d, [...(days.get(l.d) || []), l]); });
+  c.L.forEach(w => w.it.forEach(x => { const k = paKey(x); bare.set(k, (bare.get(k) ?? true) && [...x.z, ...(x.h || [])].every(([v]) => !v)); }));
   const ex = x => { const k = paKey(x), n = paEx(x, c.fix); let e = n ? EX(n) : own.get(k); if (!e) { e = {...guessEx(x.e, bare.get(k)), n:[...own.values()].some(o => o.n === x.s) ? T(`${x.s} (${x.e})`, 60) : x.s}; own.set(k, e); } if (!map.has(k)) map.set(k, {k, s:x.s, ex:e.n, m:e.m, nw:!n}); return e; };
   const W = c.L.flatMap((w, j) => {
-    const it = w.it.map(x => ({...x, x:ex(x)})), lb = (x, L) => L.map(([v, r]) => ({ex:x.x.n, w:r1(v * PAU[x.u || U]), r})), sets = it.flatMap(x => lb(x, x.z)), warm = it.flatMap(x => lb(x, x.h || [])), sig = w.d + paSig(sets), same = days.get(w.d) || [];
+    const it = w.it.map(x => ({...x, x:ex(x)})), lb = (x, L) => L.map(([v, r, t]) => ({ex:x.x.n, w:r1(v * PAU[x.u || U]), r, ...(t ? {t} : {})})), sets = it.flatMap(x => lb(x, x.z)), warm = it.flatMap(x => lb(x, x.h || [])), sig = w.d + paSig(sets), same = days.get(w.d) || [];
     if (seen.has(sig) || same.some(l => w.d + paSig(l.sets) === sig)) { had++; return []; } seen.add(sig);
     return [{j, d:w.d, n:w.n || 'Workout', note:w.t, x:w.x, yr:w.yr, it, sets, warm, dup:same.some(l => l.sets.some(s => sets.some(z => z.ex === s.ex)))}]; });
-  W.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.j - a.j); W.forEach(w => w.on = c.sw?.[w.j] ?? !(w.dup && W.length > 1)); const on = W.filter(w => w.on), used = new Set(on.flatMap(w => w.sets.map(s => s.ex)));
+  W.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.j - a.j); W.forEach(w => w.on = c.sw?.[w.j] ?? !(w.dup && W.length > 1)); const on = W.filter(w => w.on), used = new Set(on.flatMap(w => [...w.sets, ...w.warm].map(s => s.ex)));
   own.forEach(e => { if (used.has(e.n)) q.put['own/' + e.n] = e; });
+  Object.entries(onlyTimed(on.flatMap(w => [...w.sets, ...w.warm]), used0)).forEach(([n, u]) => { q.put['timed/' + n] = u; });
   on.forEach(w => { let id = `a-${q.at.toString(36)}-w${w.j}`; while (S.logs.some(l => l.id === id)) id += 'x'; (q.fresh ??= new Set()).add('log/' + id); q.put['log/' + id] = {id, d:w.d, day:w.n, note:w.note, ...(w.warm.length ? {warm:w.warm} : {}), sets:w.sets.map(s => ({...s, x:0, pr:''}))}; });
   /* the newest one was a day of the plan: the next day is up, as when you log it by hand */
   const top = on[0], D = P().days, i = top && !('set/active' in q.put || 'prog/' + q.pid in q.put) && !S.logs.some(l => !l.id.startsWith('sample-') && l.d > top.d) ? D.findIndex(d => d.name === top.n) : -1; if (i >= 0) q.put['set/next'] = i + 1;
@@ -101,9 +102,9 @@ const paBusy = m => (m.txt.length > 1 ? tx`Sorting out part ${m.k + 1} of ${m.tx
 /* ---------- screens ---------- */
 const paKg = (e, v, u) => { const t = v + ' ' + tx(u); return e.k === 'bw' ? v ? '+' + t : say('bodyweight') : e.k === 'assist' ? say(t + ' assist') : e.k === 'db' ? say(t + ' each') : t; };
 /* sets as they were written, the same ones in a row together: 100 kg × 5, 5 sets */
-const paTxt = (x, L, U) => L.reduce((R, [v, r]) => { const a = R.at(-1); if (a && a[0] === v && a[1] === r) a[2]++; else R.push([v, r, 1]); return R; }, []).map(([v, r, n]) => `<span>${esc(paKg(x.x, v, x.u || U))} × ${r}${n > 1 ? `<small>${aiNs(n)}</small>` : ''}</span>`).join('');
-const paWarn = x => x.odd ? tx`This weight isn’t in your text. Check it.` : !['bw','assist'].includes(x.x.k) && x.z.some(([v]) => !v) ? tx`No weight written, so it is logged as 0.` : '';
-const paDay = (w, U) => `<div class="pad">${w.it.map(x => { const bad = paWarn(x); return `<p><b>${esc(say(x.x.n))}</b>${paTxt(x, x.z, U)}${x.h ? `<small>${tx`Warm-up`}: ${x.h.map(([v, r]) => esc(paKg(x.x, v, x.u || U)) + ' × ' + r).join(zh() ? '，' : ', ')}</small>`.replace(': ', zh() ? '：' : ': ') : ''}${x.why ? `<small>${esc(x.why)}</small>` : ''}${bad ? `<small class="paw">${bad}</small>` : ''}</p>`; }).join('')}${w.note ? `<p><small>${esc(w.note)}</small></p>` : ''}</div>`;
+const paTxt = (x, L, U) => L.reduce((R, [v, r, t = 0]) => { const a = R.at(-1); if (a && a[0] === v && a[1] === r && a[3] === t) a[2]++; else R.push([v, r, 1, t]); return R; }, []).map(([v, r, n, t]) => `<span>${t && !v ? '' : esc(paKg(x.x, v, x.u || U)) + ' × '}${t ? dur(t) : r}${n > 1 ? `<small>${aiNs(n)}</small>` : ''}</span>`).join('');
+const paWarn = x => x.odd ? tx`This weight isn’t in your text. Check it.` : !['bw','assist'].includes(x.x.k) && x.z.some(([v, , t]) => !v && !t) ? tx`No weight written, so it is logged as 0.` : '';
+const paDay = (w, U) => `<div class="pad">${w.it.map(x => { const bad = paWarn(x); return `<p><b>${esc(say(x.x.n))}</b>${paTxt(x, x.z, U)}${x.h ? `<small>${tx`Warm-up`}: ${x.h.map(([v, r, t]) => (t && !v ? '' : esc(paKg(x.x, v, x.u || U)) + ' × ') + (t ? dur(t) : r)).join(zh() ? '，' : ', ')}</small>`.replace(': ', zh() ? '：' : ': ') : ''}${x.why ? `<small>${esc(x.why)}</small>` : ''}${bad ? `<small class="paw">${bad}</small>` : ''}</p>`; }).join('')}${w.note ? `<p><small>${esc(w.note)}</small></p>` : ''}</div>`;
 const paT = w => comma(fmtD(w.d), say(w.n)), paN = w => { const n = new Set(w.sets.map(s => s.ex)).size; return tx`${n === 1 ? tx`${n} exercise` : tx`${n} exercises`} and ${w.sets.length} sets`; };
 /* what is kept once it is done */
 const paShort = p => { const on = p.W.filter(w => w.on); return {on:on.length, S:on.slice(0, 5).map(w => [paT(w), paN(w), names(w.sets.map(s => s.ex))])}; };

@@ -7,14 +7,14 @@ IC.rcpt = '<path d="M5.500 3.500h13v17l-2.200-1.500-2.100 1.500-2.200-1.500-2.20
 const ONE_DB = /Pullover|Goblet|Plie|Overhead Tricep|Seated Triceps Press|Single Dumbbell|Vertical Swing|Halo|Figure 8|Pass Between|Pirate|Sumo High Pull|Close-Grip Dumbbell|Pistol Squat|Seated Box Jump|Calf Raise On A|^Open Palm|Plyo Kettlebell|Lunge Pass/, twoDb = n => EX(n).k === 'db' && !(LX.has(n) && ONE_DB.test(n));   // not for exercises you made: a name like these can be done with two
 /* weights are kept in pounds with two decimals. One that was typed in kilos goes back to those kilos first, one typed in pounds stays as it is, and only the result is rounded */
 const exact = lb => { const kg = Math.round(lb / LB * 4) / 4, was = Math.abs(kg * LB - lb) < .006; return S.unit === 'kg' ? was ? kg : lb / LB : was && lb * 4 % 1 ? kg * LB : lb; };
-const moved = s => ['bw','assist'].includes(EX(s.ex).k) ? 0 : exact(s.w) * s.r * (twoDb(s.ex) ? 2 : 1);
+const moved = s => s.t || ['bw','assist'].includes(EX(s.ex).k) ? 0 : exact(s.w) * s.r * (twoDb(s.ex) ? 2 : 1);
 const big = v => v.toLocaleString('en-US');
 /* friends don't know what your Day 1 is, and it may have gone another way than planned, so it says what was trained. A name you gave the day yourself stays */
 const rcName = l => MINE.some(d => d[0] === l.day) || /^(Workout|Day \d+)$/.test(l.day) ? dayWhat({name:'', items:l.sets.map(s => ({ex:s.ex, sets:1}))}) : say(l.day);
 function receipt(l) {
-  const M = new Map(); l.sets.forEach(s => { const x = M.get(s.ex) || {n:s.ex, sets:0, w:0, r:0, pr:0}; x.sets++; if (s.pr) x.pr = 1; x.w += moved(s); x.r += s.r; M.set(s.ex, x); });
+  const M = new Map(); l.sets.forEach(s => { const x = M.get(s.ex) || {n:s.ex, sets:0, w:0, r:0, t:0, pr:0}; x.sets++; if (s.pr) x.pr = 1; x.w += moved(s); if (s.t) x.t += s.t; else x.r += s.r; M.set(s.ex, x); });
   const L = [...M.values()].map(x => ({...x, w:Math.round(x.w)})), w = L.reduce((a, x) => a + x.w, 0), F = L.map(x => fact(EX(x.n))), show = m => SHOW[m] || [m], main = new Set(F.flatMap(f => show(f.p)));   // the lines add up to the total
-  return {L, sum:w ? [w, S.unit] : [L.reduce((a, x) => a + x.r, 0), tx`reps`], main, help:new Set(F.flatMap(f => f.h.flatMap(show)).filter(m => !main.has(m))), no:l.id.startsWith('sample-') ? 0 : S.logs.indexOf(l) + 1, pr:l.sets.filter(s => s.pr).length, two:L.some(x => x.w && twoDb(x.n))};
+  return {L, sum:w ? [w, S.unit] : (r => r ? [r, tx`reps`] : (t => t < 60 ? [t, tx`s`] : [t % 60 ? mmss(t) : t / 60, tx`min`])(L.reduce((a, x) => a + x.t, 0)))(L.reduce((a, x) => a + x.r, 0)), main, help:new Set(F.flatMap(f => f.h.flatMap(show)).filter(m => !main.has(m))), no:l.id.startsWith('sample-') ? 0 : S.logs.indexOf(l) + 1, pr:l.sets.filter(s => s.pr).length, two:L.some(x => x.w && twoDb(x.n))};
 }
 
 /* a line under the bars. It goes by the number of the workout: the next one gets another, the same one keeps its own */
@@ -49,7 +49,7 @@ function drawReceipt(l) {
   y += H + 14; rule(y, 1, [4, 3]); y += 6;
   for (const t of wrap(rcName(l), end - RX, 16, 700)) { y += 23; put(t, RX, y, 16, 700); }
   y += 5;
-  R.L.forEach((x, i) => { const v = x.w ? big(x.w) + S.unit : snug(tx`${x.r} reps`), n = snug(x.sets === 1 ? tx`${1} set` : tx`${x.sets} sets`), star = x.pr ? ' ★' : '', max = end - RX - 28 - wide(v, 13.5, 600) - 12, T = wrap(say(x.n), max, 13.5), last = wide(T.at(-1) + '  ', 13.5), under = last + wide(n + star, 13.5) > max, nx = RX + 28 + (under ? 0 : last);   // the sets go after the name, or under it when there is no room
+  R.L.forEach((x, i) => { const v = x.w ? big(x.w) + S.unit : x.r ? snug(tx`${x.r} reps`) : snug(dur(x.t)), n = snug(x.sets === 1 ? tx`${1} set` : tx`${x.sets} sets`), star = x.pr ? ' ★' : '', max = end - RX - 28 - wide(v, 13.5, 600) - 12, T = wrap(say(x.n), max, 13.5), last = wide(T.at(-1) + '  ', 13.5), under = last + wide(n + star, 13.5) > max, nx = RX + 28 + (under ? 0 : last);   // the sets go after the name, or under it when there is no room
     y += 25; put(String(i + 1).padStart(2, '0'), RX, y, 13.5, 400, soft); right(v, y, 13.5, 600); T.forEach((t, j) => { if (j) y += 19; put(t, RX + 28, y, 13.5); }); if (under) y += 19; put(n, nx, y, 13.5, 400, soft); if (star) put(star, nx + wide(n, 13.5), y, 13.5, 400, gold); });
   y += 21; rule(y, 1, [4, 3]); y += 4;
   for (const [a, b, star] of [[tx`Sets`, l.sets.length], timed && [tx`Time`, snug(tx`${Math.round((l.end - l.at) / 6e4)} min`)], R.pr && [tx`New records`, R.pr, 1]].filter(Boolean)) { y += 22; put(a, RX, y, 13, 400, soft); if (star) put(' ★', RX + wide(a, 13), y, 13, 400, gold); right(String(b), y, 13); }

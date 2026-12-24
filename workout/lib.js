@@ -45,7 +45,7 @@ const LMAX = 150;
 /* what you do most comes first, then the common ones, then the rest from easy to hard. Stretches are last */
 const libFind = (q, g, k) => { let L = q ? searchEx(q, libAll()) : libAll().map((e, i) => ({e, i, f:fact(e), u:usage(e.n)})).sort((a, b) => b.u - a.u || !!a.e.i - !!b.e.i || (a.f.t === 's') - (b.f.t === 's') || (a.e.i ? a.f.l - b.f.l : 0) || a.i - b.i).map(x => x.e); if (g) L = L.filter(e => partOf(fact(e)) === g || (q && fact(e).h.includes(g))); return {all:L, L:k ? L.filter(e => gearOf(fact(e)) === k) : L}; };
 const gearChips = (a, all, k) => { const n = {}; all.forEach(e => { const g = gearOf(fact(e)); n[g] = (n[g] || 0) + 1; }); const L = Object.keys(GEAR).filter(g => n[g]); return L.length < 2 ? '' : `<div class="chips scroll" data-keep="${a}" data-ind="${a}">${btn(a, a === 'pkK' ? tx`Any equipment` : tx`All`, {k:''}, 'chip' + (k ? '' : ' on'))}${L.map(g => btn(a, say(GEAR[g][0]), {k:g}, 'chip' + (k === g ? ' on' : ''))).join('')}</div>`; };
-const exLine = (e, g) => { const f = fact(e), t = rec(e.n).top, w = say(EQN[f.e]), kind = f.t === 's' ? say('Stretch') : w; return t ? tx`${g ? kind : say(partOf(f))}, best ${esc(wl(e.n, t.w))} × ${t.r}` : g ? comma(kind, f.l ? say(LEVEL[f.l]) : '') : comma(say(partOf(f)), kind); };
+const exLine = (e, g) => { const f = fact(e), t = rec(e.n).top, w = say(EQN[f.e]), kind = f.t === 's' ? say('Stretch') : w; return t ? tx`${g ? kind : say(partOf(f))}, best ${esc(setOf(e.n, t))}` : g ? comma(kind, f.l ? say(LEVEL[f.l]) : '') : comma(say(partOf(f)), kind); };
 const exRows = (L, g, a, info) => L.slice(0, LMAX).map((e, i) => { const f = fact(e), b = `${movePic(e.n)}<span class="tx"><b>${esc(say(e.n))}</b><small>${exLine(e, g)}</small></span>`, row = i < 14 ? ` data-row="ex:${esc(e.n)}"` : ''; return info ? `<div class="rw lx"${row}>${btn(a, b, {n:e.n}, 'pkb')}${btn('pkInfo', ic('info'), {n:e.n}, 'inf', tx`How to do ${say(e.n)}`)}</div>` : `<button type="button" class="rw lx" data-a="${a}" data-n="${esc(e.n)}"${row}>${b}${ic('chev')}</button>`; }).join('');
 const exList = (R, g, a, info) => R.L.length ? group(exRows(R.L, g, a, info), 'exs') + (R.L.length > LMAX ? `<p class="note mid">${tx`${R.L.length - LMAX} more. Type a name or choose a body part to narrow it down.`}</p>` : '') : `<p class="lead">${a === 'exl' ? tx`Nothing matches. Try another name, a muscle or a piece of equipment.` : tx`Nothing matches. You can add it below.`}</p>`;
 const findBox = (id, v) => `<label class="srch">${ic('find')}<input id="${id}" type="search" placeholder="${tx`Name, muscle or equipment`}" aria-label="${tx`Search exercises`}" value="${esc(v)}" autocomplete="off" autocorrect="off" enterkeyhint="search"></label>`;
@@ -82,3 +82,44 @@ Object.assign(A, {
   pkInfo(x) { document.activeElement?.blur(); PK.top = $('#sheetin').scrollTop; PK.at = sheetFn; sheet(infoSheet(x.n)); }, pkK(x) { PK.k = x.k; },
   shBack() { sheetGo = -1; if (sheetFn === pickSheet) { if (PK.sw && !PK.adding) return sheet(swapSheet); PK.adding = 0; pickSheet.back = PK.sw ? 1 : 0; return; } const to = sheetFn.to || PK?.at || pickSheet; sheet(to); if (PK && to === PK.at) sheetTop = PK.top || 0; }
 });
+
+/* ---------- one you made yourself: a new name, another body part, or gone ---------- */
+Object.assign(ZH, {'Rename, change or delete':'改名、改部位、删除', 'Change this exercise':'改这个动作', 'Your workouts, plans and notes go along with the new name.':'换了名字，记录、计划和备注都跟着走。', 'It is in your plans or workouts, so it can’t be deleted. To move all of it to another exercise, type that one’s name here.':'计划或训练记录里用着它，所以不能删。想把记录并到别的动作，把名字改成那个动作就行。',
+  'You already have {}':'已经有「{}」了', 'Put everything from {} under {}? Workouts and plans of the two can’t be told apart afterwards.':'把「{}」的记录和计划都并到「{}」名下吗？并完就分不出原来是哪一个了。', '{} was logged as {}, {} as {}. The numbers stay as you typed them.':'「{}」记的是{}，「{}」记的是{}，数字照你当时填的带过去。', 'Put them together':'并过去', 'Use another name':'换个名字', '{} is now part of {}':'「{}」并到「{}」了', 'Exercise changed':'动作改好了', '{}, best {}':'{}，最好 {}'});
+const isOwn = n => !LX.get(n) && S.custom.some(e => e.n === n);
+const ownRow = n => isOwn(n) ? btn('oe', `<span class="tx"><b>${tx`Rename, change or delete`}</b></span>${ic('chev')}`, {n}, 'rw') : '';
+let OE = null;   // the one being changed, and what is in the fields
+const oeSheet = () => { const used = named().has(OE.n); return `<h2>${tx`Change this exercise`}</h2>${exForm('oe', OE.name, OE.m, OE.k)}${btn('oeSave', tx`Save`, {}, 'main')}<p class="note">${used ? tx`Your workouts, plans and notes go along with the new name.` : ''}</p>${used ? `<p class="note">${tx`It is in your plans or workouts, so it can’t be deleted. To move all of it to another exercise, type that one’s name here.`}</p>` : btn('oeDel', tx`Delete`, {}, 'ghost bad wide')}`; };
+const oeJoin = b => () => { const k = n => low(say(KINDS[EX(n).k])); return `<h2>${tx`You already have ${esc(say(b))}`}</h2><p class="lead">${tx`Put everything from ${esc(OE.n)} under ${esc(say(b))}? Workouts and plans of the two can’t be told apart afterwards.`}</p>${EX(OE.n).k === EX(b).k ? '' : `<p class="note">${tx`${esc(OE.n)} was logged as ${k(OE.n)}, ${esc(say(b))} as ${k(b)}. The numbers stay as you typed them.`}</p>`}${btn('oeJoin', tx`Put them together`, {n:b}, 'main')}${btn('shBack', tx`Use another name`, {}, 'quiet')}`; };
+const PEREX = ['notes','rests','steps','bars','aim','timed'];   // what you can set for one exercise
+/* every place an exercise is written down by its name. Where b has a setting already, that one stays */
+function renameEx(a, b) {
+  const moved = new Set(), was = new Set(), f = x => { if (x.ex === a) { x.ex = b; moved.add(x); } if (x.was === a) { x.was = b; was.add(x); } if (x.was === x.ex) delete x.was; if (x.from === a) x.from = b; };
+  S.programs.forEach(p => p.days.forEach(d => { d.items.forEach(f); d.items.filter(i => moved.has(i)).reverse().forEach(y => { const L = d.items, x = L.find(i => i.ex === b && !moved.has(i) && i.sets + y.sets <= 10); if (!x) return; const i = L.indexOf(x), j = L.indexOf(y); x.sets += y.sets; if (j < i) L[j] = x; L.splice(Math.max(i, j), 1); }); }));
+  S.logs.forEach(l => [...l.sets, ...(l.warm || [])].forEach(f)); [...(S.ses?.items || []), ...(S.ses?.warm || [])].forEach(f); if (S.ui.chg) { S.ui.chg.L.forEach(f); S.ui.chg.L = S.ui.chg.L.filter(x => x.from !== x.ex); }
+  PEREX.forEach(k => { if (!Object.hasOwn(S[k], a)) return; const {[a]:v, ...L} = S[k]; S[k] = {...L, [b]:L[b] ?? v}; });
+  S.home = [...new Set(S.home.map(k => ['lift:', 'tile:lift:'].find(p => k === p + a)?.concat(b) || k))]; if (S.ui.tr === a) S.ui.tr = b;
+  return {moved, was};
+}
+/* asWas leaves the open workout alone. This puts its exercises back too, as they were, or when you did something in it since, with pre (before the rest goes back) and post (after) */
+const asWasSes = (step, more, pre = () => {}, post = () => {}) => { const s = S.ses, sum = () => JSON.stringify([S.ses.items, S.ses.warm]), was = s && clone({items:s.items, ...(s.warm ? {warm:s.warm} : {})}), back = asWas(step, more), then = s && sum();
+  return () => { const on = s && S.ses?.at === s.at, same = on && sum() === then; if (same) Object.assign(S.ses, was); else if (on) pre(); back(); if (on && !same) post(); }; };
+/* n: what it is called from now on. e: its body part and equipment, or nothing when it goes into one that is there already */
+function oePut(n, e) {
+  const a = OE.n, to = OE.to, chg = S.ui.chg && clone(S.ui.chg), tr = S.ui.tr, u = tUnit(a), used = named().has(a), unAi = n === a ? () => {} : aiNamed(a, n, !e); let moved = new Set(), was = new Set();
+  const back = asWasSes(() => {
+    if (e && n !== a && S.timed[n]) { const {[n]:_, ...L} = S.timed; S.timed = L; }
+    if (e) S.custom = S.custom.map(x => x.n === a ? {n, ...e} : x); else { if (S.timed[a]) { const {[a]:_, ...L} = S.timed; S.timed = L; } S.custom = S.custom.filter(x => x.n !== a); mine(n); }
+    if (n !== a) ({moved, was} = renameEx(a, n)); dirtyRec(); if (tUnit(n) === u) return; if (e && used) { S.timed = {...S.timed, [n]:{0:'r', 1:'s', 60:'m'}[u]}; dirtyRec(); return; }   // only the name is new: it stays counted the way it was
+    recount(i => i.ex === n && moved.has(i)); S.ui.chg?.L.forEach(x => { if (moved.has(x) && x.ex === n) [x.lo, x.hi] = range(n); });
+  }, ['custom','home',...PEREX], () => { moved.forEach(x => { if (x.ex === n) x.ex = a; }); was.forEach(x => { x.was = a; }); });
+  sheetGo = -1; OE = null; const now = Object.assign(exSheet(n), to?.to ? {back:1, to:to.to} : {}); sheet(now);
+  undoable(e ? tx`Exercise changed` : tx`${a} is now part of ${say(n)}`, () => { back(); unAi(); if (chg && S.ui.chg?.log === chg.log) S.ui.chg = chg; if (S.ui.tr === n) S.ui.tr = tr; if (sheetFn === now) sheet(to || exSheet(a)); });
+}
+Object.assign(A, {
+  oe(x) { const e = EX(x.n); OE = {n:e.n, name:e.n, m:e.m, k:e.k, to:sheetFn}; sheet(Object.assign(oeSheet, {back:1, to:sheetFn, out:1})); },
+  oeSave() { const n = ($('[data-c=oeName]').value || '').trim().slice(0, 60); if (!n) return toast(tx`Give it a name`); OE.name = n; const had = exNamed(n); document.activeElement?.blur(); if (had && had.n !== OE.n) return sheet(Object.assign(oeJoin(had.n), {back:1, to:oeSheet, out:1})); if (n === OE.n && OE.m === EX(n).m && OE.k === EX(n).k) { A.shBack(); return; } oePut(n, {m:OE.m, k:OE.k}); },
+  oeJoin(x) { oePut(x.n); },
+  oeDel() { const n = OE.n; if (named().has(n)) return; sheetGo = -1; sheetFn = null; OE = null; undoable(tx`Deleted`, asWas(() => { S.custom = S.custom.filter(e => e.n !== n); PEREX.forEach(k => { const {[n]:_, ...L} = S[k]; S[k] = L; }); if (S.ui.tr === n) S.ui.tr = ''; S.home = S.home.filter(k => k !== 'lift:' + n && k !== 'tile:lift:' + n); dirtyRec(); }, ['custom','home',...PEREX])); }
+});
+Object.assign(C, {oeName(v) { OE.name = v; }, oeM(v) { OE.m = v; }, oeK(v) { OE.k = v; }});

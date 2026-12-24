@@ -15,21 +15,36 @@ const fmtD = (s, est) => { const x = toDate(s).toLocaleDateString(loc(), {month:
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state. store.js loads and saves it ---------- */
-const S = {unit:'lb', len:'cm', programs:[], active:'mine', next:0, ses:null, logs:[], foods:[], meals:{}, ok:{}, custom:[], rest:120, bell:'ding', loud:false, restEnd:0, bars:{}, aim:{}, steps:{}, notes:{}, rests:{}, targets:{}, home:[], me:{}, before:false, lang:'', theme:'', ui:{}};
+const S = {unit:'lb', len:'cm', programs:[], active:'mine', next:0, ses:null, logs:[], foods:[], meals:{}, ok:{}, custom:[], rest:120, bell:'ding', loud:false, restEnd:0, bars:{}, aim:{}, steps:{}, notes:{}, rests:{}, timed:{}, targets:{}, home:[], me:{}, before:false, lang:'', theme:'', ui:{}};
 const starters = () => ['mine','ul4','ppl6','fb3'].map(k => ({...make(k), id:k}));   // built in, only saved once edited
 
 /* ---------- exercises ---------- */
 const exAll = () => [...DATA.ex, ...S.custom];
 const EX = n => exAll().find(e => e.n === n) || (LX.get(n)?.m && LX.get(n)) || {n, m:'Chest', k:'stack'};   // one from the library is known before it is yours
 /* every exercise your plans, your workouts and the open one use */
-const named = () => new Set([...S.programs.flatMap(p => p.days.flatMap(d => d.items)), ...S.logs.flatMap(l => [...l.sets, ...(l.warm || [])]), ...(S.ses?.items || [])].map(x => x.ex));
+const named = () => new Set([...S.programs.flatMap(p => p.days.flatMap(d => d.items)), ...S.logs.flatMap(l => [...l.sets, ...(l.warm || [])]), ...(S.ses?.items || []), ...(S.ses?.warm || [])].map(x => x.ex));
 /* how an exercise of your own is loaded is only written in S.custom: when that list is put back or replaced, the ones still in use stay */
 const keepOwn = L => { const have = new Set(exAll().map(e => e.n)), N = named(), miss = L.filter(e => N.has(e.n) && !have.has(e.n)); if (miss.length) S.custom = [...S.custom, ...miss]; };
 const isBar = n => ['bar','ez','smith','plate'].includes(EX(n).k);
 const barOf = n => S.bars[n] ?? (EX(n).k === 'bar' ? S.unit === 'kg' ? 20 * LB : 45 : 0);   // EZ and smith bars count as 0 until you set them
 let uses = null;   // how often each exercise is done, the last 3 months counting three times
 const usage = n => { if (!uses) { uses = {}; const near = back1(92); S.logs.forEach(l => l.sets.forEach(s => uses[s.ex] = (uses[s.ex] || 0) + (l.d >= near ? 3 : 1))); } return uses[n] || 0; };
-const byMuscle = m => exAll().filter(e => e.m === m && !/unspecified/.test(e.n)).sort((a,b) => usage(b.n) - usage(a.n));
+const byMuscle = m => exAll().filter(e => e.m === m && tUnit(e.n) !== 60 && !/unspecified/.test(e.n)).sort((a,b) => usage(b.n) - usage(a.n));
+
+/* ---------- done for a time ----------
+   Holding and carrying are counted in seconds, cardio in minutes, everything else in reps. A set done for a time has t, in seconds, and its r is 1. The range in a plan is in what the exercise is counted in: 30 to 60 s, 20 to 30 min.
+   S.timed: how you want one counted ('r', 's' or 'm') when it isn't the usual way */
+const TIMED = {s:/^(Plank|Farmer's Walk|Yoke Walk|Rickshaw Carry|Crucifix|Stomach Vacuum|Battling Ropes|Isometric (Chest Squeezes|Neck .*))$/, r:/^(Burpees|Jumping Jacks|Prowler Sprint)$/,   // of the library, besides the cardio in it
+  my:[['m', /treadmill|running|\bjog|cycling|\bbike\b|elliptical|swimming|stair ?(master|climber)|jump rope|跑步|慢跑|快走|爬坡|椭圆|单车|骑行|骑车|游泳|爬楼|跳绳/i], ['s', /\bplank\b|\bhold\b|\bcarry\b|wall sit|dead hang|平板支撑|侧支撑|侧桥|静蹲|靠墙|悬挂保持|农夫/i]]};   // your own, by the name you gave it
+let units = Object.create(null);
+const usualUnit = n => { const l = LX.get(n); return l ? l.t === 'c' && !TIMED.r.test(n) ? 'm' : TIMED.s.test(n) ? 's' : 'r' : TIMED.my.find(([, re]) => re.test(n))?.[0] || 'r'; };
+const tUnit = n => units[n] ??= {r:0, s:1, m:60}[S.timed[n] || usualUnit(n)];   // seconds in one of what it is counted in. 0: reps
+const mmss = s => Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'), durEn = t => t < 60 ? t + ' s' : t % 60 ? mmss(t) : t / 60 + ' min', dur = t => say(durEn(t));
+/* a set in words: 60 kg × 8, 24 kg × 45 s, or only the time when there was no weight */
+const setOf = (n, s, w = wl(n, s.w)) => !s.t ? `${w} × ${s.r}` : s.w ? `${w} × ${dur(s.t)}` : dur(s.t);
+/* the range of an exercise in a plan, with what it is counted in */
+const rangeT = x => { const u = tUnit(x.ex), a = x.lo, b = x.hi; return u ? a === b ? dur(a * u) : u === 1 ? tx`${a} to ${b} s` : tx`${a} to ${b} min` : tx`${a} to ${b} reps`; };
+const selfW = n => ['bw','assist'].includes(EX(n).k);   // your own weight is part of what you move
 
 /* ---------- units and labels ---------- */
 const r1 = v => Math.round(v * 100) / 100;
@@ -63,37 +78,37 @@ const platesOn = (n, lb) => platesFor(S.unit === 'kg' ? Math.round(sideOf(n, lb)
 /* ---------- records ---------- */
 const e1rm = (w, r) => r < 1 ? 0 : r === 1 ? w : w * (1 + Math.min(r, 15) / 30);
 let cache = Object.create(null);   // nothing in it but exercises, whatever you call yours
-const dirtyRec = () => { cache = Object.create(null); uses = null; };
+const dirtyRec = () => { cache = Object.create(null); units = Object.create(null); uses = null; };
 const okKey = s => [DATA.ex[s[0]].n, s[1], s[2], s[3]].join('|');   // stays valid if the history file is rebuilt
 function histOf(n) {             // [{d,w,r,x,est,held,i,mine}] oldest first
   const i = DATA.ex.findIndex(e => e.n === n), out = [];
   if (i >= 0) DATA.sets.forEach((s, k) => { if (s[0] === i) out.push({d:s[1], w:s[2], r:s[3], x:s[4], est:s[5], held: s[6] && !S.ok[okKey(s)] ? s[6] : 0, i:okKey(s), k}); });
-  S.logs.forEach(l => l.sets.forEach(s => { if (s.ex === n) out.push({d:l.d, w:s.w, r:s.r, x:s.x||0, est:0, held:0, mine:1, k:s.k, rw:s.rw}); }));
+  S.logs.forEach(l => l.sets.forEach(s => { if (s.ex === n) out.push({d:l.d, w:s.w, r:s.r, x:s.x||0, est:0, held:0, mine:1, k:s.k, rw:s.rw, ...(s.t ? {t:s.t} : {})}); }));
   return out;
 }
 function rec(n) {
   if (cache[n]) return cache[n];
   const H = histOf(n), good = H.filter(s => !s.held), low = EX(n).k === 'assist';
-  let top = null, best = null; const reps = new Map();
-  for (const s of good) {
-    if (!top || (low ? s.w < top.w : s.w > top.w) || (s.w === top.w && s.r > top.r)) top = s;
-    if (!best || e1rm(s.w, s.r) > e1rm(best.w, best.r)) best = s;
-    const k = conv(s.w); if (!reps.has(k) || reps.get(k).r < s.r) reps.set(k, s);
+  let top = null, best = null; const reps = new Map(), more = (a, b) => (a.t || 0) - (b.t || 0) || a.r - b.r, now = good.filter(s => !!s.t === !!tUnit(n));   // counted another way before: those only count while there is nothing else
+  for (const s of now.length ? now : good) {
+    if (!top || (low ? s.w < top.w : s.w > top.w) || (s.w === top.w && more(s, top) > 0)) top = s;
+    if (!s.t && (!best || e1rm(s.w, s.r) > e1rm(best.w, best.r))) best = s;
+    const k = conv(s.w); if (!reps.has(k) || more(s, reps.get(k)) > 0) reps.set(k, s);
   }
   const lastD = good.length ? good[good.length-1].d : null;
   const last = good.filter(s => s.d === lastD).slice(-4);       // month-only dates hold many sessions, so take the final few sets
   return cache[n] = {all:H, good, top, best, reps:[...reps.entries()].sort((a,b) => b[0]-a[0]), last, held:H.filter(s => s.held).length, e1: best ? e1rm(best.w, best.r) : 0};
 }
-function prCheck(n, w, r) {       // called before the set is stored
-  const R = rec(n), k = EX(n).k;
-  if (!R.good.length || r < 1) return null;
-  if (k !== 'assist' && k !== 'bw' && w > R.top.w) return {t:'Heaviest ever', s: wlEn(n,w) + ' beats ' + wlEn(n,R.top.w)};
-  if (k === 'assist' && w < R.top.w) return {t:'Least help ever', s: wlEn(n,w) + ', was ' + wlEn(n,R.top.w)};
-  if (k === 'bw' && w > R.top.w) return {t:'Most added weight', s: wlEn(n,w)};
-  if (k !== 'bw' && k !== 'assist' && w && e1rm(w,r) > R.e1 + .5) return {t:'Best estimated max', s: estW(e1rm(w,r)) + ', was ' + estW(R.e1)};
-  const at = R.reps.find(x => x[0] === conv(w));
-  if (at && r > at[1].r) return {t:'Most reps at ' + wlEn(n,w), s: r + ' reps, was ' + at[1].r};
-  return null;
+/* called before the set is stored. now: the other sets of this workout. Sets done for a time and sets of reps each have records of their own */
+function prCheck(n, w, r, t, now = []) {
+  const kind = L => L.filter(s => !s.t === !t), old = kind(rec(n).good), mine = kind(now), L = [...old, ...mine], k = EX(n).k, low = k === 'assist', hard = (a, b) => low ? a <= b + .05 : a >= b - .05;   // less help is more
+  if (!old.length || r < 1 || mine.some(s => hard(s.w, w) && (s.t || s.r) >= (t || r))) return null;   // the first time there is nothing to beat
+  const top = (low ? Math.min : Math.max)(...L.map(s => s.w)), most = L => Math.max(0, ...L.map(s => s.t || s.r));
+  if (!hard(top, w)) return low ? {t:'Least help ever', s: wlEn(n,w) + ', was ' + wlEn(n,top)} : {t: k === 'bw' ? 'Most added weight' : 'Heaviest ever', s: t ? wlEn(n,w) + ' × ' + durEn(t) : k === 'bw' ? wlEn(n,w) : wlEn(n,w) + ' beats ' + wlEn(n,top)};
+  if (t) { const m = most(L.filter(s => hard(s.w, w))); return t > m ? {t: w ? 'Longest at ' + wlEn(n,w) : 'Longest ever', s: durEn(t) + ', was ' + durEn(m)} : null; }   // longer with this weight, or with more, than ever before
+  const e1 = Math.max(...L.map(s => e1rm(s.w, s.r))), m = most(L.filter(s => conv(s.w) === conv(w)));
+  if (k !== 'bw' && !low && w && e1rm(w,r) > e1 + .5) return {t:'Best estimated max', s: estW(e1rm(w,r)) + ', was ' + estW(e1)};
+  return m && r > m ? {t:'Most reps at ' + wlEn(n,w), s: r + ' reps, was ' + m} : null;
 }
 /* ---------- weight suggestions ----------
    Fill the rep range, then add weight once enough sets reached its top. After time off, or when a lift is stuck, the weight is lighter.
@@ -107,10 +122,17 @@ const loadOf = (n, w) => { const k = EX(n).k; return k === 'bw' ? bodyLb() + w :
 const pctLighter = (n, w, p) => { const k = EX(n).k, l = loadOf(n, w) * (1 - p); return k === 'bw' ? Math.max(0, l - bodyLb()) : k === 'assist' ? bodyLb() - l : l; };
 const sessionsOf = n => { const out = []; for (const s of rec(n).good) { const l = out.at(-1); if (l && l[0].d === s.d) l.push(s); else out.push([s]); } return out; };   // the sets of each day, oldest first
 const NEWWHY = 'First time. Start light.';
+/* for a time: holding goes up by about 5 seconds, to the top of your range. Cardio is the same again. The weight stays what it was, more of it is up to you */
+function timeGoal(n, lo, hi) {
+  const u = tUnit(n), L = sessionsOf(n).map(L => L.filter(s => s.t)).findLast(L => L.length), aim = S.aim[n]; if (!L) return {w: aim ?? (u === 60 || selfW(n) ? 0 : Math.max(barOf(n), S.unit === 'kg' ? 10 * LB : 20)), r:1, t:lo * u, why:NEWWHY};
+  const b = L.reduce((a, s) => s.w > a.w + .1 || (s.w > a.w - .1 && s.t > a.t) ? s : a), t = u === 60 ? Math.max(1, Math.round(b.t / 60)) * 60 : b.t >= hi ? b.t : Math.min(hi, (Math.floor(b.t / 5) + 1) * 5);
+  return {w: aim ?? b.w, r:1, t, why: aim != null ? AIWHY : `Last time ${b.w ? wlEn(n, b.w) + ', ' : ''}${durEn(b.t)}.` + (t > b.t && u === 1 ? ` Aim for ${durEn(t)}.` : '')};
+}
 function suggest(n, lo, hi, sets = 3) {
+  if (tUnit(n)) return timeGoal(n, lo, hi);
   const k = EX(n).k, help = k === 'assist', own = k === 'bw' || help, kg = S.unit === 'kg', one = stepped(n) && S.steps[n], st = one || (own ? (kg ? 2.5 * LB : 5) : stepOf(n));
   const unit = one || (kg ? 2.5 * LB : k === 'stack' ? 2.5 : 5), heavier = (a, b) => help ? a < b - .1 : a > b + .1, up = w => help ? Math.max(0, one ? (Math.ceil(w / one - .01) - 1) * one : w - st) : one ? (Math.floor(w / one + .01) + 1) * one : w + st;
-  const rd = w => Math.max(barOf(n), Math.round(w / unit) * unit), all = sessionsOf(n), last = all.at(-1), name = w => own ? wlEn(n, w) : W(w);
+  const rd = w => Math.max(barOf(n), Math.round(w / unit) * unit), all = sessionsOf(n).map(L => L.filter(s => !s.t)).filter(L => L.length), last = all.at(-1), name = w => own ? wlEn(n, w) : W(w);
   if (!last) return {w: k === 'bar' ? barOf(n) : own ? 0 : one ? Math.max(1, Math.round((kg ? 10 * LB : 20) / one)) * one : Math.max(barOf(n), kg ? 10 * LB : 20), r: lo, why:NEWWHY};
   const est = s => e1rm(loadOf(n, s.w), s.r), bestOf = L => L.reduce((a, b) => est(b) > est(a) ? b : a), topped = (L, w) => L.filter(s => !heavier(w, s.w) && s.r >= hi).length;
   const base = all.filter(L => !L.some(s => s.k === 'light')), L = base.at(-1) || last, t = bestOf(L), txt = 'Last time ' + name(t.w) + ' for ' + t.r + '. ', more = Math.min(hi, Math.floor(t.r) + 1), aim = S.aim[n];   // aim: a weight agreed with the assistant, for the next workout only
@@ -148,8 +170,8 @@ function suggest(n, lo, hi, sets = 3) {
     return lighter(.1, 'light', `No progress in ${STUCK} workouts.`, g, ', then back to ' + name(t.w));
   return g;
 }
-const monthly = n => { const m = new Map(); rec(n).good.forEach(s => { if (!s.w) return; const k = s.d.slice(0,6), v = e1rm(s.w,s.r); if (!m.has(k) || m.get(k) < v) m.set(k, v); }); return [...m.entries()].sort((a,b) => a[0] < b[0] ? -1 : 1); };
-const lastTrained = m => { let d = ''; exAll().filter(e => e.m === m).forEach(e => { const L = rec(e.n).last; if (L.length && L[0].d > d) d = L[0].d; }); return d; };
+const monthly = n => { const m = new Map(); rec(n).good.forEach(s => { if (!s.w || s.t) return; const k = s.d.slice(0,6), v = e1rm(s.w,s.r); if (!m.has(k) || m.get(k) < v) m.set(k, v); }); return [...m.entries()].sort((a,b) => a[0] < b[0] ? -1 : 1); };
+const lastTrained = m => { let d = ''; exAll().filter(e => e.m === m && tUnit(e.n) !== 60).forEach(e => { const L = rec(e.n).last; if (L.length && L[0].d > d) d = L[0].d; }); return d; };
 const daysAgo = d => Math.round((toDate(today()) - toDate(d)) / 864e5);
 
 /* ---------- programs ---------- */
@@ -168,8 +190,8 @@ const SPLITS = {   // each day: [name, "Muscle:how many exercises"...]
 const MINE = [['Day 1: chest, back, biceps','Barbell Bench Press','Hammer Strength Row','Hammer Strength Pulldown','Incline Dumbbell Curl'],['Day 2: delts, legs, triceps','Lateral Raise (Dumbbell)','Leg Press','Face Pull','Leg Extension','Skull Crusher'],['Day 3: back, chest, biceps','Lat Pulldown','Smith Incline Press','Seated Cable Row','Pec Deck / Machine Fly','EZ Bar Curl'],['Day 4: delts, triceps, legs','Lateral Raise (Dumbbell)','Cable Y Raise','Rear Delt Fly (Machine)','Tricep Pushdown / Extension (Cable)','Leg Curl','Calf Raise']];
 const WD = {1:[1],2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,5,6],6:[1,2,3,4,5,6],7:[1,2,3,4,5,6,0]};
 const EXTRA = {Hamstrings:['Leg Curl','Stiff-Leg Deadlift'], Abs:['Ab Machine','Hanging Leg Raise']};
-const range = n => { const e = EX(n), iso = /Raise|Fly|Curl|Face|Extension|Pushdown|Pec|Calf|Ab /.test(n); return iso ? [10,15] : e.k === 'bar' ? [6,10] : [8,12]; };
-const newItem = (n, sets = 3) => it(n, sets, ...range(n));
+const range = n => { const u = tUnit(n); if (u) return u === 1 ? [30,60] : [20,30]; const e = EX(n), iso = /Raise|Fly|Curl|Face|Extension|Pushdown|Pec|Calf|Ab /.test(n); return iso ? [10,15] : e.k === 'bar' ? [6,10] : [8,12]; };
+const newItem = (n, sets = tUnit(n) === 60 ? 1 : 3) => it(n, sets, ...range(n));
 const pool = m => EXTRA[m] ? EXTRA[m].map(EX).concat(byMuscle(m).filter(e => !EXTRA[m].includes(e.n))) : byMuscle(m);
 function make(key, n) {   // n: repeat the split until the week has n days
   const sp = SPLITS[key];
@@ -181,7 +203,7 @@ function make(key, n) {   // n: repeat the split until the week has n days
 }
 const P = () => S.programs.find(p => p.id === S.active) || S.programs[0] || (S.programs = starters())[0];
 const nextDay = () => S.next % Math.max(1, P().days.length);
-const weekSets = p => { const v = {}; p.days.forEach(d => d.items.forEach(i => { const m = EX(i.ex).m; v[m] = (v[m]||0) + i.sets; })); return v; };
+const weekSets = p => { const v = {}; p.days.forEach(d => d.items.forEach(i => { if (tUnit(i.ex) === 60) return; const m = EX(i.ex).m; v[m] = (v[m]||0) + i.sets; })); return v; };   // cardio isn't sets for a muscle
 const target = m => S.targets[m] ?? ({Calves:6, Abs:6, Glutes:0, 'Rear delts':8, Hamstrings:8}[m] ?? 12);
 
 /* ---------- workout in progress ---------- */
@@ -189,12 +211,12 @@ function startSes(di) {
   const p = P(), d = p.days[di]; if (!d) return;
   S.ses = {prog:p.name, pid:p.id, di, day:d.name, at:Date.now(), cur:0, sel:null, note:'', items:d.items.map(i => ({...sesItem(i), ...(d.items.filter(x => x.ex === i.ex).length > 1 ? {two:1} : {})}))};   // two: twice on that day, so it can't be told later which line of the plan it was
 }
-const sesItem = i => { const {w:w0, r, ...g} = suggest(i.ex, i.lo, i.hi, i.sets), w = Math.min(MAXW, w0); return {ex:i.ex, lo:i.lo, hi:i.hi, ...g, sets:Array.from({length:i.sets}, () => ({w, tw:w, r, x:0, done:0}))}; };
-function prOf(ex, s) {   // the record a set makes, also against the other sets of this workout
-  const before = S.ses.items.flatMap(x => x.ex === ex ? x.sets.filter(y => y.done && y !== s) : []), pr = prCheck(ex, s.w, s.r);
-  return pr && !before.some(b => b.w >= s.w && b.r >= s.r) ? pr : null;
-}
-const restOf = n => S.rests[n] ?? S.rest;   // seconds to rest after a set. 0: no countdown
+const sesItem = i => { const {w:w0, r, t, ...g} = suggest(i.ex, i.lo, i.hi, i.sets), w = Math.min(MAXW, w0); return {ex:i.ex, lo:i.lo, hi:i.hi, ...g, sets:Array.from({length:i.sets}, () => ({w, tw:w, r, ...(t ? {t} : {}), x:0, done:0}))}; };
+/* what you did to get ready for an exercise. It stays in the workout when the exercise goes */
+const warmDid = I => (I.warm || []).filter(z => z.done).map(({w, r, t}) => ({ex:I.ex, w, r, ...(t ? {t} : {})}));
+/* the record a set makes, also against the other sets of this workout */
+const prOf = (ex, s) => prCheck(ex, s.w, s.r, s.t, S.ses.items.flatMap(x => x.ex === ex ? x.sets.filter(y => y.done && y !== s) : []));
+const restDef = n => tUnit(n) === 60 ? 0 : S.rest, restOf = n => S.rests[n] ?? restDef(n);   // seconds to rest after a set. 0: no countdown
 function doneSet(ii, si) {
   const I = S.ses.items[ii], s = I.sets[si];
   if (s.done) { s.done = 0; s.pr = null; return; }
@@ -214,8 +236,8 @@ const setCut = (I, n) => { if (n) I.cut = n; else delete I.cut; };
 function cutRest() { const z = restSet(), left = (S.restEnd - Date.now()) / 1000; if (z?.rt && left > 0) z.rt = Math.max(0, Math.round(z.rt - left)); S.restEnd = 0; }
 function finishSes() {
   const end = restSet(); if (end) end.rt = 0;   // no set came after it
-  const sets = S.ses.items.flatMap(i => i.sets.filter(s => s.done).map(s => ({ex:i.ex, w:s.w, r:s.r, x:s.x, tw:s.tw, lo:i.lo, rt:s.rt || 0, ...(s.k && (s.tw === s.rw || (EX(i.ex).k === 'assist' ? s.w > s.rw : s.w < s.rw)) ? {k:s.k, rw:s.rw} : {}), pr:s.pr ? s.pr.t : ''})));
-  const id = Date.now().toString(36) + uid(), warm = [...(S.ses.warm || []).map(({ex, w, r}) => ({ex, w, r})), ...S.ses.items.flatMap(i => (i.warm || []).filter(z => z.done).map(z => ({ex:i.ex, w:z.w, r:z.r})))], L = planDiff(S.ses);
+  const sets = S.ses.items.flatMap(i => i.sets.filter(s => s.done).map(s => ({ex:i.ex, w:s.w, r:s.r, ...(s.t ? {t:s.t} : {}), x:s.x, tw:s.tw, lo:i.lo, rt:s.rt || 0, ...(s.k && (s.tw === s.rw || (EX(i.ex).k === 'assist' ? s.w > s.rw : s.w < s.rw)) ? {k:s.k, rw:s.rw} : {}), pr:s.pr ? s.pr.t : ''})));
+  const id = Date.now().toString(36) + uid(), warm = [...(S.ses.warm || []).map(({ex, w, r, t}) => ({ex, w, r, ...(t ? {t} : {})})), ...S.ses.items.flatMap(warmDid)], L = planDiff(S.ses);
   if (sets.length) { S.logs.push({id, d:ymd(new Date(S.ses.at)), at:S.ses.at, ...(S.ses.end ? {end:S.ses.end} : {}), day:S.ses.day, note:S.ses.note || '', ...(warm.length ? {warm} : {}), sets}); S.ui.chg = L.length ? {log:id, pid:S.ses.pid, di:S.ses.di, day:S.ses.day, L} : null; byDay(S.logs); if (S.ses.pid === S.active && S.ses.di >= 0) S.next = S.ses.di + 1; S.aim = {...S.aim}; sets.forEach(s => delete S.aim[s.ex]); dirtyRec(); }
   S.ses = null; S.restEnd = 0; S.ui.day = null; return id;
 }
@@ -223,7 +245,7 @@ const byDay = L => L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.at || 0)
 /* what this workout did in another way than the plan: an exercise swapped or added, more or fewer sets. Skipping one is not a change */
 function planDiff(s) {
   const D = S.programs.find(p => p.id === s.pid)?.days[s.di]?.items; if (!D) return [];
-  return s.items.flatMap((I, i) => { const sets = lineSets(I); if (!I.add && (I.two || D.filter(x => x.ex === srcOf(I)).length > 1)) return [];
+  return s.items.flatMap((I, i) => { const sets = tUnit(I.ex) === 60 ? I.sets.length : lineSets(I); if (!I.add && (I.two || D.filter(x => x.ex === srcOf(I)).length > 1)) return [];
     if (lineOf(I).some(y => s.items.indexOf(y) > i && y.sets.some(z => z.done))) return [];   // the last one is what it became
     const has = n => D.find(x => x.ex === n), c = {ex:I.ex, sets, lo:I.lo, hi:I.hi}; if (!I.sets.some(z => z.done)) return [];
     if (I.add || (I.was && I.was !== I.ex)) return has(I.ex) || !(I.add || has(I.was)) ? [] : [I.add ? c : {...c, from:I.was, p:has(I.was).sets}];   // p: sets in the plan then. Sets and reps changed in the plan since are kept
@@ -232,21 +254,9 @@ function planDiff(s) {
 /* sets to get ready with: the empty bar, then half and three quarters of the weight. Kept apart from the real sets, so they never count for records, targets or trends */
 function warmUp(n, w) {
   const bar = barOf(n), k = EX(n).k, q = S.unit === 'kg' ? (isBar(n) ? 5 : 2.5) * LB : isBar(n) ? 10 : 5, one = stepped(n) && S.steps[n] || q, rd = v => Math.max(bar, bar + Math.floor((v - bar) / one + .01) * one), out = [];
-  if (!stepped(n) && !isBar(n) || k === 'assist' || w < (bar ? bar * 1.4 : 30)) return out;
+  if (!stepped(n) && !isBar(n) || k === 'assist' || tUnit(n) || w < (bar ? bar * 1.4 : 30)) return out;
   const put = (v, r) => { if (v > (out.at(-1)?.w || 0) + .1 && v < w * .92) out.push({w:v, r, done:0}); };
   if (bar) put(bar, 10); put(rd(w * .5), bar ? 5 : 8); put(rd(w * .75), 3); if (w >= 275) put(rd(w * .88), 1); return out;
 }
 const yours = s => s.note || s.own || s.items.some(i => i.sets.some(z => z.done));   // something of yours is in it
 const sesCount = () => { const a = S.ses.items.flatMap(i => i.sets); return [a.filter(s => s.done).length, a.length]; };
-
-/* ---------- exercise search, by name, muscle or equipment ---------- */
-/* both languages always work. In Chinese every character has to be there, in any order: 哑铃上斜 finds 上斜哑铃卧推 */
-const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
-const hay = new Map();   // the words of each exercise, worked out once
-const words1 = e => { const k = e.n + '|' + e.m + e.k; if (!hay.has(k)) { const f = fact(e), W = [e.m, KINDS[e.k], f.p, EQN[f.e], f.t && {s:'Stretch', c:'Cardio', p:'Jumps'}[f.t]].filter(Boolean); hay.set(k, norm([e.n, NAMES[e.n], ...W, ...W.map(w => NAMES[w] || ZH[w])].join(' '))); } return hay.get(k); };
-function searchEx(q, from = exAll()) {
-  const T = norm(q).split(' ').flatMap(t => /\p{Script=Han}/u.test(t) ? t.match(/\p{Script=Han}|[^\p{Script=Han}]+/gu) : t.length > 3 ? t.replace(/s$/, '') : t), whole = norm(q);
-  if (!T[0]) return from.slice().sort((a,b) => usage(b.n)-usage(a.n));
-  const via = new Set(Object.entries(DATA.alias).filter(([a]) => T.every(t => a.includes(t))).map(([, i]) => DATA.ex[i].n));
-  return from.map(e => { const cn = NAMES[e.n] || '', n = words1(e), f = fact(e); const hit = T.every(t => n.includes(t)), near = norm(e.n) === whole || norm(cn) === whole ? 400 : norm(e.n).startsWith(T[0]) || norm(cn).startsWith(whole) ? 200 : norm(cn).includes(whole) || norm(e.n).includes(T.join(' ')) ? 100 : 0; return {e, s: hit ? 1e4 + usage(e.n) + near + (e.i == null ? near ? 150 : 50 : f.t === 's' ? -50 : 0) : via.has(e.n) ? 1 + usage(e.n) : 0}; }).filter(x => x.s).sort((a,b) => b.s-a.s).map(x => x.e);
-}

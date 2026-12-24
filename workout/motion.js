@@ -24,9 +24,9 @@ function bellRing() {
 const restCue = () => { feel('restEnd'); if (!inApp()) navigator.vibrate?.(250); bellRing(); };
 /* the web page can't ring once the phone has locked itself, so the screen stays on while you rest. The app has a notification for that */
 let lit = false, lamp = Promise.resolve();
-const stayLit = () => { const on = !inApp() && !!S.ses && S.restEnd > Date.now() && !document.hidden; if (on === lit) return; lit = on; lamp = lamp.then(l => on ? navigator.wakeLock?.request('screen') : l?.release()).catch(() => null); };
+const stayLit = () => { const on = !inApp() && !!S.ses && (S.restEnd > Date.now() || !!running()) && !document.hidden; if (on === lit) return; lit = on; lamp = lamp.then(l => on ? navigator.wakeLock?.request('screen') : l?.release()).catch(() => null); };
 addEventListener('visibilitychange', () => stayLit());
-addEventListener('click', () => { if (S.restEnd > Date.now() || S.ui.hi > 3) bellOn(); });
+addEventListener('click', () => { if (S.restEnd > Date.now() || running() || S.ui.hi > 3) bellOn(); });
 const web = k => window.WEB?.[k]?.() || '';   // what only the web version says or does (web/web.js). Nothing in the iPhone app
 
 /* where we are, as [key, depth, position]: decides whether to slide, and which way */
@@ -51,7 +51,7 @@ function show(render) {
   if (!moved || !document.startViewTransition || sheetBusy || document.hidden) return render();
   document.documentElement.dataset.nav = now[1] !== old[1] ? (now[1] > old[1] ? 'in' : 'out') : now[2] >= old[2] ? 'next' : 'prev';
   const H = document.documentElement.dataset, inn = now[0] === 'ses:rest' && old[0].startsWith('ses:set'), out = old[0] === 'ses:rest' && now[0].startsWith('ses:set'), L = S.ses?.last; delete H.to;
-  if (inn && L) { H.to = L.e === S.ses.cur ? 'in' : 'new'; const k = document.querySelector(`.reps [data-r="${S.ses.items[L.e]?.sets[L.s]?.r}"]`); if (k) k.style.viewTransitionName = 'clk'; } else if (out) H.to = 'out';
+  if (inn && L) { H.to = L.e === S.ses.cur ? 'in' : 'new'; const z = S.ses.items[L.e]?.sets[L.s], k = document.querySelector(z?.t ? `.reps [data-t="${z.t}"], .tmr b` : `.reps [data-r="${z?.r}"]`); if (k) k.style.viewTransitionName = 'clk'; } else if (out) H.to = 'out';
   wait = 120; vt?.skipTransition(); const v = vt = document.startViewTransition(render);
   v.ready.catch(() => {}); v.finished.finally(() => { if (vt === v) { vt = null; delete H.to; } document.querySelectorAll('.part .art').forEach(e => e.style.viewTransitionName = ''); });
 }
