@@ -15,7 +15,7 @@ const fmtD = (s, est) => { const x = toDate(s).toLocaleDateString(loc(), {month:
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state. store.js loads and saves it ---------- */
-const S = {unit:'lb', len:'cm', programs:[], active:'mine', next:0, ses:null, logs:[], foods:[], meals:{}, ok:{}, custom:[], rest:120, restEnd:0, bars:{}, aim:{}, steps:{}, notes:{}, rests:{}, targets:{}, home:[], me:{}, before:false, lang:'', theme:'', ui:{}};
+const S = {unit:'lb', len:'cm', programs:[], active:'mine', next:0, ses:null, logs:[], foods:[], meals:{}, ok:{}, custom:[], rest:120, bell:'ding', loud:false, restEnd:0, bars:{}, aim:{}, steps:{}, notes:{}, rests:{}, targets:{}, home:[], me:{}, before:false, lang:'', theme:'', ui:{}};
 const starters = () => ['mine','ul4','ppl6','fb3'].map(k => ({...make(k), id:k}));   // built in, only saved once edited
 
 /* ---------- exercises ---------- */

@@ -11,6 +11,22 @@ let topNext = false, lastKey = '', vt = null;
 const toTop = y => { topNext = y ? {y} : true; };   // y: back to where you were on the page
 const native = (k, v) => { const h = window.webkit?.messageHandlers?.[k]; if (h) h.postMessage(v); return !!h; };   // only inside the iPhone app
 const feel = k => native('feel', k);
+const inApp = () => !!window.webkit?.messageHandlers?.rest;
+/* the sound when the rest is over, made here so there is nothing to load: pitch, when it starts, how long it rings. A phone only lets a page make a sound after a tap, so every tap of a workout gets it ready */
+const BELLS = {ding:[[1568,0,1.3]], two:[[1175,0,.5],[1568,.17,1.2]]};
+let ac = null;
+const bellOn = () => { if (!BELLS[S.bell] || !window.AudioContext) return; ac ??= new AudioContext(); if (ac.state !== 'running') ac.resume().catch(() => {}); };
+function bellRing() {
+  bellOn(); if (!BELLS[S.bell] || !ac) return; const as = navigator.audioSession, loud = S.loud && as; if (loud) as.type = 'playback';   // over the silent switch. It stops music, so only when asked for
+  ac.resume().then(() => { const t0 = ac.currentTime + .03; BELLS[S.bell].forEach(([f, at, len]) => [[1,.5],[2.76,.12],[5.4,.04]].forEach(([k, v]) => { const o = ac.createOscillator(), g = ac.createGain(), t = t0 + at; o.frequency.value = f * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.0005, t + len / k ** .5); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); })); }).catch(() => {});
+  setTimeout(() => { if (loud) as.type = 'auto'; if (!(S.restEnd > Date.now())) ac.suspend().catch(() => {}); }, 1800);
+}
+const restCue = () => { feel('restEnd'); if (!inApp()) navigator.vibrate?.(250); bellRing(); };
+/* the web page can't ring once the phone has locked itself, so the screen stays on while you rest. The app has a notification for that */
+let lit = false, lamp = Promise.resolve();
+const stayLit = () => { const on = !inApp() && !!S.ses && S.restEnd > Date.now() && !document.hidden; if (on === lit) return; lit = on; lamp = lamp.then(l => on ? navigator.wakeLock?.request('screen') : l?.release()).catch(() => null); };
+addEventListener('visibilitychange', () => stayLit());
+addEventListener('click', () => { if (S.restEnd > Date.now() || S.ui.hi > 3) bellOn(); });
 const web = k => window.WEB?.[k]?.() || '';   // what only the web version says or does (web/web.js). Nothing in the iPhone app
 
 /* where we are, as [key, depth, position]: decides whether to slide, and which way */

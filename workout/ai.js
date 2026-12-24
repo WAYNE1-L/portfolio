@@ -60,7 +60,7 @@ function aiApp(from, day, nm) {
   const ex = (k, f) => Object.entries(S[k]).map(([n, v]) => `${n} ${f(v)}`).join('; ') || 'none', old = S.logs.filter(l => l.d < from).reverse().slice(0, 150), others = S.programs.filter(p => p.id !== P().id);
   return [`\nSTART SCREEN, top to bottom: ${homeL().join('|')}. Cards it can have: ${Object.entries(HOMEN).map(([k, n]) => `${k} (${n})`).join(', ')}, body:<measurement> (chart, and a field to add today’s), lift:<exercise> (its chart), tile:body:<measurement> and tile:lift:<exercise> (the same at half width, just the latest number and its line).`,
     `MEASUREMENT KEYS: ${Object.entries(BM).map(([k, n]) => `${k} (${n})`).join(', ')}.`,
-    `SETTINGS: unit ${S.unit}; lengths ${S.len}; language ${zh() ? 'zh' : 'en'}; appearance ${S.theme || 'auto'}; rest ${S.rest} seconds; records ${S.before ? 'on' : 'off'}; review ${AIS.auto ? 'on' : 'off'}.`,
+    `SETTINGS: unit ${S.unit}; lengths ${S.len}; language ${zh() ? 'zh' : 'en'}; appearance ${S.theme || 'auto'}; rest ${S.rest} seconds; sound ${S.bell}; records ${S.before ? 'on' : 'off'}; review ${AIS.auto ? 'on' : 'off'}.`,
     `SETTINGS OF SINGLE EXERCISES. rest: ${ex('rests', v => v + ' s')}. step: ${ex('steps', conv)}. bar: ${ex('bars', conv)}. Notes: ${ex('notes', v => aiJ(v))}. Steps can be ${STEPS[S.unit].join(', ')} ${S.unit}.`,
     others.length ? 'OTHER PLANS: ' + others.map((p, k) => `"${p.name}" (${p.days.map((d, i) => d.name + (k < 4 ? ': ' + d.items.map(x => `${x.ex} ${x.sets}x${x.lo}-${x.hi}`).join(', ') : '')).join(' | ')})`).join('; ') : '', old.length ? 'OLDER WORKOUTS, newest first: ' + old.map(l => `${day(l.d)} "${l.day}" ${l.sets.length} sets`).join('; ') : ''].filter(Boolean);
 }
@@ -102,6 +102,7 @@ const aiNs = n => n === 1 ? tx`${n} set` : tx`${n} sets`, aiSrl = i => tx`${i.se
 const AISET = {
   unit:['Weights', 'set/unit', v => ['lb','kg'].includes(v) ? v : null, v => v], lengths:['Body measurements', 'set/len', v => ['cm','in'].includes(v) ? v : null, v => tx(v)],
   language:['Language', 'set/lang', v => ['zh','en'].includes(v) ? v : null, v => ({zh:'中文', en:'English'}[v] || tx`Automatic`)], appearance:['Appearance', 'set/theme', v => ({auto:'', light:'light', dark:'dark'}[v] ?? null), v => ({light:tx`Light`, dark:tx`Dark`}[v] || tx`Automatic`)],
+  sound:['Sound when the rest is over', 'set/bell', v => ['ding','two','off'].includes(v) ? v : null, v => ({ding:tx`Ding`, two:tx`Double`}[v] || tx`Off`)],
   rest:['Rest between sets', 'set/rest', v => /^\d+$/.test(v) && +v <= 600 ? +v : null, v => v ? mmss(v) : tx`Off`], records:['Show possible records before a set', 'set/before', v => ({on:true, off:false}[v] ?? null), aiSwitch], review:['Look at each workout when I finish', 'auto', v => ({on:true, off:false}[v] ?? null), aiSwitch]
 };
 /* the same for one exercise. lb: turns a number in the person's unit into pounds */

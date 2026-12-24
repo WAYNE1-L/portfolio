@@ -42,7 +42,7 @@ function tryOut() {
     <div data-swap="tu" data-on="${at}">${at === 'plate' ? '' : `<div class="ask"><h2>${tx`Done? Tap the reps you got`}</h2></div><div class="reps"><div>${[6,7,8,9,10].map(reps).join('')}</div></div>`}</div></main>`;
 }
 /* the seconds, and the end of the rest */
-const tuTick = () => { clearTimeout(tuT); const left = TU.end - Date.now(), e = $('[data-tut]'); if (S.ui.hi < 4 || !TU.end) return; if (left <= 0) { TU.end = 0; feel('restEnd'); return draw(); } if (e) e.textContent = mmss(Math.ceil(left / 1e3)); tuT = setTimeout(tuTick, left % 1e3 + 15); };
+const tuTick = () => { clearTimeout(tuT); const left = TU.end - Date.now(), e = $('[data-tut]'); if (S.ui.hi < 4 || !TU.end) return; if (left <= 0) { TU.end = 0; restCue(); return draw(); } if (e) e.textContent = mmss(Math.ceil(left / 1e3)); tuT = setTimeout(tuTick, left % 1e3 + 15); };
 Object.assign(A, {
   tuOn(x) { const n = TU.pl + +x.p; if (n <= (S.unit === 'kg' ? 100 : 225)) TU.pl = n; if (!TU.on) TU.on = 1; feel('tap'); },
   tuOff() { TU.pl -= platesFor(TU.pl, S.unit).out.at(-1) || 0; feel('tap'); },

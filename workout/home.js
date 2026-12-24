@@ -21,8 +21,9 @@ const homeCard = (id, i, one, both) => one[id] ? one[id](both) : id === 'food' ?
   : id.startsWith('tile:') ? tileCard(id.slice(5))
   : id.startsWith('body:') ? `<section class="hcard big">${bodyPlot(id.slice(5), 'h' + i, {h:170, head:`<h2>${bm(id.slice(5))}</h2>`})}${quick(id.slice(5))}</section>`
   : `<section class="hcard big">${liftPlot(id.slice(5), 'h' + i, {h:170, head:`<h2>${esc(say(id.slice(5)))}</h2>`, sub:`<small>${liftWhat(id.slice(5))}</small>`})}</section>`;
+const hid = (id, h) => h.replace(/^\s*<[\w-]+/, m => `${m} data-hid="${esc(id)}"`);   // which card this is, for holding it
 const isTile = id => !!id?.startsWith('tile:');
-const homeCards = one => { const L = homeL(); return L.map((id, i) => id === 'week' && L[i-1] === 'target' ? '' : (isTile(id) && !isTile(L[i-1]) ? '<div class="tiles">' : '') + homeCard(id, i, one, L[i+1] === 'week') + (isTile(id) && !isTile(L[i+1]) ? '</div>' : '')).join(''); };
+const homeCards = one => { const L = homeL(); return L.map((id, i) => id === 'week' && L[i-1] === 'target' ? '' : (isTile(id) && !isTile(L[i-1]) ? '<div class="tiles">' : '') + hid(id, homeCard(id, i, one, L[i+1] === 'week')) + (isTile(id) && !isTile(L[i+1]) ? '</div>' : '')).join(''); };
 
 /* ---------- changing it: the same page, with every card held still so you can pick it up ---------- */
 let HE = 0, homeOne = null;   // HE: you are changing the start screen. homeOne: what trainHome draws, for the previews
@@ -89,6 +90,15 @@ function homeMoved(o) {
     const x = f.x - r.left, y = f.y - r.top - scrollY; if (f.w !== e.offsetWidth) return e.animate([{opacity:.2, transform:`translate(${x}px,${y}px) scale(.94)`}, {opacity:1, transform:'none'}], {duration:320, easing:OUT});
     if (Math.hypot(x, y) < 1) return; if (e.dataset.id === top) e.classList.add('land'); e.animate([{transform:`translate(${x}px,${y}px)`}, {transform:'none'}], {duration:320, easing:OUT}).onfinish = () => e.classList.remove('land'); });
 }
+/* on the start screen itself, holding a card opens the editing at that card, the way the phone's own home screen does. A chart keeps the finger for reading it */
+let hh = 0, hx = 0, hy = 0;
+addEventListener('pointerdown', e => {
+  clearTimeout(hh); if (e.button || !e.isPrimary || sheetFn || !document.querySelector('.hedb') || e.target.closest?.('[data-plot],.main,input')) return;
+  let c = e.target.closest?.('[data-hid]'); if (!c) for (c = e.target.closest?.('main>*'); c && !c.matches('[data-hid]');) c = c.previousElementSibling; if (!c) return;
+  hx = e.clientX; hy = e.clientY; hh = setTimeout(() => { if (!c.isConnected) return; const id = c.dataset.hid; A.home(); homeNew = id; feel('tap'); down = false; draw(); }, 500);
+});
+addEventListener('pointermove', e => { if (Math.hypot(e.clientX - hx, e.clientY - hy) > 8) clearTimeout(hh); });
+['pointerup','pointercancel','scroll'].forEach(t => addEventListener(t, () => clearTimeout(hh)));
 addEventListener('pointerdown', hdDown);
 addEventListener('pointermove', e => { if (!hd || e.pointerId !== hd.id) return; hd.x = e.clientX; hd.y = e.clientY; if (hd.on) return hdMove(); if (Math.hypot(hd.x - hd.x0, hd.y - hd.y0) > 6) { if (hd.mouse) hdLift(); else hdDrop(); } });
 addEventListener('pointerup', e => { if (hd?.id === e.pointerId) hdDrop(1); });

@@ -172,7 +172,7 @@ const okW = (w, max = MAXW) => { if (!(w >= 0)) return null; if (w < max + .3) r
 const setW = (I, si, w) => { w = okW(w); if (w == null) return; S.ses.own = 1; const old = I.sets[si].w; I.sets.forEach((s, i) => { if (i === si || (i > si && !s.done && s.w === old)) s.w = w; }); };
 const C = {   // typed changes
   exn(v, x) { const t = v.trim().slice(0, 300), {[x.n]:_, ...rest} = S.notes; S.notes = t ? {...rest, [x.n]:t} : rest; },
-  barw(v, x) { const w = v === '' ? null : okW(back(+v), 500); if (w != null) S.bars = {...S.bars, [x.n]:w}; }, note(v) { if (S.ses) S.ses.note = v.slice(0, 1000); }, before(v, x, el) { S.before = el.checked; },
+  barw(v, x) { const w = v === '' ? null : okW(back(+v), 500); if (w != null) S.bars = {...S.bars, [x.n]:w}; }, note(v) { if (S.ses) S.ses.note = v.slice(0, 1000); }, before(v, x, el) { S.before = el.checked; }, loud(v, x, el) { S.loud = el.checked; bellRing(); },
   ld(v, x) { const l = logOf(x.id); if (l && /^\d{4}-\d\d-\d\d$/.test(v)) { l.d = v.replace(/-/g, ''); delete l.end; hkOut(l.id); byDay(S.logs); dirtyRec(); } }, ln(v, x) { const l = logOf(x.id); if (l) l.note = v.slice(0, 1000); },
   lw(v, x) { const l = logOf(x.id); const w = v === '' ? null : okW(back(+v)); if (l && w != null) { l.sets[+x.k].w = w; dirtyRec(); } }, lr(v, x) { const l = logOf(x.id); if (l && +v > 0) { l.sets[+x.k].r = clamp(Math.round(+v), 1, 100); dirtyRec(); } },
   psSide(v) { if (+v >= 0 && okW(back(2*v + PS.bar)) != null) setSide(+v); }, psTotal(v) { if (okW(back(+v)) != null) setSide((+v - PS.bar) / 2); }, pkName(v) { PK.name = v; }, pkM(v) { PK.m = v; }, pkK(v) { PK.k = v; },
