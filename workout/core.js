@@ -187,7 +187,7 @@ const target = m => S.targets[m] ?? ({Calves:6, Abs:6, Glutes:0, 'Rear delts':8,
 /* ---------- workout in progress ---------- */
 function startSes(di) {
   const p = P(), d = p.days[di]; if (!d) return;
-  S.ses = {prog:p.name, pid:p.id, di, day:d.name, at:Date.now(), cur:0, sel:null, note:'', items:d.items.map(sesItem)};
+  S.ses = {prog:p.name, pid:p.id, di, day:d.name, at:Date.now(), cur:0, sel:null, note:'', items:d.items.map(i => ({...sesItem(i), ...(d.items.filter(x => x.ex === i.ex).length > 1 ? {two:1} : {})}))};   // two: twice on that day, so it can't be told later which line of the plan it was
 }
 const sesItem = i => { const {w:w0, r, ...g} = suggest(i.ex, i.lo, i.hi, i.sets), w = Math.min(MAXW, w0); return {ex:i.ex, lo:i.lo, hi:i.hi, ...g, sets:Array.from({length:i.sets}, () => ({w, tw:w, r, x:0, done:0}))}; };
 function prOf(ex, s) {   // the record a set makes, also against the other sets of this workout
@@ -204,6 +204,13 @@ function doneSet(ii, si) {
 }
 /* rt: seconds rested after a set. It is what the countdown ran, with nothing to tap: +15 s adds, stopping early takes off what was left */
 const restSet = () => { const L = S.ses?.last, z = L && S.ses.items[L.e]?.sets[L.s]; return z?.done ? z : null; };
+/* the set you rest after may have another number once sets or exercises moved */
+const keepLast = f => { const s = S.ses, z = s.last && s.items[s.last.e]?.sets[s.last.s]; f(); if (!z) return; const e = s.items.findIndex(y => y.sets.includes(z)); if (e < 0) noRest(); else s.last = {e, s:s.items[e].sets.indexOf(z)}; };
+/* swapped halfway, one line of the plan is several exercises here. cut: how many sets the line had when some were skipped. Skipping doesn't make the plan shorter, taking a set off does */
+const srcOf = I => I.was || I.ex, lineOf = I => S.ses.items.filter(y => y === I || (!I.add && !y.add && srcOf(y) === srcOf(I)));
+const lineSets = I => { const L = lineOf(I); return Math.max(L.reduce((a, y) => a + y.sets.length, 0), ...L.map(y => y.cut || 0)); };
+const swapOf = (I, some) => ({...(I.add ? {add:1} : {was:srcOf(I)}), ...(I.two ? {two:1} : {}), ...(I.cut && !some ? {cut:I.cut} : {})});   // what the exercise that takes its place keeps of it
+const setCut = (I, n) => { if (n) I.cut = n; else delete I.cut; };
 function cutRest() { const z = restSet(), left = (S.restEnd - Date.now()) / 1000; if (z?.rt && left > 0) z.rt = Math.max(0, Math.round(z.rt - left)); S.restEnd = 0; }
 function finishSes() {
   const end = restSet(); if (end) end.rt = 0;   // no set came after it
@@ -216,7 +223,9 @@ const byDay = L => L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.at || 0)
 /* what this workout did in another way than the plan: an exercise swapped or added, more or fewer sets. Skipping one is not a change */
 function planDiff(s) {
   const D = S.programs.find(p => p.id === s.pid)?.days[s.di]?.items; if (!D) return [];
-  return s.items.flatMap(I => { const sets = I.sets.length, has = n => D.find(x => x.ex === n), c = {ex:I.ex, sets, lo:I.lo, hi:I.hi}; if (!I.sets.some(z => z.done)) return [];
+  return s.items.flatMap((I, i) => { const sets = lineSets(I); if (!I.add && (I.two || D.filter(x => x.ex === srcOf(I)).length > 1)) return [];
+    if (lineOf(I).some(y => s.items.indexOf(y) > i && y.sets.some(z => z.done))) return [];   // the last one is what it became
+    const has = n => D.find(x => x.ex === n), c = {ex:I.ex, sets, lo:I.lo, hi:I.hi}; if (!I.sets.some(z => z.done)) return [];
     if (I.add || (I.was && I.was !== I.ex)) return has(I.ex) || !(I.add || has(I.was)) ? [] : [I.add ? c : {...c, from:I.was, p:has(I.was).sets}];   // p: sets in the plan then. Sets and reps changed in the plan since are kept
     const x = has(I.ex); return x && x.sets !== sets && I.sets.every(z => z.done) ? [{...c, n:x.sets}] : []; });
 }

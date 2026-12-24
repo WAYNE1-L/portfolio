@@ -413,6 +413,8 @@ html[data-to]::view-transition-old(main){animation:fo .14s ease-out both}html[da
 ::view-transition-old(clk),::view-transition-new(clk),::view-transition-old(pic),::view-transition-new(pic){height:100%;object-fit:contain}
 ::view-transition-old(clk){animation-duration:.16s}::view-transition-old(exn){animation-duration:.1s}::view-transition-new(clk){animation-duration:.3s}
 }
+/* swapping an exercise */
+.pe>.swp{display:grid;place-items:center;color:var(--tool)}.pe>.swp,.pe>.del,.pe>.hold{width:40px}.swk{margin:0 0 4px}#sheetin .sub+h3{margin-top:14px}
 
 /* the camera, over everything */
 #eye{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;background:#000;color:#fff;overflow:hidden;outline:0;animation:eye .2s ease-out}#eye:after{content:none}#eye.out{opacity:0;transition:opacity .16s ease-in}#eye.got{transition-delay:.1s}@keyframes eye{from{opacity:0}}

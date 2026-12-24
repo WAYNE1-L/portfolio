@@ -79,6 +79,6 @@ Object.assign(A, {
   libAdd(x) { const back = sheetFn, s = addSheet(x.n); s.to = back; sheet(s); },
   libPut(x) { const was = S.custom, n = mine(x.n), d = P().days[+x.d], drop = was === S.custom ? () => {} : () => { if (!named().has(n)) S.custom = S.custom.filter(e => e.n !== n); }; if (+x.d < 0) { const it0 = {...sesItem(newItem(n)), add:1}, own = S.ses.own; S.ses.own = 1; S.ses.items.push(it0); undoable(tx`Added to this workout`, () => { const i = S.ses?.items.indexOf(it0) ?? -1; if (i < 0 || it0.sets.some(z => z.done)) return; S.ses.items.splice(i, 1); S.ses.cur = Math.min(S.ses.cur, Math.max(0, S.ses.items.length - 1)); if (!S.ses.items.length) S.ses.own = own; drop(); }); }
     else { const o = newItem(n); d.items.push(o); undoable(tx`Added to ${dayT(d.name)[0]}`, () => { const i = d.items.indexOf(o); if (i >= 0) d.items.splice(i, 1); drop(); }); } feel('done'); sheetFn = null; },
-  pkInfo(x) { document.activeElement?.blur(); PK.top = $('#sheetin').scrollTop; sheet(infoSheet(x.n)); }, pkK(x) { PK.k = x.k; },
-  shBack() { sheetGo = -1; if (sheetFn === pickSheet) { PK.adding = 0; pickSheet.back = 0; return; } const to = sheetFn.to || pickSheet; sheet(to); if (to === pickSheet && PK) sheetTop = PK.top || 0; }
+  pkInfo(x) { document.activeElement?.blur(); PK.top = $('#sheetin').scrollTop; PK.at = sheetFn; sheet(infoSheet(x.n)); }, pkK(x) { PK.k = x.k; },
+  shBack() { sheetGo = -1; if (sheetFn === pickSheet) { if (PK.sw && !PK.adding) return sheet(swapSheet); PK.adding = 0; pickSheet.back = PK.sw ? 1 : 0; return; } const to = sheetFn.to || PK?.at || pickSheet; sheet(to); if (PK && to === PK.at) sheetTop = PK.top || 0; }
 });

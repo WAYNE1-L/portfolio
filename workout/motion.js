@@ -168,7 +168,7 @@ function sortHold(e) {
   if (sort) { if (e.isPrimary) sortDrop(); return; }   // a first finger while one is still held: the phone never told us that one was lifted
   const g = e.target.closest('[data-grip]'); if (!g || e.button) return;
   const x = g.dataset.grip === 'day', el = x ? g : g.closest('.pe'), box = el.parentNode, L = sortList(box), i = L.indexOf(el); if (L.length < 2) return;
-  const p = x ? e.clientX : e.clientY; sort = {id:e.pointerId, k:g.dataset.grip, in:g.closest('#sheetin'), x, el, box, L, i, to:i, p0:p, p, d:0, on:0, mouse:e.pointerType === 'mouse'};
+  const p = x ? e.clientX : e.clientY; sort = {id:e.pointerId, k:g.dataset.grip, in:g.closest('#sheetin'), x, el, box, L, i, to:i, p0:p, p, t0:performance.now(), from:[e.clientX, e.clientY], far:0, d:0, on:0, mouse:e.pointerType === 'mouse'};
   if (!x) sortLift(); else if (!sort.mouse) sort.t = setTimeout(sortLift, 260);
 }
 function sortLift() {
@@ -198,6 +198,7 @@ function sortDrop(keep) {
   const from = s.r.map((r, j) => r.a + (j === s.i ? s.d : sortShift(s.L[j], s.x))), to = keep ? s.to : s.i, order = s.L.map((_, j) => j); order.splice(to, 0, order.splice(s.i, 1)[0]);
   if (to !== s.i) { const by = to - s.i; if (s.x) { A.dayMv({d:s.i, by}); S.ui.g.d = mvd(s.i, to)(S.ui.g.d); S.ui.held = 1; } else A.itMv({d:S.ui.g.d, i:s.i, by}); }
   else if (keep && s.x && Math.abs(s.d) < 6) S.ui.g.d = s.i;   // held a little long but not moved: that was a tap
+  else if (keep && s.k === 'ex' && s.far < 6 && performance.now() - s.t0 < 350) A.itSwap({d:S.ui.g.d, i:s.i});   // people tap here to change the exercise (2026-12-23)
   sort = null; feel('tap'); draw(); sortEnd = performance.now(); if (calm.matches) return;
   const at = $({day:'.days [data-grip]', ex:'.pe'}[s.k]); if (!at) return;
   const now = {...s, L:sortList(at.parentNode)}, r = sortBoxes(now);
@@ -205,7 +206,7 @@ function sortDrop(keep) {
   now.L.forEach((e, k) => { const d = from[order[k]] - r[k].a, t = `translate${s.x ? 'X' : 'Y'}(${d}px)`, top = k === to; if (!top && Math.abs(d) < 1) return; if (top) e.classList.add('land'); e.animate(top ? [{transform:t + ' scale(1.02)', boxShadow:'0 8px 26px rgb(0 0 0/.3)'}, {transform:'none', boxShadow:'0 0 0 transparent', ...(s.x ? {} : {backgroundColor:getComputedStyle(e.parentNode).backgroundColor})}] : [{transform:t}, {transform:'none'}], {duration:320, easing:OUT}).onfinish = () => e.classList.remove('land'); });
 }
 addEventListener('pointerdown', sortHold);
-addEventListener('pointermove', e => { const s = sort; if (!s || e.pointerId !== s.id) return; s.p = s.x ? e.clientX : e.clientY; if (s.on) return sortMove(); if (Math.abs(s.p - s.p0) > 6) { if (s.mouse) { const p0 = s.p0; sortLift(); s.p0 = p0; sortMove(); } else sortDrop(); } });
+addEventListener('pointermove', e => { const s = sort; if (!s || e.pointerId !== s.id) return; s.far = Math.max(s.far, Math.hypot(e.clientX - s.from[0], e.clientY - s.from[1])); s.p = s.x ? e.clientX : e.clientY; if (s.on) return sortMove(); if (Math.abs(s.p - s.p0) > 6) { if (s.mouse) { const p0 = s.p0; sortLift(); s.p0 = p0; sortMove(); } else sortDrop(); } });
 addEventListener('pointerup', e => { if (sort?.id === e.pointerId) sortDrop(1); });
 addEventListener('pointercancel', e => { if (sort?.id === e.pointerId) sortDrop(); });
 addEventListener('visibilitychange', () => { if (document.hidden && sort) sortDrop(); });   // a call, or the app put away

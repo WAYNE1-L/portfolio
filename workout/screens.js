@@ -40,7 +40,7 @@ const demoCard = () => S.ui.demo ? `<div class="demo"><p><b>${tx`Sample data`}</
 
 /* after a workout that went another way than the plan: keep it that way, or not. Gone after two days, or with the next workout */
 const chgDay = c => S.programs.find(p => p.id === c.pid)?.days.find((d, i) => i === c.di && d.name === c.day);
-const chgNow = c => { const L = chgDay(c)?.items || [], has = n => L.find(i => i.ex === n); return c.L.filter(x => x.n ? has(x.ex)?.sets === x.n : !has(x.ex) && (!x.from || has(x.from))); };   // what the plan doesn't say yet. A line you have changed yourself since is left out
+const chgNow = c => { const L = chgDay(c)?.items || [], all = n => L.filter(i => i.ex === n), one = n => all(n).length === 1 && all(n)[0]; return c.L.filter(x => x.n ? one(x.ex).sets === x.n : !all(x.ex).length && (!x.from || one(x.from))); };   // what the plan doesn't say yet. Twice on that day by now: no telling which line, so it isn't asked. A line you have changed yourself since is left out
 const chgCard = () => { const c = S.ui.chg, l = c && S.logs.find(l => l.id === c.log), L = l ? chgNow(c) : []; if (!L.length || S.ses || l.d < back1(2)) return '';
   return `<section class="hcard chg"><h2>${tx`Do it this way from now on?`}</h2>${L.map(x => `<p>${x.from ? `<span>${esc(say(x.from))}</span>${svg('<path d="M5 12h14M13 6l6 6-6 6"/>')}<b>${esc(say(x.ex))}</b>` : `<b>${esc(say(x.ex))}</b><span>${x.n ? tx`${x.n} → ${x.sets} sets` : tx`added, ${x.sets} sets`}</span>`}</p>`).join('')}<div class="two2">${btn('chgYes', tx`Update my plan`, {}, 'main')}${btn('chgNo', tx`Just this once`, {}, 'ghost')}</div></section>`; };
 

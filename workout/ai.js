@@ -234,8 +234,8 @@ function aiSesDo(q) {
       if (cut.length || more.length) b.x.push([op, [I.ex, ...aiNth(I)], cut, more, L.length]); return;
     }
     const i = s.items.findIndex(I => I.ex === a && !aiHas(I)), I = s.items[i]; if (!I) return;
-    if (op === 'swap') { mine(to); s.items[i] = {...sesItem(it(to, I.sets.length, ...(r || range(to)))), ...(I.add ? {add:1} : {was:I.was || I.ex})}; b.x.push([op, now(i), I]); }
-    else { s.items.splice(i, 1); aiSlide(i, -1); b.x.push([op, i, I]); }
+    if (op === 'swap') { mine(to); s.items[i] = {...sesItem(it(to, I.sets.length, ...(r || range(to)))), ...swapOf(I)}; b.x.push([op, now(i), I]); }
+    else { const h = lineOf(I).findLast(y => y !== I), n = lineSets(I), had = h?.cut || 0; s.items.splice(i, 1); aiSlide(i, -1); b.x.push([op, i, I, h && [h.ex, ...aiNth(h)], had]); if (h) h.cut = n; }
   });
   if (b.x.length) { s.own = 1; s.sel = null; s.cur = clamp(s.cur, 0, Math.max(0, s.items.length - 1)); const z = restSet(), end = S.restEnd, rt = z?.rt; restOver(); if (end && !S.restEnd) b.r = [end, rt, z?.rt || 0, sesCount()[0], s.t]; }
   if (s.items[s.cur]?.sets.every(z => z.done)) { const n = s.items.findIndex(I => I.sets.some(z => !z.done)); if (b.x.some(x => x[0] === 'sets') && n >= 0) { if (b.x.every(x => x[0] === 'sets')) b.c = [s.cur, n, s.items[s.cur].ex, s.items[n].ex]; s.cur = n; } }
@@ -247,7 +247,7 @@ const aiSlide = (i, by) => { const s = S.ses; if (s.cur > i || (by > 0 && s.cur 
 function aiSesBack(b) {
   const s = S.ses; if (!s || s.at !== b?.at) return; const find = ([ex, n, of]) => { const L = s.items.filter(I => I.ex === ex); return L.length === of ? L[n] : null; };
   b.y.forEach(([e, why, alt, k, rw]) => { const I = find(e); if (I?.why === AIWHY) Object.assign(I, {why}, alt && {alt}, k && {k, rw}); }); b.w.forEach(([e, k, w, tw, now]) => { const z = find(e)?.sets[k]; if (z && !z.done && z.w === now) { z.w = w; z.tw = tw; } });
-  b.x.slice().reverse().forEach(([op, a, I, more, n]) => { if (op === 'sets') { const it = find(a), L = it?.sets, i = s.items.indexOf(it); if (L?.length !== n) return; while (more.length && aiSetKey(L.at(-1)) === more.pop()) L.pop(); I.slice().reverse().forEach(([k, z]) => { L.splice(k, 0, z); aiSets(i, k, 1); }); return; } if (op === 'remove') { if (s.items.some(x => x.ex === I.ex)) return; const i = Math.min(a, s.items.length); s.items.splice(i, 0, I); aiSlide(i, 1); return; } const i = s.items.findIndex(x => aiItKey(x) === aiItKey(a)); if (i < 0) return; if (op === 'swap') s.items[i] = I; else { s.items.splice(i, 1); aiSlide(i, -1); } });
+  b.x.slice().reverse().forEach(([op, a, I, more, n]) => { if (op === 'sets') { const it = find(a), L = it?.sets, i = s.items.indexOf(it); if (L?.length !== n) return; while (more.length && aiSetKey(L.at(-1)) === more.pop()) L.pop(); I.slice().reverse().forEach(([k, z]) => { L.splice(k, 0, z); aiSets(i, k, 1); }); return; } if (op === 'remove') { if (s.items.some(x => x.ex === I.ex)) return; const h = more && find(more); if (h) setCut(h, n); const i = Math.min(a, s.items.length); s.items.splice(i, 0, I); aiSlide(i, 1); return; } const i = s.items.findIndex(x => aiItKey(x) === aiItKey(a)); if (i < 0) return; if (op === 'swap') s.items[i] = I; else { s.items.splice(i, 1); aiSlide(i, -1); } });
   if (b.c && s.cur === b.c[1] && s.items[b.c[1]]?.ex === b.c[3] && s.items[b.c[0]]?.ex === b.c[2]) s.cur = b.c[0]; s.sel = null; s.cur = clamp(s.cur, 0, Math.max(0, s.items.length - 1));
   const z = restSet(); if (b.r && z && !allDone() && !S.restEnd && b.r[0] > Date.now() && (z.rt || 0) === b.r[2] && sesCount()[0] === b.r[3] && s.t === b.r[4]) { S.restEnd = b.r[0]; z.rt = b.r[1]; }
 }
