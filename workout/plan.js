@@ -134,9 +134,9 @@ A.loAgain = x => { const m = AIS.talk[+x.n]; if (AIS.job) return; AIS.talk.splic
 const LOTAP = [['Chest','chest'],['Back','back'],['Legs','legs'],['Shoulders','shoulders'],['Arms','arms'],['Full body','full body']];
 function loPage() {
   const go = q => btn('aiQ', q, {q}, 'chip'); AIS.talk.forEach(m => m.seen = 1);
-  return `${head(tx`Assistant`)}<div class="aia"><input id="i-aiask" enterkeyhint="send" maxlength="500" autocomplete="off" placeholder="${tx`Chest today, 45 minutes`}" aria-label="${tx`What do you want to train today?`}">${btn('aiSend', ic('up'), {}, 'main', tx`Ask`)}</div>
-    <div class="chips wrap lotap">${go(tx`What is best to train today?`)}${LOTAP.map(([a, q]) => btn('aiQ', say(a), {q:tx`I want to train ${tx(q)} today`}, 'chip')).join('')}</div><p class="note">${tx`Worked out on this phone, no connection needed. Add the time or equipment if you like: “only dumbbells”.`}</p>
+  return `${head(tx`Assistant`)}${web('freeOver')}<div class="aia"><input id="i-aiask" enterkeyhint="send" maxlength="500" autocomplete="off" placeholder="${tx`Chest today, 45 minutes`}" aria-label="${tx`What do you want to train today?`}">${btn('aiSend', ic('up'), {}, 'main', tx`Ask`)}</div>
+    <div class="chips wrap lotap">${go(tx`What is best to train today?`)}${LOTAP.map(([a, q]) => btn('aiQ', say(a), {q:tx`I want to train ${tx(q)} today`}, 'chip')).join('')}</div>${aiAll().length > 1 ? aiWhoRow() : ''}<p class="note">${tx`Worked out on this phone, no connection needed. Add the time or equipment if you like: “only dumbbells”.`}</p>
     ${AIS.talk.map(aiItem).join('')}
-    <section class="hcard joinc"><h2>${ic('ai')}<span>${tx`Want to ask more? Connect an AI`}</span></h2><p>${tx`It can log “two eggs and milk”, or tell you which lift is stuck. DeepSeek, GPT, Claude, Gemini and more.`}</p>${btn('page', tx`Connect`, {p:'join'}, 'tint wide')}</section>
+    ${web('freeCard')}<section class="hcard joinc"><h2>${ic('ai')}<span>${tx`Want to ask more? Connect an AI`}</span></h2><p>${tx`It can log “two eggs and milk”, or tell you which lift is stuck. DeepSeek, GPT, Claude, Gemini and more.`}</p>${btn('page', tx`Connect`, {p:'join'}, 'tint wide')}</section>
     ${coCard()}${AIS.talk.length ? `<div class="row wrap">${btn('aiClear', tx`Clear these answers`, {}, 'chip')}</div>` : ''}`;
 }
