@@ -6,12 +6,12 @@ Object.assign(ZH, {
   'To scan, allow the camera for this page in the browser’s settings. Or type the digits under the bars.':'要扫码，请在浏览器的网站设置里允许这个网页用相机。也可以输条形码下面那串数字。',
   'Tap ··· at the top right and choose to open this in the browser':'点右上角的 ···，选用浏览器打开', 'Tap the three lines beside the address, then Share. No three lines? Look for ··· or a square with an arrow':'点网址左边的三条线，再点“共享”。没有三条线，就找 ··· 或方框加箭头的按钮', 'Tap View More, Add to Home Screen, then Add':'点“查看更多”，选“添加到主屏幕”，再点“添加”', 'Open the browser’s menu and choose Add to Home screen or Install app':'打开浏览器的菜单，选“添加到主屏幕”或“安装应用”', 'Open it from the new icon':'从主屏幕的新图标打开',
   'Your log is only on this phone':'记录只存在这台手机里', 'Before you change phones or delete the icon, save a backup in Settings.':'换手机或删图标之前，先到设置里保存一份备份。', 'Your log is only on this phone. Before you change phones or delete the icon, save a backup in Settings.':'记录只存在这台手机里。换手机或删图标之前，先到设置里保存一份备份。', 'Use it here for now':'先在这里用',
-  'Keep this page open to see the countdown. It can’t alert you once the phone is locked.':'倒计时要开着这个页面看，锁屏或切走后不会提醒你。', 'It rings when the rest is over. Keep this page open: it can’t ring once the phone is locked.':'休息结束会响一声。要开着这个页面，锁屏或切走后不会响。', 'Web version {}':'网页版 {}', 'Licences':'开源许可', 'Privacy policy':'隐私政策',
+  'The countdown only shows while this page is open. It can’t alert you once the phone is locked.':'倒计时要开着这个网页看，锁屏或切走后不会提醒你。', 'It rings while this page is open. It can’t ring once the phone is locked or you are in another app.':'开着这个网页才会响，锁屏或切走后不会响。', 'Web version {}':'网页版 {}', 'Licences':'开源许可', 'Privacy policy':'隐私政策',
   'The key is kept in this phone’s browser, without the encryption the iPhone app has. We can’t see it, and it isn’t in backups.':'密钥存在这台手机的浏览器里，没有 iPhone 应用里的那层加密。我们看不到，备份文件里也没有。',
   'The first time, form check has to be downloaded: about {} MB. After that it works without a connection.':'第一次用要先下载，大约 {} MB。下载好以后没有网络也能用。', 'Your video stays on this phone.':'视频只在这台手机里处理，不上传。', 'Download and choose a video':'下载并选视频'
 });
 
-const WEBV = ['31495177', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
+const WEBV = ['22554911', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
 
 /* ---------- the first page, before the introduction: where to open it, and where the log is ---------- */
 const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), isPhone = isIOS || /Android/.test(UA), inChat = /MicroMessenger|QQ\/|Weibo|Instagram|FBAN|Line\//.test(UA);
@@ -27,7 +27,7 @@ window.WEB = {
     return `<main class="wel top0"><h1>${tx`First, add it to your Home Screen`}</h1><p class="lead">${isIOS ? tx`What you log in the browser doesn’t move to the icon, and Safari can clear it after a week without use.` : isPhone ? tx`It then opens like an app, also without a connection.` : tx`This is made for a phone. Open this address there.`}</p>
       ${isPhone ? group(L.map((t, i) => `<div class="rw"><b class="dn">${i + 1}</b><span class="tx">${t}</span></div>`).join(''), 'wks') : ''}<p class="note">${tx`Your log is only on this phone. Before you change phones or delete the icon, save a backup in Settings.`}</p>${end(tx`Use it here for now`, 'ghost wide')}</main>`;
   },
-  rest:() => `<p class="note mid">${S.bell === 'off' ? tx`Keep this page open to see the countdown. It can’t alert you once the phone is locked.` : tx`It rings when the rest is over. Keep this page open: it can’t ring once the phone is locked.`}</p>`,
+  rest:() => `<p class="note">${S.bell === 'off' ? tx`The countdown only shows while this page is open. It can’t alert you once the phone is locked.` : tx`It rings while this page is open. It can’t ring once the phone is locked or you are in another app.`}</p>`,
   set:() => `${group(privA(' class="rw" style="color:inherit;font-weight:inherit"', 1) + goR('webLic', tx`Licences`))}<p class="note">${tx`Web version ${WEBV[0]}`}</p>`,
   lang() { metaTitle.content = document.title; const to = zh() ? 'manifest-zh.webmanifest' : 'manifest.webmanifest'; if (manLink.getAttribute('href') !== to) manLink.setAttribute('href', to); },   // the name under the icon
   /* food: the scanner is scan/scan.js */

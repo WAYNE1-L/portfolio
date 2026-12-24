@@ -1,41 +1,28 @@
-/* What a trainer next to you would say, worked out from the log. No AI and no connection needed.
-   1. While you rest: the first set was far from the reps you were after, so the sets still to do get another weight with one tap. Nothing shows when it was about right.
+/* What a trainer next to you would do, worked out from the log. No AI and no connection needed.
+   1. The first set was much too heavy: the sets left get lighter by themselves. Nothing on the page says so, "Next" just has the new numbers.
    2. After a workout, on the start screen: what goes up next time, what hasn't been trained, and what is next. */
 Object.assign(ZH, {
-  'Only {} rep':'只做了 {} 次', 'Only {} reps':'只做了 {} 次', '{} reps, too easy':'做了 {} 次，轻了', 'Drop to {}':'后面减到 {}', 'Go up to {}':'后面加到 {}', 'Take {}':'后面用{}', 'Aim for {} rep':'后面每组 {} 次', 'Aim for {} reps':'后面每组 {} 次',
-  'Now {}':'后面已改成{}', 'Now {} rep':'后面已改成 {} 次', 'Now {} reps':'后面已改成 {} 次', 'Back to {}':'改回{}', 'Back to {} reps':'改回 {} 次',
   'What’s next':'接下来', '{} up to {}':'{}加到 {}', '{} down to {}':'{}减到{}', 'Next time: {}.':'下次{}。', 'Next time: {}. {} more goes up too.':'下次{}，另外 {} 个动作也加。', 'Next time: {}. {} more go up too.':'下次{}，另外 {} 个动作也加。', 'Next time, {}: {} for {} reps.':'下次{}做 {}，争取 {} 次。', 'Next time, {}: aim for {} reps.':'下次{}争取 {} 次。', 'Next time, {}: {}.':'下次{}做 {}。',
   'Not trained yet: {}.':'还没练到：{}。', '{} days since you trained {}.':'{1}已经 {0} 天没练了。', 'You hit every muscle in your plan in the last 7 days.':'计划里的部位，最近 7 天都练到了。', 'This time you trained {}.':'这次练了{}。', 'Up next: {}, about {} min.':'下次轮到{}，大约 {} 分钟。'
 });
 
-/* ---------- 1. the first set was far off ----------
-   At least 2 reps under the range, or 3 over it. Only between the first and the second set, and only while every set left has the weight you just did: once you change one, you have decided.
-   A lighter day on purpose (I.k) is meant to be easy. With no weight to take off, the goal gets fewer reps.
-   More is one step, like everywhere else. Only the very first time, when the start was a guess, it goes to what the reps say at once */
-function fixOf() {
-  const L = S.ses?.last, I = L && S.ses.items[L.e], d = I?.sets[L.s], z = I?.sets.find(q => !q.done); if (!d?.done || !z || S.ses.cur !== L.e || S.ses.sel != null || tUnit(I.ex) || d.t || z.t || I.sets.filter(q => q.done).length !== 1 || I.sets.some(q => Math.abs(q.w - d.w) > .05)) return null;
-  const n = I.ex, {k, own, heavier, up, rd} = gridOf(n), at = {e:L.e, did:d.r, was:d.w};
-  if (d.r <= Math.min(I.lo, z.r) - 2) { const w = easier(n, d.w, d.r, I.lo); return heavier(d.w, w) ? {...at, w, r:I.lo} : {...at, w:d.w, r:Math.max(1, Math.floor(d.r))}; }
-  if (d.r < Math.max(I.hi, z.r) + 3 || I.k || (own && d.w <= 0)) return null;
-  const one = up(d.w), far = own || I.why !== NEWWHY ? one : rd(e1rm(d.w, d.r) / (1 + (I.hi + 1) / 30)), w = Math.min(MAXW, heavier(far, one) ? far : one); return heavier(w, d.w) ? {...at, w, r:I.lo, more:1} : null;
+/* ---------- 1. the first set was too heavy ----------
+   At least 2 reps under the range in the first set: the sets after it get lighter. A weight you chose yourself (hand) or agreed with the assistant is yours, and isn't touched.
+   It never goes up by itself. One step can be a third more on a small dumbbell, and with enough reps in every set it goes up next time anyway.
+   Each lighter set keeps what it had in b: w, tw, r and lo. Changing or taking back the first set puts that back, then it is worked out again */
+function easeOf(I) {
+  const [d, ...M] = I.sets, L = M.filter(q => !q.done), same = (a, b) => Math.abs(a - b) < .05; if (!d.done || !L.length || M.some(q => q.done && !q.b) || tUnit(I.ex) || d.t || !same(d.w, d.tw ?? d.w) || L.some(q => q.t || q.run || !same(q.w, d.w))) return null;
+  if (d.r > Math.min(I.lo, ...L.map(q => q.r)) - 2) return null; const w = easier(I.ex, d.w, d.r, I.lo);
+  return gridOf(I.ex).heavier(d.w, w) ? {w, r:I.lo} : {w:d.w, r:Math.max(1, Math.floor(d.r))};   // with no weight to take off, the goal gets fewer reps
 }
-const fixW = (n, w) => gridOf(n).own ? wl(n, w) : W(w), fixS = (n, w) => zh() && /^\d/.test(fixW(n, w)) ? ' ' + fixW(n, w) : fixW(n, w);   // Chinese next to a number gets a space
-/* once tapped, the line stays where it is and says so, with the way back, until the next set is logged. There is no message with an Undo: on this page that would be right above the Undo that takes the set away.
-   Kept in memory only: gone when the app is opened again */
-let fixed = null;
-const fixOn = () => { const x = fixed, s = S.ses, L = s?.last; if (!x || !L || x.I !== s.items[L.e] || s.cur !== L.e || s.sel != null || x.I.sets.filter(q => q.done).length !== 1 || !x.d.done || x.d.r !== x.f.did || x.I.sets.some(q => !q.done && (q.w !== x.f.w || q.r !== x.f.r))) return null; return x; };
-const fixRow = () => { const x = fixOn(), f = x ? x.f : fixOf(); if (!f) return ''; const n = S.ses.items[f.e].ex, w = fixW(n, f.w), same = f.w === f.was, row = (t, a, b) => `<div class="fix"><span>${t}</span>${btn(a, b, {}, 'chip')}</div>`;
-  if (x) return same ? row(f.r === 1 ? tx`Now ${f.r} rep` : tx`Now ${f.r} reps`, 'unfix', tx`Back to ${x.r} reps`) : row(tx`Now ${fixS(n, f.w)}`, 'unfix', tx`Back to ${fixS(n, f.was)}`);
-  return row(f.more ? tx`${f.did} reps, too easy` : f.did === 1 ? tx`Only ${f.did} rep` : tx`Only ${f.did} reps`, 'fix', same ? f.r === 1 ? tx`Aim for ${f.r} rep` : tx`Aim for ${f.r} reps` : EX(n).k === 'assist' ? tx`Take ${fixS(n, f.w)}` : f.more ? tx`Go up to ${w}` : tx`Drop to ${w}`); };
-Object.assign(A, {
-  fix() {
-    const f = fixOf(); if (!f) return; const I = S.ses.items[f.e], d = I.sets[S.ses.last.s], L = I.sets.filter(q => !q.done), all = [...I.sets], was = new Map(L.map(q => [q, {...q}])); noUndo();
-    /* what you were told to do is the new target, unless it is more weight: going back to the old one is still on target. lo: fewer reps than the range, for these sets only */
-    L.forEach(q => { q.w = f.w; q.r = f.r; if (!f.more) q.tw = f.w; if (f.r < I.lo) q.lo = f.r; }); if (f.more) d.up = 1; S.ses.own = 1; feel('tap');
-    fixed = {I, d, f, r:was.get(L[0]).r, back() { delete d.up; I.sets.forEach(q => { const o = was.get(q) || (all.includes(q) ? 0 : was.get(L.at(-1))); if (q.done || !o) return; q.w = o.w; q.r = o.r; q.tw = o.tw; if (o.lo) q.lo = o.lo; else delete q.lo; }); }};   // a set added since took over the changed numbers, so it goes back too
-  },
-  unfix() { const x = fixOn(); fixed = null; if (x) { x.back(); feel('tap'); } }
-});
+/* after a set was logged, changed or taken back */
+function easeSet(I) {
+  if (!I || I.hand || I.why === AIWHY) return; const M = I.sets.slice(1);
+  M.forEach(q => { if (q.lo != null && !q.b) q.b = {w:q.w, tw:q.tw ?? q.w, r:I.lo}; });   // fewer reps from the version before this one, which didn't keep what they were
+  M.forEach(q => { if (q.done || !q.b) return; const {lo, ...b} = q.b; delete q.b; delete q.lo; Object.assign(q, b, lo ? {lo} : {}); });
+  const f = easeOf(I); if (f) M.forEach(q => { if (q.done) return; q.b = {w:q.w, tw:q.tw ?? q.w, r:q.r, ...(q.lo ? {lo:q.lo} : {})}; q.w = q.tw = f.w; q.r = f.r; if (f.r < I.lo) q.lo = f.r; });   // lo: fewer reps than the range, for these sets only
+}
+const fixW = (n, w) => gridOf(n).own ? wl(n, w) : W(w);
 
 /* ---------- 2. after the workout ---------- */
 function nextUp(l) {
