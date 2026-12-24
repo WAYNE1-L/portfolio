@@ -33,17 +33,16 @@ const foodList = () => {
   if (FQ.trim()) { const L = foodHits(); const t = esc(FQ.trim().slice(0, 40)), ask = aiOn() ? dis(AIS.job, btn('aiEat', ic('ai') + `<span>${tx`Let the assistant log it`}</span>`, {}, (L.length ? 'ghost' : 'main') + ' wide fdai')) : ''; return `${L.length ? group(L.map(foodRow).join('')) : ask || `<p class="note">${tx`Nothing matches. Add it once, and it is here next time.`}</p>`}${L.length ? ask : ''}${btn('foodNew', tx`Add “${t}” yourself`, {n:1}, 'ghost wide')}`; }
   const d = fDay(), L = fMeals(d), {last, top} = often();
   return `${top.length ? `<h2>${tx`Often eaten`}</h2>${group(top.map(id => { const f = fOf(id), q = lastQ(f, last[id]); return btn('foodAgain', `<span class="tx"><b>${esc(fName(f))}</b><small>${comma(fQty(f, q), tx`${kc(fVal(f, q)[0])} kcal`)}</small></span>${ic('plus')}`, {f:id}, 'rw fda', tx`Add ${fName(f)}, ${fQty(f, q)}`); }).join(''))}` : ''}
-    ${L.length ? `<h2>${d === today() ? tx`Eaten today` : tx`Eaten that day`}</h2>${group(L.slice().reverse().map(e => btn('foodEdit', `<span class="tx"><b>${esc(eName(e))}</b><small>${comma(fQty(e, e.q), e.v[1] == null ? '' : tx`${g1(e.v[1])} g protein`, e.g ? tx`AI’s guess` : eEst(e) ? tx`Estimate` : '')}</small></span><span class="v">${kc(e.v[0])}<small> ${tx`kcal`}</small></span>${ic('chev')}`, {at:e.at, d}, 'rw').replace('<button', `<button data-row="fd:${e.at}"`)).join(''))}` : top.length ? '' : `<p class="lead">${tx`No pack? Search for it: rice, eggs, chicken and other everyday foods are already here.`}</p>`}
-    ${btn('foodNew', tx`Add a food yourself`, {}, 'ghost wide')}`;
+    ${L.length ? `<h2>${d === today() ? tx`Eaten today` : tx`Eaten that day`}</h2>${group(L.slice().reverse().map(e => btn('foodEdit', `<span class="tx"><b>${esc(eName(e))}</b><small>${comma(fQty(e, e.q), e.v[1] == null ? '' : tx`${g1(e.v[1])} g protein`, e.g ? tx`AI’s guess` : eEst(e) ? tx`Estimate` : '')}</small></span><span class="v">${kc(e.v[0])}<small> ${tx`kcal`}</small></span>${ic('chev')}`, {at:e.at, d}, 'rw').replace('<button', `<button data-row="fd:${e.at}"`)).join(''))}` : ''}`;
 };
 /* what the pack didn't say isn't in the total, so say that */
 const fGap = d => { const n = fMeals(d).filter(e => e.v.includes(null)).length, a = fMeals(d).filter(e => e.g).length; return (a ? `<p class="note">${a === 1 ? tx`${a} food is the assistant’s guess, so the totals are rough.` : tx`${a} foods are the assistant’s guesses, so the totals are rough.`}</p>` : '') + (n ? `<p class="note">${n === 1 ? tx`${n} food is missing some numbers, so the totals may be low.` : tx`${n} foods are missing some numbers, so the totals may be low.`}</p>` : ''); };
 function foodPage() {
   const d = fDay(), t = fSum(d), part = (k, n, i) => `<p><span>${n}</span><b><span${t[i] == null ? '>–' : ` data-mo="fd-${k}" data-v="${Math.round(t[i])}">${Math.round(t[i])}`}</span><small> ${tx`g`}</small></b></p>`;
-  return `${head(tx`Food`)}<section class="blk fdt"><div class="fdn">${btn('foodDay', ic('back'), {by:-1}, 'rnd', tx`The day before`)}<b>${d === today() ? tx`Today` : d === back1(1) ? tx`Yesterday` : toDate(d).toLocaleDateString(loc(), {weekday:'short', month:'short', day:'numeric'})}</b>${dis(d === today(), btn('foodDay', ic('chev'), {by:1}, 'rnd', tx`The day after`))}</div>
+  return `${head(tx`Food`)}<section class="sec fdt"><div class="fdn">${btn('foodDay', ic('back'), {by:-1}, 'rnd', tx`The day before`)}<b>${d === today() ? tx`Today` : d === back1(1) ? tx`Yesterday` : toDate(d).toLocaleDateString(loc(), {weekday:'short', month:'short', day:'numeric'})}</b>${dis(d === today(), btn('foodDay', ic('chev'), {by:1}, 'rnd', tx`The day after`))}</div>
     <div class="fdk">${t[0] == null ? bigN('–') : bigN(Math.round(t[0]), {mo:'fd-kc'})}<span>${tx`kcal`}</span></div><div class="fd3">${part('p', tx`Protein`, 1)}${part('c', tx`Carbs`, 2)}${part('f', tx`Fat`, 3)}</div>
     ${btn('foodScan', ic('scan') + `<span>${tx`Scan a barcode`}</span>`, {}, 'huge fdb')}</section>${fGap(d)}
-    <label class="srch">${ic('find')}<input id="fdq" type="search" enterkeyhint="search" placeholder="${aiOn() ? tx`Search, or say what you had` : tx`Search foods`}" aria-label="${tx`Search foods`}" value="${esc(FQ)}" autocomplete="off"></label><div data-swap="fday" data-on="${d}" data-pos="${d}"><div id="fdl">${foodList()}</div></div>${stat()}`;
+    <label class="srch">${ic('find')}<input id="fdq" type="search" enterkeyhint="search" placeholder="${aiOn() ? tx`Search, or say what you had` : tx`Rice, eggs, chicken…`}" aria-label="${tx`Search foods`}" value="${esc(FQ)}" autocomplete="off"></label><div data-swap="fday" data-on="${d}" data-pos="${d}"><div id="fdl">${foodList()}</div></div>${stat()}`;
 }
 
 /* ---------- how much ---------- */
@@ -124,9 +123,9 @@ const codeOpen = no => { FL = {no}; sheet(codeSheet); focusNext = '#i-fdcode'; }
 /* ---------- taps ---------- */
 /* the first food ends the samples, like the first workout does */
 function fAdd(f, q) {
-  const d = fDay(), demo = S.ui.demo, had = S.foods.some(y => y.id === f.id), x = had ? fOf(f.id) : fPut(f), was = x.gone; let at = Date.now(); while (fMeals(d).some(e => e.at === at)) at++;
+  const d = fDay(), had = S.foods.some(y => y.id === f.id), x = had ? fOf(f.id) : fPut(f), was = x.gone; let at = Date.now(); while (fMeals(d).some(e => e.at === at)) at++;
   realNow(); delete x.gone; const e = {at, f:x.id, q, u:x.u, v:fVal(x, q), ...(x.by === 'ai' ? {g:1} : {})}; S.meals[d] = [...fMeals(d), e]; feel('done');
-  undoable('', () => { S.meals[d] = fMeals(d).filter(y => y.at !== at); if (was) x.gone = 1; if (demo && !S.ses && !S.logs.length && !S.ui.body.length && !ate()) sample(); }); toast(tx`Added ${fName(x)}`, comma(fQty(x, q), tx`${kc(e.v[0])} kcal`), 1);
+  undoable('', () => { S.meals[d] = fMeals(d).filter(y => y.at !== at); if (was) x.gone = 1; }); toast(tx`Added ${fName(x)}`, comma(fQty(x, q), tx`${kc(e.v[0])} kcal`), 1);
 }
 Object.assign(A, {
   food() { FD = FQ = ''; A.page({p:'food'}); }, foodDay(x) { const d = toDate(fDay()); d.setDate(d.getDate() + +x.by); FD = ymd(d) >= today() ? '' : ymd(d); FQ = ''; },

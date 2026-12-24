@@ -4,10 +4,10 @@ import {scene, at, box, view, plan} from './play.js';
 
 let st = null, tries = 0, born = 0, el = null, raf = 0, was = 0, left = 0, seen = true, col = null, look = '';
 const V = {n:'', t:0, yaw:0, tilt:0, spin:0, still:false, main:[], also:[]};
-const rgb = s => { const h = s.trim().slice(1), w = h.length < 6 ? [...h].map(c => c + c) : h.match(/../g); return w.slice(0, 3).map(x => parseInt(x, 16) / 255); };
-/* the muscles are in the colour of their part, and on a coloured surface the figure is drawn for daylight. Each look is read from the page once */
+const rgb = s => { if (s.includes('(')) return s.match(/[\d.]+/g).slice(0, 3).map(x => x / 255); const h = s.trim().slice(1), w = h.length < 6 ? [...h].map(c => c + c) : h.match(/../g); return w.slice(0, 3).map(x => parseInt(x, 16) / 255); };
+/* the muscles are in the colour of their part. Each look is read from the page once */
 const looks = {}, mix = (a, b) => a.map((x, i) => (x + b[i]) / 2);
-const colours = e => { const on = !!e.closest('.blk'), t = document.documentElement.dataset.theme; look = [t, e.closest('[data-z]')?.dataset.z, on].join(); if (looks[look]) return col = looks[look]; const c = getComputedStyle(e), v = n => rgb(c.getPropertyValue('--' + n)), day = on || t === 'light', a = day ? .42 : .3, b = day ? .6 : .5;
+const colours = e => { const r = document.documentElement, t = r.dataset.theme; look = [t, e.closest('[data-z]')?.dataset.z, r.style.getPropertyValue('--z-chest')].join(); if (looks[look]) return col = looks[look]; const c = getComputedStyle(e), v = n => rgb(c.getPropertyValue('--' + n)), day = t === 'light', a = day ? .42 : .3, b = day ? .6 : .5;
   col = looks[look] = {body:v('fig'), cloth:v('figc'), hot:v('hot'), warm:mix(v('hot'), v('fig')), kit:[v('steel'), v('frame'), v('pads')], shade:[0,0,0], deep:day ? .3 : .8, lo:[a,a,a+.02], hi:[b,b,b+.02]}; };
 /* the phone may take the drawing surface away while the app is in the background: make a new one, but give up after four that each lasted less than ten seconds */
 const ready = () => { if (st || tries > 3) return !!st; tries++; try { st = stage(); } catch (e) { st = null; } if (st) { born = performance.now(); st.cv.addEventListener('webglcontextlost', () => { if (performance.now() - born > 1e4) tries = 0; st?.cv.remove(); st = null; wake(); }); } return !!st; };

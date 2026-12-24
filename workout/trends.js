@@ -23,7 +23,7 @@ const bars = L => { const mx = Math.max(1, ...L.map(x => Math.max(x[1], x[3] || 
 /* what each muscle got in the last 7 days, next to what the plan gives it, so one that keeps being missed shows up */
 function muscleWeek() {
   const v = perMuscle(setsIn(back1(6), today())), plan = weekSets(P()), L = MUSCLES.filter(m => v[m] || plan[m]); if (!L.length) return '';
-  return `<section><h2>${tx`Sets in the last 7 days`}</h2>${bars(L.map(m => { const n = v[m] || 0, of = plan[m], d = !n && lastTrained(m), off = d ? daysAgo(d) : 0; return [say(m), n, zoneM(m), of, n ? '' : `<small class="${off > 9 || !d ? 'few' : ''}">${d ? off === 1 ? tx`${off} day ago` : tx`${off} days ago` : tx`Not trained yet`}</small>`]; }))}<p class="note">${tx`The second number is what your plan has for a week.`}</p></section>`;
+  return `<section><div class="ch h2"><h2>${tx`Sets in the last 7 days`}</h2><span>${L.some(m => plan[m]) ? tx`done / planned` : ''}</span></div>${bars(L.map(m => { const n = v[m] || 0, of = plan[m], d = !n && lastTrained(m), off = d ? daysAgo(d) : 0; return [say(m), n, zoneM(m), of, n ? '' : `<small class="${off > 9 || !d ? 'few' : ''}">${d ? off === 1 ? tx`${off} day ago` : tx`${off} days ago` : tx`Not trained yet`}</small>`]; }))}</section>`;
 }
 
 /* ---------- body log: S.ui.body holds [date, metric, value, 1 if sample] ---------- */
@@ -31,14 +31,21 @@ const BM = {weight:'Body weight', waist:'Waist', armR:'Right arm', armL:'Left ar
 const bUnit = m => m === 'weight' ? S.unit : tx(S.len), bShow = (m, v) => m === 'weight' ? conv(v) : S.len === 'in' ? Math.round(v / 2.54 * 10) / 10 : r1(v), bBack = (m, v) => m === 'weight' ? back(v) : S.len === 'in' ? v * 2.54 : +v;
 const bodyPts = m => S.ui.body.filter(b => b[1] === m).map(b => ({d:b[0], v:bShow(m, b[2])}));
 const bodyLast = m => bodyPts(m).at(-1);
-function addBody(m, v, d = today()) { const n = bBack(m, String(v).replace(',', '.')); if (!(n > 0 && n < 1500)) return false; realNow(); if (S.ses) S.ses.demo = 0; S.ui.body = S.ui.body.filter(b => !(b[0] === d && b[1] === m)).concat([[d, m, r1(n)]]).sort((a,b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); return true; }
+/* a number in a field, as it is kept. EXACT: what it was before the unit changed under it, as long as nobody typed over it, or going back and forth would round it away */
+const EXACT = {}, typedB = (e, m) => EXACT[e.id]?.[0] === e.value ? EXACT[e.id][1] : r1(bBack(m, e.value.trim().replace(',', '.')));
+function addBody(m, n, d = today()) { if (!(n > 0 && n < 1500)) return false; realNow(); if (S.ses) S.ses.demo = 0; S.ui.body = S.ui.body.filter(b => !(b[0] === d && b[1] === m)).concat([[d, m, n]]).sort((a,b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); return true; }
 /* changing units while a number is typed but not added yet: the number changes with them */
-const reunit = f => { const L = [...document.querySelectorAll('[id^=i-q-]')].filter(e => +e.value.replace(',', '.') > 0).map(e => [e, bBack(e.id.slice(4), e.value.replace(',', '.'))]); f(); L.forEach(([e, v]) => e.value = bShow(e.id.slice(4), v)); };
+const reunit = f => { const L = [...document.querySelectorAll('[id^=i-q-],[id^=i-b-],#i-ent')].filter(e => +e.value.replace(',', '.') > 0).map(e => [e, e.dataset.m || e.id.slice(4)]).map(([e, m]) => [e, m, typedB(e, m)]); f(); L.forEach(([e, m, v]) => { e.value = bShow(m, v); EXACT[e.id] = [e.value, v]; }); };
+addEventListener('input', e => { delete EXACT[e.target.id]; });
 let QM = '';   // the measurement whose number you are about to type
-const quick = m => `<div class="quick"><label for="i-q-${m}">${tx`Today`}</label><input id="i-q-${m}" inputmode="decimal" placeholder="${bodyLast(m)?.v ?? ''}" aria-label="${tx`${bm(m)} today, ${bUnit(m)}`}" autocomplete="off"><span>${bUnit(m)}</span>${btn('bAdd', tx`Add`, {m}, 'main')}</div>`;
-const bodyForm = () => `<h2>${tx`New measurements`}</h2><p class="note">${tx`Fill in only what you measured.`}</p><label class="f">${tx`Date`}<input type="date" id="i-bd" max="${today().replace(/(....)(..)(..)/,'$1-$2-$3')}" value="${(PDAY || today()).replace(/(....)(..)(..)/,'$1-$2-$3')}"></label><div class="group">${Object.keys(BM).map(m => `<label class="rw bf"><span class="tx"><b>${bm(m)}</b></span><input id="i-b-${m}" data-bm="${m}" inputmode="decimal" autocomplete="off" placeholder="${bodyLast(m)?.v ?? ''}"><span class="u">${bUnit(m)}</span></label>`).join('')}</div>${btn('bSave', tx`Save`, {}, 'huge body')}`;
+const quick = m => `<div class="quick"><label for="i-q-${m}">${tx`Today`}</label><input id="i-q-${m}" inputmode="decimal" placeholder="${bodyLast(m)?.v ?? ''}" aria-label="${tx`${bm(m)} today, ${bUnit(m)}`}" autocomplete="off"><span>${bUnit(m)}</span>${btn('bAdd', tx`Add`, {m}, 'main')}</div>${btn('bForm', tx`Several at once`, {}, 'quiet')}`;
+const bodyForm = () => `<h2>${tx`New measurements`}</h2><label class="f">${tx`Date`}<input type="date" id="i-bd" max="${today().replace(/(....)(..)(..)/,'$1-$2-$3')}" value="${(PDAY || today()).replace(/(....)(..)(..)/,'$1-$2-$3')}"></label><div class="group">${Object.keys(BM).map(m => `<label class="rw bf"><span class="tx"><b>${bm(m)}</b></span><input id="i-b-${m}" data-bm="${m}" inputmode="decimal" autocomplete="off" placeholder="${bodyLast(m)?.v ?? ''}"><span class="u">${bUnit(m)}</span></label>`).join('')}</div>${btn('bSave', tx`Save`, {}, 'huge')}`;
 bodyForm.out = 1;
-const entRows = L => group(L.map(([d, m, v, demo]) => `<div class="rw ent" data-row="en:${m}:${d}"><span class="tx">${fmtD(d)}${demo ? tx`, sample` : ''}</span><b>${bShow(m, v)}</b>${btn('bDel', ic('x'), {m, d}, 'del', tx`Delete ${fmtD(d)}`)}</div>`).join(''));
+const entRows = L => group(L.map(([d, m, v]) => btn('bEnt', `<span class="tx">${fmtD(d)}</span><b>${bShow(m, v)}</b>`, {m, d}, 'rw ent', tx`${fmtD(d)}, ${bShow(m, v)}. Change it`).replace('<button', `<button data-row="en:${m}:${d}"`)).join(''));
+/* one entry, to put right or take out. For a day without one: put it in */
+/* the entry as it was when you opened it. When a backup came in or was taken back since, you are told first, and only the next tap changes it */
+let ENT = ''; const entNow = x => JSON.stringify(S.ui.body.find(b => b[0] === x.d && b[1] === x.m)) || '', entMoved = x => { const n = entNow(x); if (n === ENT) return false; ENT = n; toast(tx`This entry just changed`, tx`Tap again to change it anyway`); return true; };
+const entSheet = (m, d) => Object.assign(() => { const b = S.ui.body.find(b => b[0] === d && b[1] === m); return `<h2>${bm(m)}</h2><p class="sub">${fmtD(d)}</p><div class="quick"><input id="i-ent" data-m="${m}" inputmode="decimal" autocomplete="off" value="${b ? bShow(m, b[2]) : ''}" placeholder="${bodyLast(m)?.v ?? ''}" aria-label="${bm(m)}"><span>${bUnit(m)}</span>${btn('bSet', tx`Save`, {m, d}, 'main')}</div>${b ? btn('bDel', tx`Delete`, {m, d}, 'ghost wide bad') : ''}`; }, {out:1});
 const entries = (m, n = 6) => entRows(S.ui.body.filter(b => b[1] === m).slice(-n).reverse());
 
 /* ---------- trend plots ---------- */
@@ -68,7 +75,7 @@ function dateTicks(t0, t1, X, W) {
 function plot(id, all, o) {
   const key = 'rg' + (o.kind || ''), rg = S.ui[key] || (o.kind === 'b' ? '3m' : '6m'); let P = cut(all, rg), note = '';
   if (P.length < 2 && all.length > 1) { P = all.slice(-8); note = tx`Few points in this range, so these are the latest 8.`; }
-  const top = v => `<div class="ph"><div>${o.head || ''}<p>${o.sub || ''}<small>${o.unit}</small></p></div>${o.act || ''}</div>${v == null ? '' : `<div class="pv">${bigN(v, {like:P.map(p => String(p.v)).sort((a, b) => ink(b).w - ink(a).w)[0], extra:'data-rv'})}`}`, box = (h, at = '') => `<section class="blk plot" data-z="${o.z || 'body'}"${at}>${h}</section>`;
+  const top = v => `<div class="ph"><div>${o.head || ''}<p>${o.sub || ''}<small>${o.unit}</small></p></div>${o.act || ''}</div>${v == null ? '' : `<div class="pv">${bigN(v, {like:P.map(p => String(p.v)).sort((a, b) => ink(b).w - ink(a).w)[0], extra:'data-rv'})}`}`, box = (h, at = '') => `<section class="sec plot" data-z="${o.z || 'body'}"${at}>${h}</section>`;
   if (P.length < 2) return box(`${P.length ? top(P[0].v) + `<span>${fmtD(P[0].d)}</span></div>` : top()}${o.under || ''}<p class="pn">${tx`The trend shows up after two entries.`}</p>`);
   const seg = `<div class="segs bare rg" data-ind="${key}">${RG.map(([k,n,long]) => `<button type="button" data-a="rg" data-key="${key}" data-k="${k}" aria-current="${rg === k}" aria-label="${tx(long)}">${tx(n)}</button>`).join('')}</div>`;
   const w = 402, h = o.h || 200, L = 20, R = 30, T = 18, B = 44, v = P.map(p => p.v), pad = Math.max((Math.max(...v) - Math.min(...v)) * .06, .2), lo = Math.min(...v) - pad, hi = Math.max(...v) + pad;
@@ -95,8 +102,10 @@ const liftOwn = n => !selfW(n) || tUnit(n) || liftIsReps(n) ? '' : `<p class="no
 
 Object.assign(A, {
   rg(x) { S.ui[x.key] = x.k; },
-  bAdd(x) { const e = $('#i-q-' + x.m), v = e.value.trim(); if (!v) return e.focus(); if (!addBody(x.m, v)) return toast(tx`Enter a number, like ${bodyLast(x.m)?.v ?? 80}`); e.value = ''; e.blur(); QM = ''; toast(tx`${bm(x.m)} saved`, v + ' ' + bUnit(x.m)); },
+  bAdd(x) { const e = $('#i-q-' + x.m), v = e.value.trim(); if (!v) return e.focus(); if (!addBody(x.m, typedB(e, x.m))) return toast(tx`Enter a number, like ${bodyLast(x.m)?.v ?? 80}`); e.value = ''; e.blur(); QM = ''; toast(tx`${bm(x.m)} saved`, v + ' ' + bUnit(x.m)); },
   bNow(x) { QM = x.m; focusNext = '#i-q-' + x.m; }, bForm() { PDAY = ''; sheet(bodyForm); },
-  bSave() { const d = $('#i-bd').value.replace(/-/g, '') || today(), L = [...document.querySelectorAll('[data-bm]')].filter(e => e.value.trim()); if (!L.length) return toast(tx`Nothing filled in yet`); const n = L.filter(e => addBody(e.dataset.bm, e.value.trim(), d)).length; sheetFn = null; document.activeElement?.blur(); toast(n === 1 ? tx`${n} measurement saved` : tx`${n} measurements saved`, n < L.length ? tx`The others weren’t numbers` : ''); },
-  bDel(x) { const i = S.ui.body.findIndex(b => b[0] === x.d && b[1] === x.m), b = S.ui.body[i]; undoable(tx`Measurement deleted`, () => { S.ui.body.splice(i, 0, b); S.ui.body.sort((p, q) => p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0); }); S.ui.body = S.ui.body.filter(q => q !== b); }
+  bSave() { const d = $('#i-bd').value.replace(/-/g, '') || today(), L = [...document.querySelectorAll('[data-bm]')].filter(e => e.value.trim()); if (!L.length) return toast(tx`Nothing filled in yet`); const n = L.filter(e => addBody(e.dataset.bm, typedB(e, e.dataset.bm), d)).length; sheetFn = null; document.activeElement?.blur(); toast(n === 1 ? tx`${n} measurement saved` : tx`${n} measurements saved`, n < L.length ? tx`The others weren’t numbers` : ''); },
+  bEnt(x) { delete EXACT['i-ent']; ENT = entNow(x); sheet(entSheet(x.m, x.d)); if (!S.ui.body.some(b => b[0] === x.d && b[1] === x.m)) focusNext = '#i-ent'; },
+  bSet(x) { if (entMoved(x)) return; const v = $('#i-ent').value.trim(), was = S.ui.body, b = was.find(b => b[0] === x.d && b[1] === x.m); if (b && v === String(bShow(x.m, b[2]))) { sheetFn = null; return; } if (!addBody(x.m, typedB($('#i-ent'), x.m), x.d)) return toast(tx`Enter a number, like ${bodyLast(x.m)?.v ?? 80}`); const now = S.ui.body; sheetFn = null; undoable(tx`${bm(x.m)} saved`, () => { S.ui.body = now === S.ui.body ? was : S.ui.body.filter(q => !(q[0] === x.d && q[1] === x.m)).concat(b ? [b] : []).sort((p, q) => p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0); }); },
+  bDel(x) { if (entMoved(x)) return; sheetFn = null; const i = S.ui.body.findIndex(b => b[0] === x.d && b[1] === x.m), b = S.ui.body[i]; if (!b) return; undoable(tx`Measurement deleted`, () => { S.ui.body.splice(i, 0, b); S.ui.body.sort((p, q) => p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0); }); S.ui.body = S.ui.body.filter(q => q !== b); }
 });

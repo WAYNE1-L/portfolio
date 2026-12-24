@@ -21,6 +21,6 @@ const hkTold = r => { HK = r; hkSync(); redrawLater(); };
 const hkStart = () => { hkAsk({do:'look'})?.then(hkTold, () => {}); };
 const hkRow = () => { if (!HK) return ''; const on = HK.on && HK.ok, n = arr(S.ui.hk).length; return `<h3>${tx`Apple Health`}</h3><div class="group"><label class="rw ck"><span class="tx"><b>${tx`Add finished workouts to Apple Health`}</b></span><input type="checkbox" id="i-hk" data-c="hk" ${on ? 'checked' : ''}></label></div>
   ${HK.on && !HK.ok ? `<p class="note few">${tx`Not allowed yet. In iPhone Settings, open Privacy & Security, Health, then Workout, and turn on Workouts.`}</p>` : on ? `<p class="note">${n ? n === 1 ? tx`${1} workout added so far.` : tx`${n} workouts added so far.` : tx`The next workout you finish is added by itself.`}</p>` : ''}
-  <p class="note">${tx`Only when you trained and for how long, so apps that read Apple Health can see it. No calories, as they would only be a guess. Workouts under 5 minutes or over 5 hours are left out.`}</p>`; };
+  <p class="note">${tx`Only the time and how long. No calories.`}</p>`; };
 C.hk = (v, x, el) => { const was = HK; HK = {on:el.checked, ok:true}; hkAsk({do:el.checked ? 'on' : 'off'}).then(hkTold, () => { HK = was; redrawLater(); }); };
 addEventListener('visibilitychange', hkSync);   // on the way out with a new workout, and back in, where it may have been allowed or not meanwhile

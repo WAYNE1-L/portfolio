@@ -22,8 +22,8 @@ function render() {
   if (focusNext) { $(focusNext)?.focus(); focusNext = ''; }
 }
 const sheet = fn => { sheetFn = fn; };
-/* the title stays on top while the sheet scrolls. A sheet with its own save button says Cancel here, because closing drops what was typed */
-const sheetHtml = () => { const h = sheetFn(), t = h.match(/^<h2>.*?<\/h2>/s)?.[0] || ''; return `<div class="shead"><i class="grab" aria-hidden="true"></i>${sheetFn.back ? btn('shBack', ic('back'), {}, 'glass rnd', tx`Back`) : ''}${t}${btn('close', sheetFn.out ? tx`Cancel` : tx`Done`, {}, 'ghost')}</div><div class="sbody">${h.slice(t.length)}</div>`; };
+/* the title stays on top while the sheet scrolls. A sheet with its own save button says Cancel here, because closing drops what was typed. shut: another word for it, or '' when there is only the way back */
+const sheetHtml = () => { const h = sheetFn(), t = h.match(/^<h2>.*?<\/h2>/s)?.[0] || ''; return `<div class="shead"><i class="grab" aria-hidden="true"></i>${sheetFn.back ? btn('shBack', ic('back'), {}, 'glass rnd', tx`Back`) : ''}${t}${(x => x === '' ? '' : btn('close', x || (sheetFn.out ? tx`Cancel` : tx`Done`), {}, 'ghost'))(sheetFn.shut?.())}</div><div class="sbody">${h.slice(t.length)}</div>`; };
 /* an open sheet covers the page, so messages (and their Undo) move onto the sheet while it is up */
 function seatToast() { const el = $('#toast'), d = $('#sheet'), home = sheetFn ? d : document.body; if (el.parentNode !== home) { home.append(el); el.offsetWidth; } el.classList.toggle('low', home === d && d.offsetHeight > innerHeight - 170); }
 function toast(t, s = '', undo) {
@@ -54,7 +54,7 @@ const noUndo = () => { undoTo = null; if ($('#toast [data-a=undo]')) $('#toast')
 function tick() {
   const left = Math.max(0, Math.ceil((S.restEnd - Date.now()) / 1000)), t = mmss(left); document.querySelectorAll('[data-run]').forEach(e => { e.textContent = mmss(Math.max(0, Math.floor((Date.now() - e.dataset.run) / 1000))); });
   document.querySelectorAll('[data-rest]').forEach(e => { const on = left > 0; if (e.hidden === on) e.hidden = !on; const n = e.querySelector('[data-t]'); if (n) n.textContent = t; });
-  if (S.restEnd) document.querySelectorAll('.clk [data-t]').forEach(e => { e.textContent = t; });   // the big one on the rest page, in both colours
+  if (S.restEnd) document.querySelectorAll('.clk [data-t]').forEach(e => { e.textContent = t; });   // the big one on the rest page
 }
 let restFull = 0;   // seconds in a full ring, longer after +15 s
 const restLen = () => restFull || restSet()?.rt || S.rest || 1;
@@ -142,7 +142,7 @@ const A = {
   rng(x) { const o = D(x).items[+x.i], k = RANGES.findIndex(r => r[0] >= o.lo); [o.lo, o.hi] = RANGES[((k < 0 ? 5 : k) + 1) % RANGES.length]; },
   wd(x) { const d = D(x); d.wd = d.wd === +x.w ? null : +x.w; },
   /* workout */
-  start(x) { if (S.ses) return A.resume(); const d = P().days[+x.d], demo = S.ui.demo; if (!d || !d.items.length) return toast(tx`This day has no exercises yet`, tx`Add some in your plan first`); noUndo(); realNow(); startSes(+x.d); if (demo) S.ses.demo = 1; toTop(); },
+  start(x) { if (S.ses) return A.resume(); const d = P().days[+x.d], demo = S.ui.demo; if (!d || !d.items.length) return toast(tx`This day has no exercises yet`, tx`Add some in your plan first`); noUndo(); realNow(); startSes(+x.d); if (+x.k) S.ses.items.unshift(...S.ses.items.splice(+x.k, 1)); if (demo) S.ses.demo = 1; sheetFn = null; toTop(); },
   tick(x) { doneSet(+x.e, +x.s); },
   wt(x) { const I = S.ses.items[+x.e], w0 = I.sets[+x.s].w, w = Math.max(EX(I.ex).k === 'bar' ? barOf(I.ex) : 0, w0 + x.by * (x.big ? 4 : 1) * stepOf(I.ex)); setW(I, +x.s, w); feel('tap'); },
   xp(x) { gotX = clamp(gotX + +x.by, 0, 10); feel('tap'); },
@@ -158,7 +158,7 @@ const A = {
 };
 /* what became of the sets when an exercise is swapped, skipped or loses one: k are done and stay, and one was being timed */
 const keptT = (I, k, run) => [k === 1 ? tx`The set of ${say(I.ex)} you did is kept` : k ? tx`The ${k} sets of ${say(I.ex)} you did are kept` : '', run ? tx`The set that was being timed isn’t logged` : ''].filter(Boolean).join(zh() ? '，' : '. ');
-const dropSes = () => { samplesBack(); S.ses = null; S.restEnd = 0; S.ui.away = 0; };
+const dropSes = () => { S.ses = null; S.restEnd = 0; S.ui.away = 0; };
 const noRest = () => { S.ses.last = null; S.restEnd = 0; };
 /* the plan can change while a workout is open: keep pointing at the day it came from */
 /* days are known by their place. When one moves, what points at a day follows: the open workout, the question after one, a workout that Undo brings back, and the day you chose. gone: the day that was deleted. What came from it belongs to no day then, not to the one before */

@@ -51,10 +51,10 @@ const exList = (R, g, a, info) => R.L.length ? group(exRows(R.L, g, a, info), 'e
 const findBox = (id, v) => `<label class="srch">${ic('find')}<input id="${id}" type="search" placeholder="${tx`Name, muscle or equipment`}" aria-label="${tx`Search exercises`}" value="${esc(v)}" autocomplete="off" autocorrect="off" enterkeyhint="search"></label>`;
 
 /* ---------- the page ---------- */
-const libGrid = () => { const n = {}, from = LV.from; LV.from = ''; libAll().forEach(e => { const g = partOf(fact(e)); n[g] = (n[g] || 0) + 1; }); return `<div class="parts">${Object.keys(PARTS).map(g => btn('libG', `<b>${say(g)}</b><small>${n[g]}</small><span class="art"${from === g ? ' style="view-transition-name:hero"' : ''}>${partPic(g)}</span>`, {g, z:zoneM(g)}, 'blk part', tx`${say(g)}, ${n[g]} exercises`)).join('')}</div>`; };
+const libGrid = () => { const n = {}, from = LV.from; LV.from = ''; libAll().forEach(e => { const g = partOf(fact(e)); n[g] = (n[g] || 0) + 1; }); return `<div class="parts">${Object.keys(PARTS).map(g => btn('libG', `<b>${say(g)}</b><small>${n[g]}</small><span class="art"${from === g ? ' style="view-transition-name:hero"' : ''}>${partPic(g)}</span>`, {g, z:zoneM(g)}, 'blk part', tx`${say(g)}, ${n[g]} exercises`)).join('')}</div>${btn('exNew', tx`An exercise of your own`, {}, 'ghost wide')}`; };
 const libBody = () => LV.q.trim() ? exList(libFind(LV.q, '', ''), '', 'exl') : libGrid();
 const library = () => { askSteps();
-  if (!LV.g) return `${head(tx`Exercises`, tx`${libAll().length} exercises, and how to do them`)}${findBox('libq', LV.q)}<div id="libr">${libBody()}</div>`;
+  if (!LV.g) return `${head(tx`Exercises`)}${findBox('libq', LV.q)}<div id="libr">${libBody()}</div>`;
   const R = libFind('', LV.g, ''), L = LV.k ? R.all.filter(e => gearOf(fact(e)) === LV.k) : R.all;
   return `<div class="tb pgb lb">${btn('libG', ic('back'), {g:''}, 'glass rnd', tx`Back`)}</div><header class="blk lhead" data-z="${zoneM(LV.g)}"><div><h1>${say(LV.g)}</h1><p class="sub">${tx`${L.length} exercises`}</p></div><span class="art" style="view-transition-name:hero">${partPic(LV.g)}</span></header>${gearChips('libK', R.all, LV.k)}${exList({L}, LV.g, 'exl')}`; };
 pages.lib = library;

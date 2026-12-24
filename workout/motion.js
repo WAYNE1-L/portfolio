@@ -46,22 +46,18 @@ let lastPlace = null, wait = 0;      // wait: while a page slides in, its number
 function show(render) {
   const now = place(), old = lastPlace; lastPlace = now; wait = 0;
   if (fadeAll) {
-    fadeAll = false; const paint = () => { setTheme(S.theme); render(); }; if (!document.startViewTransition || document.hidden) return paint();
+    fadeAll = false; const paint = () => { dress(); render(); }; if (!document.startViewTransition || document.hidden) return paint();
     document.documentElement.dataset.nav = 'all'; vt?.skipTransition(); const v = vt = document.startViewTransition(paint); v.ready.catch(() => {}); v.finished.finally(() => { if (vt === v) vt = null; }); return;
   }
   const moved = old && old[0] !== now[0], sheetBusy = sheetFn || $('#sheet').open;
   if (!moved || !document.startViewTransition || sheetBusy || document.hidden) return render();
   document.documentElement.dataset.nav = now[1] !== old[1] ? (now[1] > old[1] ? 'in' : 'out') : now[2] >= old[2] ? 'next' : 'prev';
-  const H = document.documentElement.dataset, rst = k => ['ses:rest','hi51'].includes(k), one = k => k.startsWith('ses:set') || k === 'hi5', inn = rst(now[0]) && one(old[0]), out = rst(old[0]) && one(now[0]); delete H.to;
-  if (inn || out) H.to = inn ? 'in' : 'out';
   wait = 120; vt?.skipTransition(); const v = vt = document.startViewTransition(render);
-  v.ready.catch(() => {}); v.finished.finally(() => { if (vt === v) { vt = null; delete H.to; } document.querySelectorAll('.part .art').forEach(e => e.style.viewTransitionName = ''); });
+  v.ready.catch(() => {}); v.finished.finally(() => { if (vt === v) { vt = null; } document.querySelectorAll('.part .art').forEach(e => e.style.viewTransitionName = ''); });
 }
 
 /* the plates on one side, innermost first, named by weight and count: 45#1, 45#2, 10#1 */
 const sidePlates = s => { const n = {}, L = [...s.querySelectorAll('.pl')]; if (s.classList.contains('l')) L.reverse(); return L.map(p => { const v = p.textContent; n[v] = (n[v] || 0) + 1; return [v + '#' + n[v], p]; }); };
-const restY = () => { const e = $('[data-rsw]'); return e ? new DOMMatrix(getComputedStyle(e).transform).m42 : null; };   // how far the colour has run out
-
 /* read what is on screen before a redraw */
 function before() {
   const pill = {}, rows = {}, d = $('#sheet');
@@ -69,7 +65,7 @@ function before() {
   document.querySelectorAll('[data-row]').forEach(e => rows[e.dataset.row] = e.getBoundingClientRect().top + scrollY);
   const plates = [...document.querySelectorAll('.bb')].map(b => { const R = b.getBoundingClientRect(); return [...b.querySelectorAll('.sl')].map(s => new Map(sidePlates(s).map(([k, el]) => { const r = el.getBoundingClientRect(); return [k, {el, x:r.left - R.left, y:r.top - R.top, w:r.width, h:r.height}]; }))); });
   const pins = {}; document.querySelectorAll('.stk').forEach(e => { const u = e.querySelector('u'); pins[e.dataset.stk] = {at:+e.dataset.at, from:+e.dataset.from, y:u ? u.getBoundingClientRect().top - e.getBoundingClientRect().top : null}; });
-  return {pins, cards:homeWas(), pill, rows, plates, rest:restY(), sheet:d.open && !d.classList.contains('leaving') ? {top:d.getBoundingClientRect().top, h:d.offsetHeight} : null, key:lastKey};
+  return {pins, cards:homeWas(), pill, rows, plates, sheet:d.open && !d.classList.contains('leaving') ? {top:d.getBoundingClientRect().top, h:d.offsetHeight} : null, key:lastKey};
 }
 const roll = (e, up) => e.animate([{transform:`translateY(${up ? 10 : -10}px)`, opacity:.25}, {transform:'none', opacity:1}], {duration:200, easing:OUT});
 /* then move only what changed. `turned`: the sheet now shows something else */
@@ -99,8 +95,6 @@ function after(o, turned) {
     else if (e.dataset.roll != null) { if (same) roll(e, v > a); }
     else count(e, a, v);
   });
-  /* more or less rest: the colour glides to where it is now */
-  const rs = $('[data-rsw]'), y = rs && restY(); if (rs && same && !soft && o.rest != null && Math.abs(o.rest - y) > 1) { const d = o.rest - y, go = (e, v) => e.animate([{transform:`translateY(${v}px)`}, {transform:'none'}], {duration:600, easing:OUT, composite:'add'}); go(rs, d); go(rs.firstElementChild, -d); }
   /* the muscles light up once, when the picture first shows */
   all('[data-lit]', e => { const k = 'lit:' + e.dataset.lit, v = sheetFn && e.dataset.v; if (was[k] !== v) e.animate([{opacity:0}, {opacity:1}], {duration:soft ? 160 : 700, delay:soft ? 0 : 180, easing:'ease-out', fill:'backwards'}); was[k] = v; }); if (!sheetFn) was['lit:f'] = was['lit:b'] = '';
   if (soft) return;

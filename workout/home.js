@@ -1,11 +1,11 @@
 /* What the start screen shows, and in which order. You change it on the screen itself, or ask the assistant to (ai.js). S.home is empty until then, and the screen is as it came.
    body:waist and lift:Barbell Bench Press are cards for one measurement and one exercise, tile:body:waist and tile:lift:… the same half as wide, two next to each other. What needs you now (an open workout, a question about your plan, a backup) is always there. */
-const HOME0 = ['today','target','week','days'], HOMEN = {today:'Today’s workout', target:'Sets on target', week:'Days trained', month:'Training calendar', days:'Do another day', food:'Food today', muscles:'Sets per muscle', recent:'Latest workouts'};
-Object.assign(ZH, {'Start screen':'首页', 'What the start screen shows':'首页显示什么', 'Today’s workout':'今天的训练', 'Sets on target':'达标的组数', 'Days trained':'练了哪几天', 'Training calendar':'训练日历', 'Sets per muscle':'每个部位的组数', 'Latest workouts':'最近的训练', 'Put it back as it was':'恢复原来的样子', 'Take {} off the start screen':'从首页拿掉{}', 'Add {} to the start screen':'把{}加到首页', 'Removed':'已拿掉', '{}, trend':'{}的走势', '{}, small':'{}（小卡）', 'An open workout, and anything that needs an answer from you, show up by themselves.':'正在进行的训练和需要你回答的提醒会自己出现，不用加。',
+const HOME0 = ['today','target','week'], HOMEN = {today:'Today’s workout', target:'Sets on target', week:'Days trained', month:'Training calendar', days:'Do another day', food:'Food today', muscles:'Sets per muscle', recent:'Latest workouts'};
+Object.assign(ZH, {'Start screen':'首页', 'What the start screen shows':'首页显示什么', 'Today’s workout':'今天的训练', 'Sets on target':'达标的组数', 'Days trained':'练了哪几天', 'Training calendar':'训练日历', 'Sets per muscle':'每个部位的组数', 'Latest workouts':'最近的训练', 'Put it back as it was':'恢复原来的样子', 'Take {} off the start screen':'从首页拿掉{}', 'Add {} to the start screen':'把{}加到首页', 'Removed':'已拿掉', '{}, trend':'{}的走势', '{}, small':'{}（小卡）',
   'Edit this page':'编辑首页', 'Edit page':'编辑首页', 'Hold a card and drag it.':'按住卡片拖动，换位置。', 'Add a card':'添加卡片', 'Cards':'卡片', 'Another lift':'选别的动作', 'Make {} bigger':'把{}放大', 'Make {} smaller':'把{}缩小', '{}. Move it with the up and down keys':'{}，用上下键换位置', 'Nothing to show yet':'有了记录就会显示', '{} days trained':'练了 {} 天', '{} day trained':'练了 {} 天', 'No entries yet':'还没有记录'});
 const homeOk = id => { if (typeof id !== 'string') return false; const [k, n] = [id.slice(0, 5), id.slice(5)]; return Object.hasOwn(HOMEN, id) ? true : k === 'tile:' ? /^(body|lift):/.test(n) && homeOk(n) : k === 'body:' ? Object.hasOwn(BM, n) : k === 'lift:' && (exAll().some(e => e.n === n) || !!LX.get(n)?.m); };
 /* what you eat gets its card once there is something in it (food.js) */
-const home0 = () => ate() ? HOME0.flatMap(k => k === 'days' ? ['food', k] : [k]) : HOME0;
+const home0 = () => ate() ? [...HOME0, 'food'] : HOME0;
 const homeL = (L = S.home) => { const H = [...new Set(arr(L).map(String))].filter(homeOk); return H.length ? H : home0(); };
 const homeN = id => HOMEN[id] ? tx(HOMEN[id]) : id.startsWith('tile:') ? tx`${homeN(id.slice(5))}, small` : id.startsWith('body:') ? bm(id.slice(5)) : tx`${say(id.slice(5))}, trend`;
 const homeEx = id => id.replace(/^tile:/, '').match(/^lift:(.+)/)?.[1];   // the exercise a card is about, if it is about one
@@ -28,9 +28,9 @@ const homeCards = one => { const L = homeL(); return L.map((id, i) => id === 'we
 /* ---------- changing it: the same page, with every card held still so you can pick it up ---------- */
 let HE = 0, homeOne = null;   // HE: you are changing the start screen. homeOne: what trainHome draws, for the previews
 const homeEdit = one => { const L = homeL(); homeOne = one;
-  return `<main class="hed"><header class="top"><h1>${tx`Edit page`}</h1><div class="tb">${btn('homePick', ic('plus'), {}, 'glass rnd', tx`Add a card`)}${btn('homeDone', tx`Done`, {}, 'glass hdn')}</div><p class="sub">${tx`Hold a card and drag it.`}</p></header>
+  return `<main class="hed"><header class="top"><h1>${tx`Edit page`}</h1><div class="tb">${btn('homePick', ic('plus'), {}, 'glass rnd', tx`Add a card`)}${btn('homeDone', tx`Done`, {}, 'glass hdn')}</div>${S.home.length ? '' : `<p class="sub">${tx`Hold a card and drag it.`}</p>`}</header>
   <div class="hgr">${L.map((id, i) => { const n = homeN(id), sz = /^(tile:)?(body|lift):/.test(id); return `<div class="hit${isTile(id) ? '' : ' w'}" data-id="${esc(id)}" data-i="${i}" tabindex="0" role="group" aria-label="${esc(tx`${n}. Move it with the up and down keys`)}"><div class="hin" inert>${homeCard(id, i, one) || `<section class="hcard"><h2>${esc(n)}</h2><p class="mut">${tx`Nothing to show yet`}</p></section>`}</div>${L.length > 1 ? btn('homeDel', '<i></i>', {k:id}, 'hdl', tx`Take ${n} off the start screen`) : ''}${sz ? btn('homeSize', `<i>${ic(isTile(id) ? 'big' : 'small')}</i>`, {k:id}, 'hsz', isTile(id) ? tx`Make ${homeN(id.slice(5))} bigger` : tx`Make ${n} smaller`) : ''}</div>`; }).join('')}</div>
-  <p class="note">${tx`An open workout, and anything that needs an answer from you, show up by themselves.`}</p>${S.home.length ? btn('homeBack', tx`Put it back as it was`, {}, 'ghost wide') : ''}</main>`; };
+  ${S.home.length ? btn('homeBack', tx`Put it back as it was`, {}, 'ghost wide') : ''}</main>`; };
 IC.big = '<path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/>'; IC.small = '<path d="M19 10h-5V5M14 10l5.5-5.5M5 14h5v5M10 14l-5.5 5.5"/>';
 /* what you can add, each drawn with your own numbers. Nothing in a preview can be tapped, and it has no names of its own, so it can't be mixed up with the card on the page */
 function homeGal() {
@@ -94,7 +94,7 @@ function homeMoved(o) {
 let hh = 0, hx = 0, hy = 0;
 addEventListener('pointerdown', e => {
   clearTimeout(hh); if (e.button || !e.isPrimary || sheetFn || !document.querySelector('.hedb') || e.target.closest?.('[data-plot],.main,input')) return;
-  let c = e.target.closest?.('[data-hid]'); if (!c) for (c = e.target.closest?.('main>*'); c && !c.matches('[data-hid]');) c = c.previousElementSibling; if (!c) return;
+  let c = e.target.closest?.('[data-hid]'); if (!c) for (c = e.target.closest?.('.hre>*'); c && !c.matches('[data-hid]');) c = c.previousElementSibling; if (!c) return;
   hx = e.clientX; hy = e.clientY; hh = setTimeout(() => { if (!c.isConnected) return; const id = c.dataset.hid; A.home(); homeNew = id; feel('tap'); down = false; draw(); }, 500);
 });
 addEventListener('pointermove', e => { if (Math.hypot(e.clientX - hx, e.clientY - hy) > 8) clearTimeout(hh); });

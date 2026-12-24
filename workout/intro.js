@@ -9,7 +9,7 @@ function intro() {
   if (S.ui.hi === 2) return `<main class="wel"><div class="tb">${btn('hiEnd', ic('back'), {}, 'glass rnd', tx`Back`)}</div><h1>${tx`Start with a plan`}</h1><p class="sub">${tx`You can change everything later.`}</p>
     ${layCard()}<h2>${tx`Or choose the days yourself`}</h2>${group(WEEKS.map(([n, k, t]) => btn('hiWeek', `<b class="dn">${n}</b><span class="tx">${tx(t)}${n === 3 ? `<small>${tx`Good for starting out`}</small>` : ''}</span>${ic('chev')}`, {n, k}, 'rw', tx`${n} days: ${tx(t)}`)).join(''), 'wks')}</main>`;
   const [bar, pl] = hiBar(), row = (i, a, b) => `<div class="hir"><i>${ic(i)}</i><p><b>${a}</b><span>${b}</span></p></div>`;
-  return `<main class="wel one"><section class="blk hib" aria-hidden="true"><b>${say('Barbell Bench Press')}</b><div>${bigN(bar + 2 * pl.reduce((a, b) => a + b, 0), {extra:'data-hin'})}${sidePic(pl)}</div><p><b>8</b><small>${tx`reps`}</small></p></section>
+  return `<main class="wel one"><section class="sec hib" aria-hidden="true"><b>${say('Barbell Bench Press')}</b><div>${bigN(bar + 2 * pl.reduce((a, b) => a + b, 0), {extra:'data-hin'})}${sidePic(pl)}</div><p><b>8</b><small>${tx`reps`}</small></p></section>
     <h1>${tx`Welcome to Workout`}</h1><div class="his">${row('bars', tx`It tells you what to lift`, tx`Based on your last workouts, with the reason.`)}${row('ok', tx`One tap logs a set`, tx`Tap the reps you got. The rest timer starts by itself.`)}${row('lock', tx`No account. No setup.`, tx`No height or weight needed. Your log stays on this phone.`)}</div>
     <div class="hif">${S.ui.hi === 3 ? btn('hiEnd', tx`Done`, {}, 'huge') : `${btn('hiStart', tx`Start now`, {}, 'huge')}${btn('lay', layName(), {}, 'ghost wide')}<label class="quiet file">${tx`Bring in past workouts`}<input type="file" id="i-old" accept=".csv,.json,text/csv,text/plain,application/json"></label><p class="note mid">${tx`From Strong, Hevy, Fitbod, or a backup from this app.`}</p>`}</div></main>`;
 }
@@ -32,13 +32,13 @@ function tryOut() {
   const top = (h, s) => `<header class="top"><h1>${h}</h1><div class="tb">${at === 'end' ? '' : btn('tuOut', tx`Skip`, {}, 'ghost')}</div><p class="sub" aria-live="polite">${s}</p></header>`;
   if (at === 'rest') { const page = `${top(tx`Rest starts by itself`, S.rest ? tx`5 seconds here, ${mmss(S.rest)} in a workout. Then the next set comes up by itself.` : tx`Then the next set comes up by itself.`)}<p class="did">${tx`Set ${1}, ${TU.w + ' × ' + TU.r}. Logged.`}</p>${bigN(mmss(Math.ceil(left / 1e3)), {cls:'clk', like:'0:00', extra:'data-tut'})}
     <div class="nxt"><div><span>${tx`Next, set ${2}`}</span>${bigN(TU.w + ' × 8')}</div>${pl.length ? sidePic(pl) : ''}</div><div class="nxb">${btn('tuGo', tx`Skip rest`, {}, 'huge')}</div>`;
-    return `<main class="wel try"><div class="rs0">${page}</div><div class="rsw" data-rsw inert aria-hidden="true" style="--len:${TUREST}s;--at:-${(TUREST - left / 1e3).toFixed(2)}s"><div class="blk">${page.replace(/ data-a="[^"]*"/g, '')}</div></div></main>`; }
+    return `<main class="wel try"><div class="rs0">${page}</div></main>`; }
   if (at === 'end') { const row = (i, a, b) => `<div class="hir"><i>${ic(i)}</i><p><b>${a}</b><span>${b}</span></p></div>`, line = (n, r) => `<i>${n}</i><b>${TU.w} × ${r}</b><i>${n > 1 ? '' : ic('ok')}</i>`;
     return `<main class="wel try">${top(tx`That’s all it takes`, tx`Practice only, nothing was saved.`)}<div class="sets">${btn('tuFix', line(1, TU.r), {}, 'ok', tx`Set ${1}, ${TU.w} × ${TU.r}. Change it`)}${[2, 3].map(n => `<button type="button" disabled>${line(n, 8)}</button>`).join('')}</div>
     <div class="his">${row('pen', tx`Wrong number?`, tx`Tap a set you did to change it. Try it above.`)}${row('lib', tx`Not sure how to do it?`, tx`Tap the small picture beside its name.`)}${row('bars', tx`How much next time?`, tx`It works that out from what you did today.`)}</div><div class="hif">${btn('tuOut', tx`Done`, {}, 'huge')}</div></main>`; }
   const r0 = TU.r || 8, few = [5, 6, 7, 8, 9, 10, 11].filter(r => r !== r0);
   return `<main class="wel try">${TU.fix ? top(tx`Change this set`, tx`Tap the right number of reps.`) : top(tx`Now do your set`, tx`When you’re done, tap the reps you got. That logs it.`)}
-    <section class="blk todo"><div class="bt"><b>${tx`Set ${1}`}</b><span>${say('Barbell Bench Press')}</span></div><div class="wt">${bigN(TU.w, {mo:'tuw'})}</div><div class="adj">${btn('tuW', '−' + by, {by:-by}, '', tx`Less weight`)}<span class="mid1">${sidePic(pl)}<span>${pl.length ? sideTxt(pl) : tx`Just the bar`}</span></span>${btn('tuW', '+' + by, {by}, '', tx`More weight`)}</div>
+    <section class="sec todo"><div class="bt"><b>${tx`Set ${1}`}</b><span>${say('Barbell Bench Press')}</span></div><div class="wt">${bigN(TU.w, {mo:'tuw'})}</div><div class="adj">${btn('tuW', '−' + by, {by:-by}, '', tx`Less weight`)}<span class="mid1">${sidePic(pl)}<span>${pl.length ? sideTxt(pl) : tx`Just the bar`}</span></span>${btn('tuW', '+' + by, {by}, '', tx`More weight`)}</div>
     <div class="reps" role="group" aria-label="${tx`Tap the reps you got`}">${btn('tuGot', `<b>${r0}</b><small>${tx`reps`}</small>`, {r:r0}, 'aim', tx`${r0} reps`)}<div>${few.map(r => btn('tuGot', r, {r}, '', tx`${r} reps`)).join('')}</div></div></section></main>`;
 }
 /* the seconds, and the end of the rest */
@@ -55,7 +55,7 @@ const homeUnit = () => { let r = 'US'; try { r = new Intl.Locale(navigator.langu
 const hiIn = () => { S.ui.hi = 0; S.ui.tip = 1; S.ui.tab = 'train'; toTop(); };   // in for the first time
 Object.assign(A, {
   hiGo(x) { S.ui.hi = +x.s; toTop(); }, hiEnd() { S.ui.hi = 0; toTop(); }, hiStart() { if (S.ui.demo) ownLog(); hiIn(); feel('done'); }, hiShow() { S.ui.hi = 3; S.ui.page = ''; sheetFn = null; toTop(); }, hiDays() { S.ui.hi = 2; S.ui.page = ''; sheetFn = null; toTop(); },
-  tipGo() { S.ui.tip = 0; A.settings(); }, tipNo() { S.ui.tip = 0; },
+  tipGo() { S.ui.tip = 0; A.settings(); },
   hiWeek(x) { undoable(tx`Program ready`, asWas(() => { if (S.ui.demo) ownLog(); const p = {...make(x.k, +x.n), at:Date.now()}, J = JSON.stringify, was = S.programs.find(q => q.id === x.k && J(q.days) === J(p.days)); if (!was) S.programs.push(p); planOn((was || p).id); })); S.ui.hi = 0; S.ui.tab = 'plan'; feel('done'); toTop(); }   // a plan you have changed is left as it is, and a new one comes beside it
 });
 addEventListener('change', async e => { if (e.target.id !== 'i-old' || !e.target.files[0]) return; const t = await e.target.files[0].text(), n = /^\s*\{/.test(t) ? restore(t) : -1; if (n >= 0) { S.ui.hi = 0; looks(); toast(tx`Backup restored`); keepCopy(); } else { IM = readCsv(t); if (IM) sheet(bringSheet); else toast(tx`That file can’t be read`, tx`Choose a CSV from Strong, Hevy or Fitbod, or a backup of this app`); } draw(); });

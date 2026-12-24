@@ -2,7 +2,7 @@
    The AI only reads the words: which day, which exercise, every set. Which exercise of ours that is, pounds or kilograms, and whether it is in the log already are worked out here, and shown before anything is saved. It only ever adds workouts.
    Long notes go in parts, one after the other, so no answer gets too long to finish. */
 Object.assign(ZH, {'Past workouts':'以前的训练', 
-  'Log past workouts':'补记以前的训练', 'Paste old workout notes':'贴上以前的训练记录', 'Say it, or paste notes':'直接说，或者贴文字', 'The assistant writes it out, you check it':'助手整理好，你看过再记',
+  'Log past workouts':'补记以前的训练', 'Say it, or paste notes':'直接说，或者贴文字',
   'From your notes, a chat or another app. Each workout needs its date, and the weight and reps of each exercise. Or just say it: yesterday I squatted 100 kg, 5 sets of 5.':'备忘录、聊天记录、别的应用里的文字都行，要有日期、动作、重量和次数。也可以直接说：昨天深蹲 100 公斤，5 组，每组 5 次。',
   'Mar 5, chest\nBench press 60 kg 10, 8, 8\nIncline dumbbell press 22.5 kg 3 x 10':'3月5日 胸\n卧推 60公斤 10、8、8\n上斜哑铃 22.5公斤 3组10次', 'Your old notes':'以前的记录',
   'The text goes to {} to be sorted out. You see it first, and it is only saved when you tap.':'文字会发给 {} 整理。先给你看，你点了才记。', 'Sort it out':'让助手整理', 'About {} parts, one after the other. Keep the app open until it is done.':'内容比较长，会分 {} 段整理，整理完之前别关掉应用。',

@@ -2,8 +2,8 @@
    1. The first set was much too heavy: the sets left get lighter by themselves. Nothing on the page says so, "Next" just has the new numbers.
    2. After a workout, on the start screen: what goes up next time, what hasn't been trained, and what is next. */
 Object.assign(ZH, {
-  'What’s next':'接下来', '{} up to {}':'{}加到 {}', '{} down to {}':'{}减到{}', 'Next time: {}.':'下次{}。', 'Next time: {}. {} more goes up too.':'下次{}，另外 {} 个动作也加。', 'Next time: {}. {} more go up too.':'下次{}，另外 {} 个动作也加。', 'Next time, {}: {} for {} reps.':'下次{}做 {}，争取 {} 次。', 'Next time, {}: aim for {} reps.':'下次{}争取 {} 次。', 'Next time, {}: {}.':'下次{}做 {}。',
-  'Not trained yet: {}.':'还没练到：{}。', '{} days since you trained {}.':'{1}已经 {0} 天没练了。', 'You hit every muscle in your plan in the last 7 days.':'计划里的部位，最近 7 天都练到了。', 'This time you trained {}.':'这次练了{}。', 'Up next: {}, about {} min.':'下次轮到{}，大约 {} 分钟。'
+  '{} up to {}':'{}加到 {}', '{} down to {}':'{}减到{}', 'Next time: {}.':'下次{}。', 'Next time: {}. {} more goes up too.':'下次{}，另外 {} 个动作也加。', 'Next time: {}. {} more go up too.':'下次{}，另外 {} 个动作也加。', 'Next time, {}: {} for {} reps.':'下次{}做 {}，争取 {} 次。', 'Next time, {}: aim for {} reps.':'下次{}争取 {} 次。', 'Next time, {}: {}.':'下次{}做 {}。',
+  'Not trained yet: {}.':'还没练到：{}。', '{} days since you trained {}.':'{1}已经 {0} 天没练了。', 'You hit every muscle in your plan in the last 7 days.':'计划里的部位，最近 7 天都练到了。', 'This time you trained {}.':'这次练了{}。', 'Up next':'下一次', '{}, about {} min':'{}，约 {} 分钟'
 });
 
 /* ---------- 1. the first set was too heavy ----------
@@ -34,6 +34,5 @@ function nextUp(l) {
   /* in the first round of a plan most of it is still to come, so it isn't held against you */
   const M = Object.keys(weekSets(p)).map(m => [m, lastTrained(m)]), never = M.filter(m => !m[1]).map(m => say(m[0])), old = M.filter(m => m[1]).sort((a, b) => a[1] < b[1] ? -1 : 1)[0], off = old ? daysAgo(old[1]) : 0, now = MUSCLES.filter(m => perMuscle(l.sets)[m]).map(m => low(say(m)));
   if (off >= 7) out.push(tx`${off} days since you trained ${low(say(old[0]))}.`); else if (never.length && S.logs.length >= p.days.length) out.push(tx`Not trained yet: ${never.length > 3 ? tx`${list(never.slice(0, 3))} and more` : list(never)}.`); else if (never.length) { if (now.length) out.push(tx`This time you trained ${list(now)}.`); } else if (M.length) out.push(tx`You hit every muscle in your plan in the last 7 days.`);
-  const d = p.days[k0]; if (d?.items.length) out.push(tx`Up next: ${dayN(d).t}, about ${coMin(d.items)} min.`);
-  return `<section class="hcard nup"><h2>${tx`What’s next`}</h2>${out.map(t => `<p>${esc(t)}</p>`).join('')}</section>`;
+  const k = p.days.map((_, i) => (k0 + i) % p.days.length).find(i => p.days[i].items.length), d = p.days[k]; return `<section class="hcard nup">${out.map(t => `<p>${esc(t)}</p>`).join('')}${d ? restRow(tx`Up next`, esc(tx`${dayN(d).t}, about ${coMin(d.items)} min`), k) : p.days.length ? btn('days', `<b>${tx`Another day`}</b><span></span>${ic('chev')}`, {}, 'nx3') : ''}</section>`;
 }
