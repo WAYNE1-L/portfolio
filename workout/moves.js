@@ -19,7 +19,7 @@ customElements.define('move-fig', class extends HTMLElement {
   disconnectedCallback() { if (moveFig) moveFig.leave(this); }
 });
 /* the small picture in the list of exercises */
-const movePic = n => moveFig !== false && moveIn(n) ? `<move-pic data-n="${esc(n)}" aria-hidden="true"></move-pic>` : `<i class="gl">${gearIc(fact(EX(n)))}</i>`;
+const movePic = n => moveFig !== false && moveIn(n) ? `<move-pic data-n="${esc(n)}" data-z="${zoneEx(n)}" aria-hidden="true"></move-pic>` : `<i class="gl">${gearIc(fact(EX(n)))}</i>`;
 customElements.define('move-pic', class extends HTMLElement {
   async connectedCallback() { const m = this.m = moveFig || await import('./moves/show.js').catch(moveOff), n = this.dataset.n; if (m && moveFig !== false && this.isConnected) m.pic(this, {n, ...moveOn(n)}); }
   disconnectedCallback() { this.m?.unpic(this); }

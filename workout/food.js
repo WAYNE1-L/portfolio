@@ -40,9 +40,9 @@ const foodList = () => {
 const fGap = d => { const n = fMeals(d).filter(e => e.v.includes(null)).length, a = fMeals(d).filter(e => e.g).length; return (a ? `<p class="note">${a === 1 ? tx`${a} food is the assistant’s guess, so the totals are rough.` : tx`${a} foods are the assistant’s guesses, so the totals are rough.`}</p>` : '') + (n ? `<p class="note">${n === 1 ? tx`${n} food is missing some numbers, so the totals may be low.` : tx`${n} foods are missing some numbers, so the totals may be low.`}</p>` : ''); };
 function foodPage() {
   const d = fDay(), t = fSum(d), part = (k, n, i) => `<p><span>${n}</span><b><span${t[i] == null ? '>–' : ` data-mo="fd-${k}" data-v="${Math.round(t[i])}">${Math.round(t[i])}`}</span><small> ${tx`g`}</small></b></p>`;
-  return `${head(tx`Food`)}<div class="fdn">${btn('foodDay', ic('back'), {by:-1}, 'rnd', tx`The day before`)}<b>${d === today() ? tx`Today` : d === back1(1) ? tx`Yesterday` : toDate(d).toLocaleDateString(loc(), {weekday:'short', month:'short', day:'numeric'})}</b>${dis(d === today(), btn('foodDay', ic('chev'), {by:1}, 'rnd', tx`The day after`))}</div>
-    <section class="hcard fdt"><div><b${t[0] == null ? '>–' : ` data-mo="fd-kc" data-v="${Math.round(t[0])}">${Math.round(t[0])}`}</b><span>${tx`kcal`}</span></div><div>${part('p', tx`Protein`, 1)}${part('c', tx`Carbs`, 2)}${part('f', tx`Fat`, 3)}</div></section>${fGap(d)}
-    ${btn('foodScan', ic('scan') + `<span>${tx`Scan a barcode`}</span>`, {}, 'huge fdb')}
+  return `${head(tx`Food`)}<section class="blk fdt"><div class="fdn">${btn('foodDay', ic('back'), {by:-1}, 'rnd', tx`The day before`)}<b>${d === today() ? tx`Today` : d === back1(1) ? tx`Yesterday` : toDate(d).toLocaleDateString(loc(), {weekday:'short', month:'short', day:'numeric'})}</b>${dis(d === today(), btn('foodDay', ic('chev'), {by:1}, 'rnd', tx`The day after`))}</div>
+    <div class="fdk">${t[0] == null ? bigN('–') : bigN(Math.round(t[0]), {mo:'fd-kc'})}<span>${tx`kcal`}</span></div><div class="fd3">${part('p', tx`Protein`, 1)}${part('c', tx`Carbs`, 2)}${part('f', tx`Fat`, 3)}</div>
+    ${btn('foodScan', ic('scan') + `<span>${tx`Scan a barcode`}</span>`, {}, 'huge fdb')}</section>${fGap(d)}
     <label class="srch">${ic('find')}<input id="fdq" type="search" enterkeyhint="search" placeholder="${aiOn() ? tx`Search, or say what you had` : tx`Search foods`}" aria-label="${tx`Search foods`}" value="${esc(FQ)}" autocomplete="off"></label><div data-swap="fday" data-on="${d}" data-pos="${d}"><div id="fdl">${foodList()}</div></div>${stat()}`;
 }
 

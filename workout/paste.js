@@ -1,7 +1,7 @@
 /* Finished workouts in plain words: "yesterday I squatted 100 kg, 5 sets of 5", or months of old notes pasted in.
    The AI only reads the words: which day, which exercise, every set. Which exercise of ours that is, pounds or kilograms, and whether it is in the log already are worked out here, and shown before anything is saved. It only ever adds workouts.
    Long notes go in parts, one after the other, so no answer gets too long to finish. */
-Object.assign(ZH, {
+Object.assign(ZH, {'Past workouts':'以前的训练', 
   'Log past workouts':'补记以前的训练', 'Paste old workout notes':'贴上以前的训练记录', 'Say it, or paste notes':'直接说，或者贴文字', 'The assistant writes it out, you check it':'助手整理好，你看过再记',
   'From your notes, a chat or another app. Each workout needs its date, and the weight and reps of each exercise. Or just say it: yesterday I squatted 100 kg, 5 sets of 5.':'备忘录、聊天记录、别的应用里的文字都行，要有日期、动作、重量和次数。也可以直接说：昨天深蹲 100 公斤，5 组，每组 5 次。',
   'Mar 5, chest\nBench press 60 kg 10, 8, 8\nIncline dumbbell press 22.5 kg 3 x 10':'3月5日 胸\n卧推 60公斤 10、8、8\n上斜哑铃 22.5公斤 3组10次', 'Your old notes':'以前的记录',
@@ -107,9 +107,9 @@ const paWarn = x => x.odd ? tx`This weight isn’t in your text. Check it.` : ![
 const paDay = (w, U) => `<div class="pad">${w.it.map(x => { const bad = paWarn(x); return `<p><b>${esc(say(x.x.n))}</b>${paTxt(x, x.z, U)}${x.h ? `<small>${tx`Warm-up`}: ${x.h.map(([v, r, t]) => (t && !v ? '' : esc(paKg(x.x, v, x.u || U)) + ' × ') + (t ? dur(t) : r)).join(zh() ? '，' : ', ')}</small>`.replace(': ', zh() ? '：' : ': ') : ''}${x.why ? `<small>${esc(x.why)}</small>` : ''}${bad ? `<small class="paw">${bad}</small>` : ''}</p>`; }).join('')}${w.note ? `<p><small>${esc(w.note)}</small></p>` : ''}</div>`;
 const paT = w => comma(fmtD(w.d), say(w.n)), paN = w => { const n = new Set(w.sets.map(s => s.ex)).size; return tx`${n === 1 ? tx`${n} exercise` : tx`${n} exercises`} and ${w.sets.length} sets`; };
 /* what is kept once it is done */
-const paShort = p => { const on = p.W.filter(w => w.on); return {on:on.length, S:on.slice(0, 5).map(w => [paT(w), paN(w), names(w.sets.map(s => s.ex))])}; };
+const paShort = p => { const on = p.W.filter(w => w.on); return {on:on.length, d:on.map(w => w.d).sort().at(-1), S:on.slice(0, 5).map(w => [paT(w), paN(w), names(w.sets.map(s => s.ex))])}; };
 const paLines = p => p.S.map(([t, s, x]) => `<div class="aic"><b>${esc(t)}</b><small class="bl">${esc(s)}</small><small class="bl">${x}</small></div>`).join('') + (p.on > p.S.length ? `<div class="aic"><small>${tx`And ${p.on - p.S.length} more`}</small></div>` : '');
-const paDone = (m, n) => `<h3>${tx`Logged`}</h3>${group(m.rows.map(r => paLines(r.past)).join(''))}${btn('page', tx`See past workouts`, {p:'history'}, 'ghost wide')}${aiSame(m).length ? btn('aiBack', tx`Put it back`, {n}, 'ghost wide') : ''}`;
+const paDone = (m, n) => `<h3>${tx`Logged`}</h3>${group(m.rows.map(r => paLines(r.past)).join(''))}${btn('page', tx`See past workouts`, {p:'history', d:m.rows.map(r => r.past.d || '').sort().at(-1)}, 'ghost wide')}${aiSame(m).length ? btn('aiBack', tx`Put it back`, {n}, 'ghost wide') : ''}`;
 const paCh = (m, n, r) => { const k = r.past.on; return paPart(m, n, r) + (r.past.W.length ? dis(!k, btn('aiDo', k === 1 ? tx`Log ${k} workout` : tx`Log ${k} workouts`, {n}, 'main')) : ''); };
 /* mixed: next to other changes in the same answer, which have the button */
 function paPart(m, n, r, mixed) {

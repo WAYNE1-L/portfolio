@@ -19,10 +19,10 @@ const chItem = (m, n) => `<section class="chm aibox${n ? '' : ' now'}" data-row=
 function chHello() {
   const chip = (a, t, d = {}) => btn(a, t, d, 'chip'), ask = q => btn('aiQ', q, {q}, 'chip'), row = (...L) => `<div class="chips wrap">${L.filter(Boolean).join('')}</div>`, p = t => `<p class="cha">${t}</p>`;
   if (web('freeOver') || web('layAsk')) return chFree() + p(tx`What do you want to train today?`) + chParts();
-  if (S.ses) { const [a, b] = sesCount(); return p(tx`You are training ${esc(dayT(S.ses.day)[0])} now. ${a} of ${b} sets done.`) + (chAi() ? row(ask(tx`I’m short of time today, make this workout shorter`), ask(tx`The machine is taken, what else can I do?`)) : ''); }
+  if (S.ses) { const [a, b] = sesCount(); return p(tx`You are training ${esc(dayN({name:S.ses.day, items:S.ses.items.map(i => ({ex:i.ex, sets:i.sets.length}))}).t)} now. ${a} of ${b} sets done.`) + (chAi() ? row(ask(tx`I’m short of time today, make this workout shorter`), ask(tx`The machine is taken, what else can I do?`)) : ''); }
   const no = layStop(); if (no) return p(esc(no));
   if (S.ui.demo || !coMe('goal')) return p(tx`I’ll lay out your training. First tell me a little about yourself, then I make your plan.`) + btn('lay', tx`Make me a plan`, {}, 'huge') + `<p class="cha">${tx`What do you want to train today?`}</p>` + chParts();
-  const d = P().days[nextDay()]; if (!d?.items.length) return p(tx`What do you want to train today?`) + chParts(); const name = esc(dayT(d.name)[0]);
+  const d = P().days[nextDay()]; if (!d?.items.length) return p(tx`What do you want to train today?`) + chParts(); const name = esc(dayN(d).t);
   if (S.logs.some(l => l.d === today())) return p(tx`You trained today. Rest well, the next one is ${name}.`) + row(...chAi() ? [ask(tx`How is it going lately?`), ask(ate() ? tx`Am I eating enough protein?` : tx`I had two eggs and a glass of milk`)] : [], chip('lay', tx`Make me a plan`));
   const up = d.items.map(x => { const w = suggest(x.ex, x.lo, x.hi, x.sets).w, L = sessionsOf(x.ex).at(-1), k = EX(x.ex).k; return L && k !== 'assist' && w > Math.max(...L.map(s => s.w)) + .1 ? [x.ex, w] : 0; }).find(Boolean);
   return p(`<b>${tx`Today is ${name}.`}</b> ${tx`About ${coMin(d.items)} min.`}${up ? ' ' + tx`${esc(say(up[0]))} goes up to ${esc(wl(up[0], up[1]))}.` : ''}`) + (S.ui.chP ? p(tx`Which muscle?`) + chParts() : row(btn('start', tx`Start`, {d:nextDay()}, 'chip on'), chip('chLess', tx`Little time today`), chip('chPart', tx`Another muscle`), chip('lay', tx`Make me a plan`)));
@@ -54,7 +54,7 @@ const chSheet = () => { const {e, I} = at(); if (!I) return ''; const c = (a, t,
 Object.assign(A, {
   chMore() { chMore = 1; }, chPart() { S.ui.chP = 1; chEnd = 1; }, chLess() {   // the plan's own day, from the end off until it fits
     const i = nextDay(), d = P().days[i], L = d.items.filter(x => coCan(x.ex)).map(x => ({ex:x.ex, sets:x.sets, lo:x.lo, hi:x.hi, tip:''})); while (L.length && coMin(L) > 30) { const y = L.length < 3 && L.findLast(y => y.sets > 2); if (y) y.sets--; else if (L.length > 1) L.pop(); else break; }
-    const m = {q:tx`Only 30 minutes today`, auto:0, at:Date.now(), who:'app', st:'', ch:[], pid:P().id, unit:S.unit, len:S.len, days:P().days.map(d => [d.name, aiSig(d)])}, no = layStop(); Object.assign(m, no || !L.length ? {text:no || tx`I found nothing that fits. Say it another way, or allow more equipment.`, ...(no && {stop:1})} : {text:tx`The first exercises matter most, so they stay. Only today changes, not your plan.`, today:{n:dayT(d.name)[0], day:i + 1, L}, lo:{...loRead(''), parts:[...new Set(L.map(x => EX(x.ex).m))]}});
+    const m = {q:tx`Only 30 minutes today`, auto:0, at:Date.now(), who:'app', st:'', ch:[], pid:P().id, unit:S.unit, len:S.len, days:P().days.map(d => [d.name, aiSig(d)])}, no = layStop(); Object.assign(m, no || !L.length ? {text:no || tx`I found nothing that fits. Say it another way, or allow more equipment.`, ...(no && {stop:1})} : {text:tx`The first exercises matter most, so they stay. Only today changes, not your plan.`, today:{n:dayN(d).t, day:i + 1, L}, lo:{...loRead(''), parts:[...new Set(L.map(x => EX(x.ex).m))]}});
     AIS.talk = [m, ...AIS.talk].slice(0, 30); aiSave(); feel('done'); chEnd = 1;
   },
   chHelp() { sheet(chSheet); }, chAsk() { sheetFn = null; A.coSpeak(); if (!focusNext) focusNext = '#i-aiask'; },

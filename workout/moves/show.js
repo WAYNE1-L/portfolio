@@ -5,13 +5,15 @@ import {scene, at, box, view, plan} from './play.js';
 let st = null, tries = 0, born = 0, el = null, raf = 0, was = 0, left = 0, seen = true, col = null, look = '';
 const V = {n:'', t:0, yaw:0, tilt:0, spin:0, still:false, main:[], also:[]};
 const rgb = s => { const h = s.trim().slice(1), w = h.length < 6 ? [...h].map(c => c + c) : h.match(/../g); return w.slice(0, 3).map(x => parseInt(x, 16) / 255); };
-const colours = () => { const d = document.documentElement, k = d.dataset.theme; if (k === look) return; look = k; const c = getComputedStyle(d), v = n => rgb(c.getPropertyValue('--' + n)), day = k === 'light', a = day ? .42 : .3, b = day ? .6 : .5;
-  col = {body:v('fig'), cloth:v('figc'), hot:v('hot'), warm:v('warm'), kit:[v('steel'), v('frame'), v('pads')], shade:[0,0,0], deep:day ? .3 : .8, lo:[a,a,a+.02], hi:[b,b,b+.02]}; };
+/* the muscles are in the colour of their part, and on a coloured surface the figure is drawn for daylight. Each look is read from the page once */
+const looks = {}, mix = (a, b) => a.map((x, i) => (x + b[i]) / 2);
+const colours = e => { const on = !!e.closest('.blk'), t = document.documentElement.dataset.theme; look = [t, e.closest('[data-z]')?.dataset.z, on].join(); if (looks[look]) return col = looks[look]; const c = getComputedStyle(e), v = n => rgb(c.getPropertyValue('--' + n)), day = on || t === 'light', a = day ? .42 : .3, b = day ? .6 : .5;
+  col = looks[look] = {body:v('fig'), cloth:v('figc'), hot:v('hot'), warm:mix(v('hot'), v('fig')), kit:[v('steel'), v('frame'), v('pads')], shade:[0,0,0], deep:day ? .3 : .8, lo:[a,a,a+.02], hi:[b,b,b+.02]}; };
 /* the phone may take the drawing surface away while the app is in the background: make a new one, but give up after four that each lasted less than ten seconds */
 const ready = () => { if (st || tries > 3) return !!st; tries++; try { st = stage(); } catch (e) { st = null; } if (st) { born = performance.now(); st.cv.addEventListener('webglcontextlost', () => { if (performance.now() - born > 1e4) tries = 0; st?.cv.remove(); st = null; wake(); }); } return !!st; };
 
 function paint() {
-  if (!el || !ready()) return el && fail(); colours(); const w = el.clientWidth, h = el.clientHeight - 28; if (!w || !h) return; if (st.cv.parentNode !== el) el.prepend(st.cv);
+  if (!el || !ready()) return el && fail(); colours(el); const w = el.clientWidth, h = el.clientHeight - 28; if (!w || !h) return; if (st.cv.parentNode !== el) el.prepend(st.cv);
   const r = Math.min(3, devicePixelRatio || 1), s = V.still && !V.t ? at(V.n, 0, 1, 1) : scene(V.n, V.t);   // standing still from the start: show the hard end of the move, not the easy one
   st.draw({...s, main:V.main, also:V.also, yaw:V.yaw, tilt:V.tilt, box:box(V.n, V.yaw, V.tilt), col}, Math.round(w*r), Math.round(h*r)); if (st) el.classList.add('on');
 }
@@ -44,9 +46,10 @@ const near = typeof IntersectionObserver === 'function' ? new IntersectionObserv
 function some() { due = 0; const t = performance.now(); for (const e of line) { line.delete(e); if (e.isConnected && !snap(e)) return line.clear(), e.dispatchEvent(new Event('nofig', {bubbles:true})); if (performance.now() - t > 6) break; } if (el) paint();   // they are drawn on the same surface: put the big one back
   if (line.size) due = requestAnimationFrame(some); }
 function snap(e) {
-  if (!ready()) return false; colours(); const {n, main, also} = e.o, v = view(n), w = Math.round(e.clientWidth * Math.min(3, devicePixelRatio || 1)); if (!w) return true;
-  st.draw({...at(n, 0, 1, 1), main:plan(n).m.main || main, also, yaw:v.yaw, tilt:v.tilt, box:box(n, v.yaw, v.tilt), col}, w, w); const c = document.createElement('canvas'); c.width = c.height = w; c.getContext('2d').drawImage(st.cv, 0, 0); pics.set(n + look, c); put(e, c); return true;
+  if (!ready()) return false; colours(e); const {n, main, also} = e.o, v = view(n), w = Math.round(e.clientWidth * Math.min(3, devicePixelRatio || 1)); if (!w) return true;
+  st.draw({...at(n, 0, 1, 1), main:plan(n).m.main || main, also, yaw:v.yaw, tilt:v.tilt, box:box(n, v.yaw, v.tilt), col}, w, w); const c = document.createElement('canvas'); c.width = c.height = w; c.getContext('2d').drawImage(st.cv, 0, 0); pics.set(name(e), c); put(e, c); return true;
 }
-export function pic(e, o) { colours(); e.o = o; const c = pics.get(o.n + look); c ? put(e, c) : near?.observe(e); }
+const name = e => e.o.n + look + e.clientWidth;
+export function pic(e, o) { colours(e); e.o = o; const c = pics.get(name(e)); c ? put(e, c) : near?.observe(e); }
 export function unpic(e) { near?.unobserve(e); line.delete(e); }
 export const now = () => ({...V, on:!!raf, ok:!!st});

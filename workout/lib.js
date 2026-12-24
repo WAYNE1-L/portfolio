@@ -34,7 +34,7 @@ const mk = m => '--m' + LIB_P.indexOf(m);
 document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(BMAP).map(([s, M]) => `<symbol id="bm-${s}" viewBox="${s === 'f' ? 0 : 724} 0 724 1448">${Object.entries(M).map(([m, d]) => `<path d="${d}" style="fill:${m === 'base' ? 'var(--b0)' : m === 'hair' ? 'var(--b1)' : `var(${mk(m)},var(--b2))`}"/>`).join('')}</symbol>`).join('')}</svg>`);
 /* some muscles can only be shown by their neighbour */
 const SHOW = {'Outer hips':['Glutes'], Shoulders:['Shoulders'], 'Rear delts':['Rear delts']};
-const tint = (main, help = []) => [...help.flatMap(m => SHOW[m] || [m]).map(m => `${mk(m)}:var(--ok2)`), ...main.flatMap(m => SHOW[m] || [m]).map(m => `${mk(m)}:var(--ok)`)].join(';');
+const tint = (main, help = []) => { const c = m => `var(--dc,var(--z-${zoneM(m)}))`, all = L => L.flatMap(m => SHOW[m] || [m]); return [...all(help).map(m => `${mk(m)}:color-mix(in srgb,${c(m)} 42%,var(--b2))`), ...all(main).map(m => `${mk(m)}:${c(m)}`)].join(';'); };
 const bodyPic = (side, box, main, help, extra = '') => `<svg viewBox="${box}" aria-hidden="true" ${extra}><use href="#bm-${side}" width="724" height="1448" style="${tint(main, help)}"/></svg>`;
 const partPic = g => { const c = PARTS[g]; return c ? bodyPic(c[0], `${c[1]} ${c[2]} ${c[3]} ${c[3]}`, g === 'Back' ? ['Back','Traps'] : [g]) : `<svg viewBox="0 0 24 24" aria-hidden="true" class="hb">${IC.heart}</svg>`; };
 const twoSides = f => { const pic = (side, on) => `<div>${bodyPic(side, '96 60 532 1330', [])}${bodyPic(side, '96 60 532 1330', [f.p], f.h, `class="glow" data-lit="${side}" data-v="${on}"`)}</div>`; return `<div class="duo">${pic('f', f.i ?? f.p)}${pic('b', f.i ?? f.p)}</div>`; };
@@ -51,12 +51,12 @@ const exList = (R, g, a, info) => R.L.length ? group(exRows(R.L, g, a, info), 'e
 const findBox = (id, v) => `<label class="srch">${ic('find')}<input id="${id}" type="search" placeholder="${tx`Name, muscle or equipment`}" aria-label="${tx`Search exercises`}" value="${esc(v)}" autocomplete="off" autocorrect="off" enterkeyhint="search"></label>`;
 
 /* ---------- the page ---------- */
-const libGrid = () => { const n = {}, from = LV.from; LV.from = ''; libAll().forEach(e => { const g = partOf(fact(e)); n[g] = (n[g] || 0) + 1; }); return `<div class="parts">${Object.keys(PARTS).map(g => btn('libG', `<b>${say(g)}</b><small>${n[g]}</small><span class="art"${from === g ? ' style="view-transition-name:hero"' : ''}>${partPic(g)}</span>${ic('chev')}`, {g}, 'part', tx`${say(g)}, ${n[g]} exercises`)).join('')}</div>`; };
+const libGrid = () => { const n = {}, from = LV.from; LV.from = ''; libAll().forEach(e => { const g = partOf(fact(e)); n[g] = (n[g] || 0) + 1; }); return `<div class="parts">${Object.keys(PARTS).map(g => btn('libG', `<b>${say(g)}</b><small>${n[g]}</small><span class="art"${from === g ? ' style="view-transition-name:hero"' : ''}>${partPic(g)}</span>`, {g, z:zoneM(g)}, 'blk part', tx`${say(g)}, ${n[g]} exercises`)).join('')}</div>`; };
 const libBody = () => LV.q.trim() ? exList(libFind(LV.q, '', ''), '', 'exl') : libGrid();
 const library = () => { askSteps();
   if (!LV.g) return `${head(tx`Exercises`, tx`${libAll().length} exercises, and how to do them`)}${findBox('libq', LV.q)}<div id="libr">${libBody()}</div>`;
   const R = libFind('', LV.g, ''), L = LV.k ? R.all.filter(e => gearOf(fact(e)) === LV.k) : R.all;
-  return `<div class="tb pgb lb">${btn('libG', ic('back'), {g:''}, 'glass rnd', tx`Back`)}</div><header class="top lhead"><div><h1>${say(LV.g)}</h1><p class="sub">${tx`${L.length} exercises`}</p></div><span class="art" style="view-transition-name:hero">${partPic(LV.g)}</span></header>${gearChips('libK', R.all, LV.k)}${exList({L}, LV.g, 'exl')}`; };
+  return `<div class="tb pgb lb">${btn('libG', ic('back'), {g:''}, 'glass rnd', tx`Back`)}</div><header class="blk lhead" data-z="${zoneM(LV.g)}"><div><h1>${say(LV.g)}</h1><p class="sub">${tx`${L.length} exercises`}</p></div><span class="art" style="view-transition-name:hero">${partPic(LV.g)}</span></header>${gearChips('libK', R.all, LV.k)}${exList({L}, LV.g, 'exl')}`; };
 pages.lib = library;
 
 /* ---------- one exercise ---------- */
@@ -67,18 +67,18 @@ const howTo = n => { const e = LX.get(n) || EX(n), f = fact(EX(n)), T = HOWTO[zh
   return `<section class="hw${fig ? ' mv' : ''}">${cn ? `<p class="note en">${esc(cn)}</p>` : ''}${fig || twoSides(f)}<dl class="lg"><div><dt><i></i>${tx`Main muscle`}</dt><dd>${say(f.p)}</dd></div>${f.h.length ? `<div><dt><i class="h"></i>${tx`Also works`}</dt><dd>${list(f.h.map(m => say(m)))}</dd></div>` : ''}<div><dt>${tx`Equipment`}</dt><dd>${say(EQN[f.e])}</dd></div>${f.l ? `<div><dt>${tx`Level`}</dt><dd>${say(LEVEL[f.l])}</dd></div>` : ''}</dl>${L === null ? '' : `<h3>${tx`How to do it`}</h3>${L ? `<ol class="stl" data-swap="stl" data-on="${zh()}">${L.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : stepsAsked[zh() ? 'zh' : 'en'] === 2 ? `<p class="note">${tx`The steps couldn’t be loaded.`}</p>${btn('stepsTry', tx`Try again`, {}, 'chip')}` : '<div class="skel"><i></i><i></i><i></i></div>'}`}</section>`; };
 A.stepsTry = () => { stepsAsked = {}; };
 /* from the picker: read about it, then take it or go back to the list */
-const infoSheet = n => Object.assign(() => `<h2>${esc(say(n))}</h2>${howTo(n)}<div class="stick">${btn('pick', tx`Use this exercise`, {n}, 'main')}</div>`, {back:1, out:1});
-A.exHow = x => sheet(Object.assign(() => `<h2>${esc(say(x.n))}</h2>${howTo(x.n)}`, {back:sheetFn ? 1 : 0, to:sheetFn}));
+const infoSheet = n => Object.assign(() => `<h2>${esc(say(n))}</h2>${howTo(n)}<div class="stick">${btn('pick', tx`Use this exercise`, {n}, 'main')}</div>`, {back:1, out:1, z:zoneEx(n)});
+A.exHow = x => sheet(Object.assign(() => `<h2>${esc(say(x.n))}</h2>${howTo(x.n)}`, {back:sheetFn ? 1 : 0, to:sheetFn, z:zoneEx(x.n)}));
 /* from the library: put it in your plan */
-const inDays = n => P().days.filter(d => d.items.some(i => i.ex === n)).map(d => esc(dayT(d.name)[0]));
-const addSheet = n => Object.assign(() => `<h2>${tx`Add to which day?`}</h2><p class="sub">${esc(say(n))}</p>${S.ses ? `<h3>${tx`Now`}</h3>${group(btn('libPut', `<span class="tx"><b>${tx`This workout`}</b><small>${tx`Only this time`}</small></span>${ic('plus')}`, {n, d:-1}, 'rw'))}` : ''}<h3>${tx`Your plan`}</h3>${P().days.length ? group(P().days.map((d, i) => { const [a, b] = dayT(d.name), on = d.items.some(x => x.ex === n); return dis(on, btn('libPut', `<span class="tx"><b>${esc(a)}</b><small>${on ? tx`Already in it` : esc(b || dayWhat(d))}</small></span>${ic(on ? 'ok' : 'plus')}`, {n, d:i}, 'rw')); }).join('')) : `<p class="lead">${tx`Add a training day in your plan first.`}</p>`}`, {back:1, out:1});
+const inDays = n => P().days.filter(d => d.items.some(i => i.ex === n)).map(d => esc(dayN(d).t));
+const addSheet = n => Object.assign(() => `<h2>${tx`Add to which day?`}</h2><p class="sub">${esc(say(n))}</p>${S.ses ? `<h3>${tx`Now`}</h3>${group(btn('libPut', `<span class="tx"><b>${tx`This workout`}</b><small>${tx`Only this time`}</small></span>${ic('plus')}`, {n, d:-1}, 'rw'))}` : ''}<h3>${tx`Your plan`}</h3>${P().days.length ? group(P().days.map((d, i) => { const {t:a, s:b} = dayN(d), on = d.items.some(x => x.ex === n); return dis(on, btn('libPut', `<span class="tx"><b>${esc(a)}</b><small>${on ? tx`Already in it` : esc(b || dayWhat(d))}</small></span>${ic(on ? 'ok' : 'plus')}`, {n, d:i}, 'rw')); }).join('')) : `<p class="lead">${tx`Add a training day in your plan first.`}</p>`}`, {back:1, out:1, z:zoneEx(n)});
 Object.assign(A, {
   lib() { LV = {q:'', g:'', k:'', y:0, from:''}; A.page({p:'lib'}); },
   libG(x) { if (x.g) { LV.y = scrollY; const e = document.querySelector(`.part[data-g="${x.g}"] .art`); if (e) e.style.viewTransitionName = 'hero'; toTop(); } else { LV.from = LV.g; toTop(LV.y); } LV.g = x.g; LV.k = ''; },
   libK(x) { LV.k = x.k; }, exl(x) { sheet(exSheet(x.n)); },
   libAdd(x) { const back = sheetFn, s = addSheet(x.n); s.to = back; sheet(s); },
   libPut(x) { const was = S.custom, n = mine(x.n), d = P().days[+x.d], drop = was === S.custom ? () => {} : () => { if (!named().has(n)) S.custom = S.custom.filter(e => e.n !== n); }; if (+x.d < 0) { const it0 = {...sesItem(newItem(n)), add:1}, own = S.ses.own; S.ses.own = 1; S.ses.items.push(it0); undoable(tx`Added to this workout`, () => { const i = S.ses?.items.indexOf(it0) ?? -1; if (i < 0 || it0.sets.some(z => z.done)) return; S.ses.items.splice(i, 1); S.ses.cur = Math.min(S.ses.cur, Math.max(0, S.ses.items.length - 1)); if (!S.ses.items.length) S.ses.own = own; drop(); }); }
-    else { const o = newItem(n); d.items.push(o); undoable(tx`Added to ${dayT(d.name)[0]}`, () => { const i = d.items.indexOf(o); if (i >= 0) d.items.splice(i, 1); drop(); }); } feel('done'); sheetFn = null; },
+    else { const o = newItem(n); d.items.push(o); undoable(tx`Added to ${dayN(d).t}`, () => { const i = d.items.indexOf(o); if (i >= 0) d.items.splice(i, 1); drop(); }); } feel('done'); sheetFn = null; },
   pkInfo(x) { document.activeElement?.blur(); PK.top = $('#sheetin').scrollTop; PK.at = sheetFn; sheet(infoSheet(x.n)); }, pkK(x) { PK.k = x.k; },
   shBack() { sheetGo = -1; if (sheetFn === pickSheet) { if (PK.sw && !PK.adding) return sheet(swapSheet); PK.adding = 0; pickSheet.back = PK.sw ? 1 : 0; return; } const to = sheetFn.to || PK?.at || pickSheet; sheet(to); if (PK && to === PK.at) sheetTop = PK.top || 0; }
 });

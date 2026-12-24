@@ -3,7 +3,7 @@
 Object.assign(ZH, {'{} to {} s':'{}–{} 秒', '{} to {} min':'{}–{} 分钟', 's':'秒', 'min':'分钟', 'Start the timer':'开始计时', 'Stop and log':'停下并记录', 'Don’t count this':'这次不算', 'Goal {}':'目标 {}', 'Add weight':'加重',
   'Or tap how many seconds it was':'或者直接点做了几秒', 'Or tap how many minutes it was':'或者直接点做了几分钟', 'Tap how long it was':'点这组做了多久', '{}, the goal for this set':'{}，这组的目标', 'Another time':'填别的时间', 'How long was it?':'做了多久？', 'Minutes':'分', 'Seconds':'秒', 'Enter how long it was':'填一下做了多久', 'That’s {}':'到 {} 了',
   'The set of {} you did is kept':'做完的 1 组{}留着了', 'The {} sets of {} you did are kept':'做完的 {} 组{}留着了',
-  'Counted in':'按什么记', 'Counted in reps now':'改成按次数记了', 'Counted in seconds now':'改成按秒记了', 'Counted in minutes now':'改成按分钟记了', 'Longest':'最久', 'Longest at each weight':'每个重量的最久', 'Longest set':'最久的一组', 'Time a day':'每天一共多久', ', minutes : seconds':'，分 : 秒', 'Time range':'时间范围',
+  'Counted in':'按什么记', 'Counted in reps now':'改成按次数记了', 'Counted in seconds now':'改成按秒记了', 'Counted in minutes now':'改成按分钟记了', 'Longest':'最久', 'Longest at each weight':'每个重量的最久', 'Longest set':'最久的一组', 'Time a day':'每天一共多久', ', minutes : seconds':'，分 : 秒', 
   'With your body weight counted in, {}.':'把体重 {} 算进去了。', 'With your body weight counted in as {}. Add yours under Measurements to make this right.':'体重先按 {} 算。到「身体」里记一次体重，这里就准了。'});
 Object.assign(NAMES, {'Longest ever':'时长新高'});
 SAY.push([/^(\d+) s$/, '{} 秒'], [/^(\d+) min$/, '{} 分钟'], [/^Longest at (.+)$/, '{} 时长新高'], [/^(\+?[\d.]+ (?:lb|kg)(?: each)?) × (.+)$/, '{} × {}'], [/^Last time (.+), (.+)\. Aim for (.+)\.$/, '上次 {}，{}，这次争取 {}。'], [/^Last time ([^,]+)\. Aim for (.+)\.$/, '上次 {}，这次争取 {}。'], [/^Last time (.+), (.+)\.$/, '上次 {}，{}。'], [/^Last time ([^,]+)\.$/, '上次 {}。']);
@@ -20,16 +20,16 @@ const goalAt = () => { const r = running(), t = r ? r.z.run + goalT(r.I, r.z) * 
 /* ---------- training ---------- */
 let wtOn = null;   // weight is being added to something done with your own weight
 const timeCard = (e, k, I, z) => {
-  const d = {e, s:k}, own = EX(I.ex).k === 'bw', u = setU(I, z), dial = z.w || (u === 1 && (!own || wtOn === I));
-  if (z.run && !z.done) return `<div class="dial tmr"><div><b data-run="${z.run}">${mmss(Math.max(0, Math.floor((Date.now() - z.run) / 1000)))}</b><span>${tx`Goal ${dur(goalT(I, z))}`}</span></div></div>${btn('tmEnd', tx`Stop and log`, d, 'huge')}${btn('tmNo', tx`Don’t count this`, d, 'quiet')}`;
-  return (dial ? weightDial(e, k, I, z, '') : '') + (z.done ? '' : btn('tmGo', ic('play') + `<span>${tx`Start the timer`}</span>`, d, 'tmgo')) + (dial || !own || u !== 1 ? '' : `<div class="acts end">${btn('tmW', tx`Add weight`, d)}</div>`);
+  const d = {e, s:k}, own = EX(I.ex).k === 'bw', u = setU(I, z), run = z.run && !z.done, secs = run ? Math.max(0, Math.floor((Date.now() - z.run) / 1000)) : goalT(I, z), t = mmss(secs), w = z.w || (u === 1 && (!own || wtOn === I));
+  return `<div class="wt">${bigN(t, {cls:'clk', like:mmss(run ? Math.max(goalT(I, z), secs) : secs).replace(/\d/g, '0'), extra:run ? `data-run="${z.run}"` : ''})}</div>` + (run ? `<p class="goal1">${tx`Goal ${dur(goalT(I, z))}`}</p><div class="reps">${btn('tmEnd', `<b>${tx`Stop and log`}</b>`, d, 'aim say')}</div>${btn('tmNo', tx`Don’t count this`, d, 'quiet')}`
+    : w ? adj(e, k, I, `<label class="mid1">${inp('sw', conv(z.w), d, tx`Weight`, num)}<span>${S.unit}</span></label>`) : own && u === 1 ? `<div class="adj one">${btn('tmW', tx`Add weight`, d)}</div>` : '');
 };
-/* the same places as the numbers for reps: five big ones around the goal, up to six small ones, and Other */
+/* the timer on the big key, and under it how long it can have been, for when you don't use the timer */
 const LADDER = {1:[5,10,15,20,25,30,35,40,45,50,55,60,75,90,105,120,150,180,240,300], 60:[5,10,15,20,25,30,35,40,45,50,60,75,90,120,150,180]};
 const timePad = (e, k, I, z) => {
-  const u = setU(I, z), v0 = Math.max(1, Math.round(goalT(I, z) / u)), L = [...new Set([...LADDER[u], v0])].sort((a, b) => a - b), a = clamp(L.indexOf(v0) - 2, 0, L.length - 5), few = [...L.slice(Math.max(0, a - 3), a), ...L.slice(a + 5)].slice(0, 6);
-  const b = v => btn('gotT', v === v0 && !z.done ? `${v}<small>${tx`goal`}</small>` : v, {e, s:k, t:v === v0 && z.done ? z.t : v * u}, (v >= I.lo && v <= I.hi ? 'goal' : '') + (v === v0 ? z.done ? ' was' : ' aim' : ''), v === v0 && !z.done ? tx`${dur(v * u)}, the goal for this set` : dur(v * u));
-  return `<div class="reps" role="group" aria-label="${tx`Tap how long it was`}"><div>${L.slice(a, a + 5).map(b).join('')}</div><div>${few.map(b).join('')}${btn('gotTN', tx`Other`, {e, s:k}, 'oth', tx`Another time`)}</div></div>`;
+  const u = setU(I, z), v0 = Math.max(1, Math.round(goalT(I, z) / u)), L = [...new Set([...LADDER[u], v0])].sort((a, b) => a - b), a = clamp(L.indexOf(v0) - 2, 0, L.length - 6);
+  const b = v => btn('gotT', v, {e, s:k, t:v === v0 && z.done ? z.t : v * u}, v === v0 ? 'goal' : '', v === v0 && !z.done ? tx`${dur(v * u)}, the goal for this set` : dur(v * u));
+  return `<div class="reps" role="group" aria-label="${tx`Tap how long it was`}">${z.done ? btn('log', `<b>${tx`Update this set`}</b>`, {e, s:k}, 'aim was say') : btn('tmGo', ic('play') + `<b>${tx`Start the timer`}</b>`, {e, s:k}, 'aim say')}<p>${u === 1 ? tx`Or tap how many seconds it was` : tx`Or tap how many minutes it was`}</p><div>${L.slice(a, a + 6).map(b).join('')}${btn('gotTN', tx`Other`, {e, s:k}, 'oth', tx`Another time`)}</div></div>`;
 };
 const timeSheet = (e, k) => Object.assign(() => { const z = S.ses?.items[e]?.sets[k]; if (!z) return ''; const t = z.done ? z.t : 0, f = (id, v, l) => `<input id="${id}" inputmode="numeric" value="${v}" aria-label="${l}" autocomplete="off"><span>${l}</span>`; return `<h2>${tx`How long was it?`}</h2><div class="quick">${f('i-tmm', t ? Math.floor(t / 60) : '', tx`Minutes`)}${f('i-tms', t ? t % 60 : '', tx`Seconds`)}</div>${btn('gotTS', tx`Log it`, {e, s:k}, 'main')}`; }, {out:1});
 

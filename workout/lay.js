@@ -75,7 +75,7 @@ function layOwn() {
 function layAsk(q, more) { const {step, at:_, ...lay} = LY ||= layNew(), first = q === layQ(LY), stop = layStop(lay.bad); if (stop) return layOwn(); if (AIS.job) return toast(tx`The AI is still busy with your last question.`); layDrop(); LY.step = ''; aiAsk(q, null, '', {lay, asked:1, ...(first && {first:1}), ...more}); S.ui.lay = AIS.talk[0].at; toTop(); }
 
 /* ---------- the pages ---------- */
-const layTop = (h, s, back = {a:'hiGo', d:{s:2}}) => S.ui.hi ? `<div class="tb">${btn(back.a, ic('back'), back.d, 'glass rnd', tx`Back`)}</div><h1>${h}</h1>${s ? `<p class="sub">${s}</p>` : ''}` : head(h, s);
+const layTop = (h, s, back = {a:'hiGo', d:{s:S.ui.hb || 2}}) => S.ui.hi ? `<div class="tb">${btn(back.a, ic('back'), back.d, 'glass rnd', tx`Back`)}</div><h1>${h}</h1>${s ? `<p class="sub">${s}</p>` : ''}` : head(h, s);
 const layChips = (k, L) => `<div class="chips wrap">${L.map(([v, t]) => btn('laySet', t, {k, v}, 'chip' + ((k === 'pos' ? LY.pos.includes(v) : String(LY[k]) === String(v)) ? ' on' : ''))).join('')}</div>`;
 /* one question at a time. What was answered stays above it, and a tap opens it again */
 function layForm() {
@@ -105,7 +105,7 @@ const layAt = () => { const m = layM(); return m ? m.st === 'busy' ? ['busy', 2]
 const layPage = () => { const m = layM(); return m ? layGot(m) : layForm(); };
 pages.lay = layPage;
 Object.assign(A, {
-  lay() { sheetFn = null; LY = null; if (layM()?.st !== 'busy') S.ui.lay = 0; if (S.ui.hi) S.ui.hi = 6; else S.ui.page = 'lay'; toTop(); },
+  lay() { sheetFn = null; LY = null; if (layM()?.st !== 'busy') S.ui.lay = 0; if (S.ui.hi) { if (S.ui.hi < 6) S.ui.hb = S.ui.hi; S.ui.hi = 6; } else S.ui.page = 'lay'; toTop(); },
   laySet(x) { if (x.k === 'pos') LY.pos = LY.pos.includes(x.v) ? LY.pos.filter(k => k !== x.v) : [...LY.pos, x.v]; else LY[x.k] = ['days','min'].includes(x.k) ? +x.v : x.k === 'level' && LY.level === x.v ? '' : x.v; LY.skip = []; feel('pick'); if (['goal','sit','want'].includes(x.k)) A.layNext({}); },
   layNext(x) { const e = $('#i-laybad'); if (e) LY.bad = e.value.trim(); if (x.none) LY[x.none] = ''; LY.at = LY.back > LY.at ? LY.back : LY.at + 1; LY.back = 0; chEnd = 1; }, layAt(x) { LY.back = Math.max(LY.back || 0, LY.at); LY.at = +x.i; chEnd = 1; },
   layForm() { const m = layM(); if (AIS.job && AIS.talk[0] === m) A.aiStop(); if (m) LY = {...layNew(), ...m.lay, bad:coMe('limits'), at:LAYQ.length}; layDrop(); aiSave(); if (LY) LY.step = ''; S.ui.lay = 0; toTop(); },
@@ -116,7 +116,7 @@ Object.assign(A, {
     if (layDoc(q)) { AIS.talk = [{q, auto:0, at:Date.now(), who:'app', st:'', text:tx`Don’t train with this today. See a doctor first.`, stop:1, ch:[], pid:P().id, unit:S.unit, len:S.len, days:[], seen:1}, ...AIS.talk].slice(0, 30); aiSave(); return toTop(); } layAsk(q); },
   layTune(x) { const m = layM(), o = LY = {...m.lay, bad:coMe('limits')}; if (x.k === 'swap') o.skip = [...new Set([...o.skip, ...layPlanOf(m).days.flatMap(d => d.items.map(y => y.ex))])]; else { o.skip = []; if (x.k === 'short') coPut('minutes', String(o.min = LAYM.findLast(n => n < o.min) || 30)); else o.days = clamp(o.days + (x.k === 'more' ? 1 : -1), 2, 6); } layOwn(); },
   layUse() {
-    const m = layM(), hi = S.ui.hi; if (!m || layStop()) return; m.off = []; A.aiDo({n:AIS.talk.indexOf(m)}); const done = layM(); if (done?.st !== 'done') return; if (S.ui.demo) ownLog(); web('layDone'); S.ui.hi = 0; S.ui.page = ''; S.ui.tab = hi ? 'train' : 'plan'; S.ui.lay = 0; LY = null; toTop();
+    const m = layM(), hi = S.ui.hi; if (!m || layStop()) return; m.off = []; A.aiDo({n:AIS.talk.indexOf(m)}); const done = layM(); if (done?.st !== 'done') return; if (S.ui.demo) ownLog(); web('layDone'); if (hi && S.ui.hb === 1) S.ui.tip = 1; S.ui.hi = 0; S.ui.page = ''; S.ui.tab = hi ? 'train' : 'plan'; S.ui.lay = 0; LY = null; toTop();
     if (hi) toast(tx`Your new plan is in use`); else undoable(tx`Your new plan is in use`, () => { const n = AIS.talk.findIndex(x => x.at === done.at); if (n >= 0) { aiBack(AIS.talk[n]); aiSave(); } });
   }
 });

@@ -32,13 +32,14 @@ const web = k => window.WEB?.[k]?.() || '';   // what only the web version says 
 /* where we are, as [key, depth, position]: decides whether to slide, and which way */
 function place() {
   if (S.ui.hi === 6 || (!S.ui.hi && S.ui.page === 'lay')) { const [k, n] = layAt(); return ['lay:' + k, S.ui.hi ? 0 : 1, (S.ui.hi ? -4 : 0) + n]; }   // each step of it slides in after the one before
-  if (S.ui.hi) { const t = S.ui.hi > 3 ? tuAt() : '', n = {plate:0, reps:0, rest:1, end:2}[t]; return ['hi' + S.ui.hi + (n || ''), 0, t ? n - 8 : S.ui.hi === 2 ? -5 : S.ui.hi - 10]; }
-  if (S.ui.page === 'lib') return ['page:lib' + LV.g, LV.g ? 2 : 1, 0];
-  if (S.ui.page) return ['page:' + S.ui.page, 1, 0];
+  if (S.ui.hi) { const t = S.ui.hi > 3 ? tuAt() : '', n = {set:0, rest:1, end:2}[t]; return ['hi' + S.ui.hi + (n || ''), 0, t ? n - 8 : S.ui.hi === 2 ? -5 : S.ui.hi - 10]; }
+  const in0 = barHas(S.ui.page) ? 0 : 1, at0 = k => barAt(k) * 100;   // a page with a place in the bar lies beside the others, not on top of them
+  if (S.ui.page === 'lib') return ['page:lib' + LV.g, in0 + (LV.g ? 1 : 0), at0('lib')];
+  if (S.ui.page) return ['page:' + S.ui.page, in0, at0(S.ui.page)];
   if (inSes()) { const {e, k} = at(), n = e * 100 + k * 2; return allDone() && S.ses.sel == null ? ['ses:end', 2, 1e4] : resting() ? ['ses:rest', 2, n - 1] : ['ses:set' + e + ':' + k, 2, n]; }
-  if (tabNow() === 'plan') { const s = S.ui.w?.step || 0; return ['tab:plan' + s, s ? 1 : 0, 100 + s]; }
-  if (tabNow() !== 'train') return ['tab:' + tabNow(), 0, tabNow() === 'trend' ? 200 : 300];
-  const i = today0().i; return HE ? ['tab:train:edit', 1, i] : ['tab:train' + i, 0, i];
+  if (tabNow() === 'plan') { const s = S.ui.w?.step || 0; return ['tab:plan' + s, s ? 1 : 0, at0('plan') + s]; }
+  if (tabNow() !== 'train') { const k = tabNow() === 'trend' ? barNow() : ''; return ['tab:' + (k === 'hist' ? k : tabNow()), 0, at0(k || 'more')]; }
+  const i = today0().i; return HE ? ['tab:train:edit', 1, i] : ['tab:train' + i, 0, at0('train') + i];
 }
 let fadeAll = false;                 // the next draw changes the language or the colours
 let lastPlace = null, wait = 0;      // wait: while a page slides in, its numbers and bars hold back a moment so they can be seen
@@ -51,24 +52,24 @@ function show(render) {
   const moved = old && old[0] !== now[0], sheetBusy = sheetFn || $('#sheet').open;
   if (!moved || !document.startViewTransition || sheetBusy || document.hidden) return render();
   document.documentElement.dataset.nav = now[1] !== old[1] ? (now[1] > old[1] ? 'in' : 'out') : now[2] >= old[2] ? 'next' : 'prev';
-  const H = document.documentElement.dataset, inn = now[0] === 'ses:rest' && old[0].startsWith('ses:set'), out = old[0] === 'ses:rest' && now[0].startsWith('ses:set'), L = S.ses?.last; delete H.to;
-  if (inn && L) { H.to = L.e === S.ses.cur ? 'in' : 'new'; const z = S.ses.items[L.e]?.sets[L.s], k = document.querySelector(z?.t ? `.reps [data-t="${z.t}"], .tmr b` : `.reps [data-r="${z?.r}"]`); if (k) k.style.viewTransitionName = 'clk'; } else if (out) H.to = 'out';
+  const H = document.documentElement.dataset, rst = k => ['ses:rest','hi51'].includes(k), one = k => k.startsWith('ses:set') || k === 'hi5', inn = rst(now[0]) && one(old[0]), out = rst(old[0]) && one(now[0]); delete H.to;
+  if (inn || out) H.to = inn ? 'in' : 'out';
   wait = 120; vt?.skipTransition(); const v = vt = document.startViewTransition(render);
   v.ready.catch(() => {}); v.finished.finally(() => { if (vt === v) { vt = null; delete H.to; } document.querySelectorAll('.part .art').forEach(e => e.style.viewTransitionName = ''); });
 }
 
 /* the plates on one side, innermost first, named by weight and count: 45#1, 45#2, 10#1 */
 const sidePlates = s => { const n = {}, L = [...s.querySelectorAll('.pl')]; if (s.classList.contains('l')) L.reverse(); return L.map(p => { const v = p.textContent; n[v] = (n[v] || 0) + 1; return [v + '#' + n[v], p]; }); };
-const ringNow = () => { const c = $('[data-ring]'); return c ? parseFloat(getComputedStyle(c).strokeDasharray) : null; };
+const restY = () => { const e = $('[data-rsw]'); return e ? new DOMMatrix(getComputedStyle(e).transform).m42 : null; };   // how far the colour has run out
 
 /* read what is on screen before a redraw */
 function before() {
-  const pill = {}, rows = {}, fold = {}, d = $('#sheet'); document.querySelectorAll('[data-fold]').forEach(e => fold[e.dataset.fold] = e.offsetHeight);
+  const pill = {}, rows = {}, d = $('#sheet');
   document.querySelectorAll('[data-ind]').forEach(e => { const p = e.querySelector('.pill'); if (p) { const r = p.getBoundingClientRect(); pill[e.dataset.ind] = [r.left - e.getBoundingClientRect().left + e.scrollLeft, r.width]; } });
   document.querySelectorAll('[data-row]').forEach(e => rows[e.dataset.row] = e.getBoundingClientRect().top + scrollY);
   const plates = [...document.querySelectorAll('.bb')].map(b => { const R = b.getBoundingClientRect(); return [...b.querySelectorAll('.sl')].map(s => new Map(sidePlates(s).map(([k, el]) => { const r = el.getBoundingClientRect(); return [k, {el, x:r.left - R.left, y:r.top - R.top, w:r.width, h:r.height}]; }))); });
   const pins = {}; document.querySelectorAll('.stk').forEach(e => { const u = e.querySelector('u'); pins[e.dataset.stk] = {at:+e.dataset.at, from:+e.dataset.from, y:u ? u.getBoundingClientRect().top - e.getBoundingClientRect().top : null}; });
-  return {pins, cards:homeWas(), pill, rows, fold, plates, ring:ringNow(), sheet:d.open && !d.classList.contains('leaving') ? {top:d.getBoundingClientRect().top, h:d.offsetHeight} : null, key:lastKey};
+  return {pins, cards:homeWas(), pill, rows, plates, rest:restY(), sheet:d.open && !d.classList.contains('leaving') ? {top:d.getBoundingClientRect().top, h:d.offsetHeight} : null, key:lastKey};
 }
 const roll = (e, up) => e.animate([{transform:`translateY(${up ? 10 : -10}px)`, opacity:.25}, {transform:'none', opacity:1}], {duration:200, easing:OUT});
 /* then move only what changed. `turned`: the sheet now shows something else */
@@ -98,12 +99,8 @@ function after(o, turned) {
     else if (e.dataset.roll != null) { if (same) roll(e, v > a); }
     else count(e, a, v);
   });
-  const rg = $('[data-ring]'), end = was.restEnd; was.restEnd = S.restEnd;
-  if (rg && !soft) {     // the rest ring fills when a rest starts, and glides when you add or take time
-    const v = parseFloat(rg.getAttribute('stroke-dasharray')), f = same ? o.ring : end === S.restEnd ? v : 0;
-    if (f != null && Math.abs(f - v) > .5) rg.animate([{strokeDasharray:f + ' 100'}, {strokeDasharray:v + ' 100'}], {duration:600, ...late});
-    if (same && end !== S.restEnd) roll($('[data-t]'), S.restEnd > end);
-  }
+  /* more or less rest: the colour glides to where it is now */
+  const rs = $('[data-rsw]'), y = rs && restY(); if (rs && same && !soft && o.rest != null && Math.abs(o.rest - y) > 1) { const d = o.rest - y, go = (e, v) => e.animate([{transform:`translateY(${v}px)`}, {transform:'none'}], {duration:600, easing:OUT, composite:'add'}); go(rs, d); go(rs.firstElementChild, -d); }
   /* the muscles light up once, when the picture first shows */
   all('[data-lit]', e => { const k = 'lit:' + e.dataset.lit, v = sheetFn && e.dataset.v; if (was[k] !== v) e.animate([{opacity:0}, {opacity:1}], {duration:soft ? 160 : 700, delay:soft ? 0 : 180, easing:'ease-out', fill:'backwards'}); was[k] = v; }); if (!sheetFn) was['lit:f'] = was['lit:b'] = '';
   if (soft) return;
@@ -113,8 +110,6 @@ function after(o, turned) {
   const d = $('#sheet'); if (o.sheet && sheetFn && !drag && Math.abs(d.offsetHeight - o.sheet.h) > 1) sheetTo(0, null, o.sheet.top - d.getBoundingClientRect().top + sheetNow(d));   // the sheet grows or shrinks from where it was
   if (!same) return;
   const spot = $('.fig .on'); if (spot) { if (was.fig && was.fig !== spot.dataset.k) { spot.animate([{backgroundColor:'transparent'}, {}], {duration:220}); all('.fig .tape.lit', e => e.animate([{strokeWidth:6, strokeOpacity:.6}, {}], {duration:260, easing:OUT})); const L = $('.bz'), c = v => getComputedStyle(L).getPropertyValue(v).trim(); all('.bz', e => { const on = e.classList.contains('lit'), had = was.fig === 'weight' || was.fig === e.dataset.k; if (on !== had) e.animate([{fill:c(on ? '--b2' : '--bl')}, {}], {duration:260, easing:OUT}); }); } was.fig = spot.dataset.k; }
-  /* a card opens or closes where it is, and what is below makes room */
-  all('[data-fold]', e => { const f = o.fold[e.dataset.fold], h = e.offsetHeight; if (f == null || Math.abs(f - h) < 2 || (f && h)) return; e.animate([{height:f + 'px'}, {height:h + 'px'}], {duration:360, easing:OUT}); e.previousElementSibling.querySelector(':scope > svg').animate([{transform:`rotate(${h ? 0 : 180}deg)`}, {}], {duration:360, easing:OUT}); });
   const fade = e => e.animate([{opacity:0}, {opacity:1}], {duration:220});
   all('[data-row]', e => { if (fresh.some(x => x.contains(e))) return; const f = o.rows[e.dataset.row]; if (f == null) return Object.keys(o.rows).length && fade(e); const y = f - e.getBoundingClientRect().top - scrollY; if (Math.abs(y) > innerHeight) fade(e); else if (Math.abs(y) > 1) e.animate([{transform:`translateY(${y}px)`}, {transform:'none'}], {duration:320, easing:OUT}); });
   /* a machine: the pin slides to its new plate, the plates light up on the way, and further down the stack the plates move up */
@@ -128,8 +123,8 @@ function after(o, turned) {
     old.forEach(({el, x, y, w, h}) => { el.removeAttribute('data-a'); el.tabIndex = -1; el.style.cssText = `position:absolute;margin:0;pointer-events:none;left:${x}px;top:${y}px;width:${w}px;height:${h}px`; b.append(el); el.animate([{transform:'none', opacity:1}, {transform:`translateX(${out}px)`, opacity:0}], {duration:220, easing:'cubic-bezier(.4,0,.7,1)', fill:'forwards'}).onfinish = () => el.remove(); }); }); });
 }
 function count(e, a, b) {
-  const t0 = performance.now() + wait, dec = Math.max(...[a, b].map(v => (String(v).split('.')[1] || '').length)), step = t => { if (!e.isConnected) return; const p = Math.min(1, Math.max(0, (t - t0) / 300)), q = 1 - (1 - p) ** 3; e.textContent = p < 1 ? (a + (b - a) * q).toFixed(dec) : b; if (p < 1) requestAnimationFrame(step); };
-  e.textContent = a; requestAnimationFrame(step);
+  const t0 = performance.now() + wait, dec = Math.max(...[a, b].map(v => (String(v).split('.')[1] || '').length)), u = e.dataset.u || '', step = t => { if (!e.isConnected) return; const p = Math.min(1, Math.max(0, (t - t0) / 300)), q = 1 - (1 - p) ** 3; e.textContent = (p < 1 ? (a + (b - a) * q).toFixed(dec) : b) + u; if (p < 1) requestAnimationFrame(step); };
+  e.textContent = a + u; requestAnimationFrame(step);
 }
 
 /* ---------- the sheet: slides up, follows the finger down, and can be caught halfway ---------- */
@@ -144,8 +139,8 @@ function sheetTo(y, then, from = sheetNow($('#sheet'))) {
   else sheetAn = d.animate([{transform:`translateY(${from}px)`}, {transform:`translateY(${y}px)`}], {duration:y ? 240 : 420, easing:y ? 'cubic-bezier(.4,0,.7,1)' : OUT});
   const me = sheetAn; me.onfinish = () => { if (sheetAn === me) { sheetAn = null; then?.(); } };
 }
-function openSheet() { const d = $('#sheet'); if (d.open && !d.classList.contains('leaving')) return; const fresh = !d.open; if (fresh) { d.showModal(); d.style.transform = `translateY(${d.offsetHeight}px)`; } sheetTo(0); }
-function closeSheet() { const d = $('#sheet'); if (!d.open || d.classList.contains('leaving')) return; sheetTo(d.offsetHeight, () => { d.close(); d.classList.remove('leaving'); d.style.transform = ''; $('#sheetin').innerHTML = ''; }); }
+function openSheet() { const d = $('#sheet'); if (d.open && !d.classList.contains('leaving')) return; const fresh = !d.open; if (fresh) { d.showModal(); d.style.transform = `translateY(${d.offsetHeight + 24}px)`; } sheetTo(0); }
+function closeSheet() { const d = $('#sheet'); if (!d.open || d.classList.contains('leaving')) return; sheetTo(d.offsetHeight + 24, () => { d.close(); d.classList.remove('leaving'); d.style.transform = ''; $('#sheetin').innerHTML = ''; }); }
 {
   const d = $('#sheet');
   d.addEventListener('pointerdown', e => { if (!e.target.closest('.shead') || e.target.closest('button') || d.classList.contains('leaving')) return; const y = sheetNow(d); sheetAn?.cancel(); sheetAn = null; d.style.transform = `translateY(${y}px)`; drag = {y0:e.clientY - y, y, t:e.timeStamp, v:0}; e.target.closest('.shead').setPointerCapture(e.pointerId); });
@@ -159,17 +154,17 @@ function closeSheet() { const d = $('#sheet'); if (!d.open || d.classList.contai
 const gripB = (k, d, name) => `<button type="button" class="hold" data-grip="${k}" ${Object.entries(d).map(([n, v]) => `data-${n}="${v}"`).join(' ')} aria-label="${esc(tx`Drag to move ${name}`)}">${ic('more')}</button>`;
 const ids = new WeakMap(); let idN = 0; const idOf = o => ids.get(o) ?? (ids.set(o, ++idN), idN);   // the same day or exercise keeps its name when it moves, so it isn't drawn as a new one
 let sort = null, sortEnd = 0;
-const sortList = from => [...from.children].filter(e => e.matches('[data-grip=day],.pe'));
+const sortList = from => [...from.children].filter(e => e.matches('[data-grip=day],[data-grip=tab],.pe'));
 const sortScroll = s => s.x ? s.box.scrollLeft : s.in ? s.in.scrollTop : scrollY;   // in: the sheet, when the list is on one
 const sortBoxes = s => s.L.map(e => s.x ? {a:e.offsetLeft, n:e.offsetWidth} : {a:e.offsetTop, n:e.offsetHeight});
 const sortShift = (e, x) => { const m = new DOMMatrix(getComputedStyle(e).transform); return x ? m.m41 : m.m42; };
 /* is the list still the one on screen? A backup that comes back can change it under your finger, and the page waits for the finger before it redraws */
-const sortSame = s => s.L.map(e => e.dataset.row || e.dataset.id).join() === (s.x ? P().days.map(idOf) : (P().days[S.ui.g.d]?.items || []).map(x => 'pe:' + idOf(x))).join();
+const sortSame = s => s.L.map(e => e.dataset.row || e.dataset.id).join() === (s.k === 'tab' ? barL().map(b => b[0]) : s.x ? P().days.map(idOf) : (P().days[S.ui.g.d]?.items || []).map(x => 'pe:' + idOf(x))).join();
 function sortHold(e) {
   if (sort) { if (e.isPrimary) sortDrop(); return; }   // a first finger while one is still held: the phone never told us that one was lifted
   const g = e.target.closest('[data-grip]'); if (!g || e.button) return;
-  const x = g.dataset.grip === 'day', el = x ? g : g.closest('.pe'), box = el.parentNode, L = sortList(box), i = L.indexOf(el); if (L.length < 2) return;
-  const p = x ? e.clientX : e.clientY; sort = {id:e.pointerId, k:g.dataset.grip, in:g.closest('#sheetin'), x, el, box, L, i, to:i, p0:p, p, t0:performance.now(), from:[e.clientX, e.clientY], far:0, d:0, on:0, mouse:e.pointerType === 'mouse'};
+  const x = g.dataset.grip !== 'ex', el = x ? g : g.closest('.pe'), box = el.parentNode, L = sortList(box), i = L.indexOf(el); if (L.length < 2) return;
+  const p = x ? e.clientX : e.clientY; sort = {id:e.pointerId, k:g.dataset.grip, in:g.closest('#sheetin'), x, el, box, L, i, to:i, p0:p, p, t0:performance.now(), from:[e.clientX, e.clientY], far:0, d:0, on:0, mouse:e.pointerType === 'mouse' || g.dataset.grip === 'tab'};   // the bar doesn't scroll, so a place in it moves as soon as the finger does
   if (!x) sortLift(); else if (!sort.mouse) sort.t = setTimeout(sortLift, 260);
 }
 function sortLift() {
@@ -197,11 +192,11 @@ function sortDrop(keep) {
   const s = sort; clearTimeout(s.t); if (!s.on || !s.el.isConnected) return sort = null;
   if (!sortSame(s)) { sort = null; return draw(); }
   const from = s.r.map((r, j) => r.a + (j === s.i ? s.d : sortShift(s.L[j], s.x))), to = keep ? s.to : s.i, order = s.L.map((_, j) => j); order.splice(to, 0, order.splice(s.i, 1)[0]);
-  if (to !== s.i) { const by = to - s.i; if (s.x) { A.dayMv({d:s.i, by}); S.ui.g.d = mvd(s.i, to)(S.ui.g.d); S.ui.held = 1; } else A.itMv({d:S.ui.g.d, i:s.i, by}); }
-  else if (keep && s.x && Math.abs(s.d) < 6) S.ui.g.d = s.i;   // held a little long but not moved: that was a tap
+  if (to !== s.i) { const by = to - s.i; if (s.k === 'tab') A.barMv({i:s.i, by}); else if (s.x) { A.dayMv({d:s.i, by}); S.ui.g.d = mvd(s.i, to)(S.ui.g.d); S.ui.held = 1; } else A.itMv({d:S.ui.g.d, i:s.i, by}); }
+  else if (keep && s.k === 'day' && Math.abs(s.d) < 6) S.ui.g.d = s.i;   // held a little long but not moved: that was a tap
   else if (keep && s.k === 'ex' && s.far < 6 && performance.now() - s.t0 < 350) A.itSwap({d:S.ui.g.d, i:s.i});   // people tap here to change the exercise (2026-12-23)
   sort = null; feel('tap'); draw(); sortEnd = performance.now(); if (calm.matches) return;
-  const at = $({day:'.days [data-grip]', ex:'.pe'}[s.k]); if (!at) return;
+  const at = $({day:'.days [data-grip]', tab:'.tabs [data-grip]', ex:'.pe'}[s.k]); if (!at) return;
   const now = {...s, L:sortList(at.parentNode)}, r = sortBoxes(now);
   /* everything settles from where it was let go; the one you held stays on top until it lands */
   now.L.forEach((e, k) => { const d = from[order[k]] - r[k].a, t = `translate${s.x ? 'X' : 'Y'}(${d}px)`, top = k === to; if (!top && Math.abs(d) < 1) return; if (top) e.classList.add('land'); e.animate(top ? [{transform:t + ' scale(1.02)', boxShadow:'0 8px 26px rgb(0 0 0/.3)'}, {transform:'none', boxShadow:'0 0 0 transparent', ...(s.x ? {} : {backgroundColor:getComputedStyle(e.parentNode).backgroundColor})}] : [{transform:t}, {transform:'none'}], {duration:320, easing:OUT}).onfinish = () => e.classList.remove('land'); });

@@ -13,5 +13,3 @@ const IC = {
 const ic = k => svg(IC[k]);
 const glyph = n => ({bar:'bar', ez:'bar', smith:'bar', plate:'bar', db:'db', bw:'bw', assist:'bw'}[EX(n).k] || 'stack');
 const arc = (r, p, c, w, extra = '') => `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${c}" stroke-opacity=".2" stroke-width="${w}"/><circle cx="100" cy="100" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" pathLength="100" ${p ? '' : 'stroke-opacity="0"'} stroke-dasharray="${(Math.min(1,p)*100).toFixed(1)} 100" transform="rotate(-90 100 100)" ${extra}/>`;
-/* the rest clock: what you just did, the time left, and when it is over */
-const ringClock = top => `<div class="clock ring" data-rest><svg viewBox="0 0 200 200" aria-hidden="true">${arc(97.8, 1, 'var(--ok)', 4.4, 'data-ring')}</svg><div><span>${top}</span><b data-t></b><span>${tx`until ${new Date(S.restEnd).toLocaleTimeString(loc(), {hour:'numeric', minute:'2-digit'})}`}</span></div></div>`;

@@ -5,13 +5,13 @@ Object.assign(ZH, {
   'To scan, close Workout, open it again, tap Scan a barcode and choose Allow. If it doesn’t ask, allow the camera for Safari in iPhone Settings. Or type the digits under the bars.':'要扫码，请关掉重新打开，再点“扫条形码”，选“允许”。没有问你的话，到手机“设置”里允许 Safari 用相机。也可以输条形码下面那串数字。',
   'To scan, allow the camera for this page in the browser’s settings. Or type the digits under the bars.':'要扫码，请在浏览器的网站设置里允许这个网页用相机。也可以输条形码下面那串数字。',
   'Tap ··· at the top right and choose to open this in the browser':'点右上角的 ···，选用浏览器打开', 'Tap the three lines beside the address, then Share. No three lines? Look for ··· or a square with an arrow':'点网址左边的三条线，再点“共享”。没有三条线，就找 ··· 或方框加箭头的按钮', 'Tap View More, Add to Home Screen, then Add':'点“查看更多”，选“添加到主屏幕”，再点“添加”', 'Open the browser’s menu and choose Add to Home screen or Install app':'打开浏览器的菜单，选“添加到主屏幕”或“安装应用”', 'Open it from the new icon':'从主屏幕的新图标打开',
-  'Your log is only on this phone':'记录只存在这台手机里', 'Before you change phones or delete the icon, save a backup in Settings.':'换手机或删图标之前，先到设置里保存一份备份。', 'Your log is only on this phone. Before you change phones or delete the icon, save a backup in Settings.':'记录只存在这台手机里。换手机或删图标之前，先到设置里保存一份备份。', 'Use it here for now':'先在这里用', 'Got it':'知道了',
+  'Your log is only on this phone':'记录只存在这台手机里', 'Before you change phones or delete the icon, save a backup in Settings.':'换手机或删图标之前，先到设置里保存一份备份。', 'Your log is only on this phone. Before you change phones or delete the icon, save a backup in Settings.':'记录只存在这台手机里。换手机或删图标之前，先到设置里保存一份备份。', 'Use it here for now':'先在这里用',
   'Keep this page open to see the countdown. It can’t alert you once the phone is locked.':'倒计时要开着这个页面看，锁屏或切走后不会提醒你。', 'It rings when the rest is over. Keep this page open: it can’t ring once the phone is locked.':'休息结束会响一声。要开着这个页面，锁屏或切走后不会响。', 'Web version {}':'网页版 {}', 'Licences':'开源许可', 'Privacy policy':'隐私政策',
   'The key is kept in this phone’s browser, without the encryption the iPhone app has. We can’t see it, and it isn’t in backups.':'密钥存在这台手机的浏览器里，没有 iPhone 应用里的那层加密。我们看不到，备份文件里也没有。',
   'The first time, form check has to be downloaded: about {} MB. After that it works without a connection.':'第一次用要先下载，大约 {} MB。下载好以后没有网络也能用。', 'Your video stays on this phone.':'视频只在这台手机里处理，不上传。', 'Download and choose a video':'下载并选视频'
 });
 
-const WEBV = ['20068791', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
+const WEBV = ['73454632', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
 
 /* ---------- the first page, before the introduction: where to open it, and where the log is ---------- */
 const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), isPhone = isIOS || /Android/.test(UA), inChat = /MicroMessenger|QQ\/|Weibo|Instagram|FBAN|Line\//.test(UA);
@@ -21,10 +21,10 @@ const privA = (k, row) => `<a${k} href="https://wayne1-l.github.io/portfolio/wor
 window.WEB = {
   first:() => .5,
   hi() {
-    const top = `<div class="tb"><span></span>${langB()}</div>`, end = (t, k) => `<div class="hif">${btn('hiGo', t, {s:1}, k)}</div>`;
-    if (onHome()) return `<main class="wel">${top}<h1>${tx`Your log is only on this phone`}</h1><p class="lead">${tx`Before you change phones or delete the icon, save a backup in Settings.`}</p>${end(tx`Got it`, 'huge')}</main>`;
+    const end = (t, k) => `<div class="hif">${btn('hiGo', t, {s:1}, k)}</div>`;
+    if (onHome()) return `<main class="wel top0"><h1>${tx`Your log is only on this phone`}</h1><p class="lead">${tx`Before you change phones or delete the icon, save a backup in Settings.`}</p>${end(tx`Got it`, 'huge')}</main>`;
     const L = [...(inChat ? [tx`Tap ··· at the top right and choose to open this in the browser`] : []), ...(isIOS ? [tx`Tap the three lines beside the address, then Share. No three lines? Look for ··· or a square with an arrow`, tx`Tap View More, Add to Home Screen, then Add`] : [tx`Open the browser’s menu and choose Add to Home screen or Install app`]), tx`Open it from the new icon`];
-    return `<main class="wel">${top}<h1>${tx`First, add it to your Home Screen`}</h1><p class="lead">${isIOS ? tx`What you log in the browser doesn’t move to the icon, and Safari can clear it after a week without use.` : isPhone ? tx`It then opens like an app, also without a connection.` : tx`This is made for a phone. Open this address there.`}</p>
+    return `<main class="wel top0"><h1>${tx`First, add it to your Home Screen`}</h1><p class="lead">${isIOS ? tx`What you log in the browser doesn’t move to the icon, and Safari can clear it after a week without use.` : isPhone ? tx`It then opens like an app, also without a connection.` : tx`This is made for a phone. Open this address there.`}</p>
       ${isPhone ? group(L.map((t, i) => `<div class="rw"><b class="dn">${i + 1}</b><span class="tx">${t}</span></div>`).join(''), 'wks') : ''}<p class="note">${tx`Your log is only on this phone. Before you change phones or delete the icon, save a backup in Settings.`}</p>${end(tx`Use it here for now`, 'ghost wide')}</main>`;
   },
   rest:() => `<p class="note mid">${S.bell === 'off' ? tx`Keep this page open to see the countdown. It can’t alert you once the phone is locked.` : tx`It rings when the rest is over. Keep this page open: it can’t ring once the phone is locked.`}</p>`,
@@ -148,18 +148,20 @@ function upTurn(on) {
   if (on) return upBox.animate([{transform:at || low}, {transform:'none'}], {duration:460, easing:OUT});
   L.add('bye'); upBox.animate([{transform:at}, {transform:low}], {duration:260, easing:'cubic-bezier(.4,0,.9,.6)', fill:'forwards'}).onfinish = e => { L.remove('bye'); e.target.cancel(); };
 }
+/* on a low screen it could lie on Start: then it waits for another page */
+function upRoom() { const g = $('.go1'), L = upBox.classList, on = L.contains('on'); if (!g) return true; upSay(); L.add('on'); const free = g.getBoundingClientRect().bottom + scrollY <= upBox.firstChild.getBoundingClientRect().top; L.toggle('on', on); return free; }
 function upShow(only) {   // only: with a redraw, which may take it away or change its language, but never brings it in
-  if (upGo) return upNew && upSay(); const on = upBox.classList.contains('on'), can = !!upNew && upNew.v !== upNo && !upBusy();
-  if (on && !can) upTurn(false); else if (on) upSay(); else if (can && !only && !upHold()) { upSay(); upTurn(true); }
+  if (upGo) return upNew && upSay(); const on = upBox.classList.contains('on'), can = !!upNew && upNew.v !== upNo && !upBusy() && upRoom();
+  if (on && !can) upTurn(false); else if (on) { upSay(); upFit(); } else if (can && !only && !upHold()) { upSay(); upTurn(true); }
 }
 { const r = render; render = () => { r(); upShow(1); }; } setInterval(() => { if (upNew || upBox.classList.contains('on')) upShow(); }, 1000);
 
 /* what is only on this page and not in the log: where you are, and everything typed and not sent. It waits in this window for the page to come back, after an update or after another window had its turn (leave) */
 const UPK = 'workout-back'; let upBack = null; try { upBack = JSON.parse(sessionStorage.getItem(UPK)); } catch (e) {}
-const upKeep = () => JSON.stringify({from:WEBV[0], to:upGo && upNew?.v, page:S.ui.page, FQ, FD, PT, LV, OF, typed:[...document.querySelectorAll('#app :is(input,textarea)[id]:not([type=file],[type=checkbox])')].filter(e => e.value !== e.defaultValue && !C[e.dataset.c]).map(e => [e.id, e.value])});
+const upKeep = () => JSON.stringify({from:WEBV[0], to:upGo && upNew?.v, page:S.ui.page, FQ, FD, PT, LV, OF, QM, MO, MK, typed:[...document.querySelectorAll('#app :is(input,textarea)[id]:not([type=file],[type=checkbox])')].filter(e => e.value !== e.defaultValue && !C[e.dataset.c]).map(e => [e.id, e.value])});
 if (upBack) { const d = draw, b = upBack; draw = () => {   // the first time only. It can be this window's turn before that (upDone), when app.js is slow to come
   draw = d; try { if (pages[b.page]) S.ui.page = b.page; else if (['plan','history'].includes(b.page)) A.page({p:b.page});   // pages of their own before the bar had five places
-  const t = v => typeof v === 'string' ? v : ''; FQ = t(b.FQ); FD = t(b.FD); PT = t(b.PT); LV = {...LV, ...b.LV}; OF = b.OF || null; d(); for (const [id, v] of b.typed) { const e = document.getElementById(id); if (e) e.value = v; } } catch (e) { S.ui.page = ''; d(); }
+  const t = v => typeof v === 'string' ? v : ''; FQ = t(b.FQ); FD = t(b.FD); PT = t(b.PT); LV = {...LV, ...b.LV}; OF = b.OF || null; QM = Object.hasOwn(BM, t(b.QM)) ? b.QM : ''; MO = /^\d{6}$/.test(t(b.MO)) ? b.MO : ''; MK = ['weight','food'].includes(b.MK) ? b.MK : 'train'; d(); for (const [id, v] of b.typed) { const e = document.getElementById(id); if (e) e.value = v; } } catch (e) { S.ui.page = ''; d(); }
 }; }
 /* once this window may write, and the log is read: before that it isn't known which language to say it in */
 function upDone() { if (!upBack || gone) return; if (!booted) return setTimeout(upDone, 50); sessionStorage.removeItem(UPK); const b = upBack; upBack = null; if (!b.to) return; if (b.from !== WEBV[0]) { if (!$('#toast.on')) toast(tx`Updated`); } else { upNo = b.to; toast(tx`Not updated`, tx`This phone may be full. It tries again the next time you open the app.`); } }

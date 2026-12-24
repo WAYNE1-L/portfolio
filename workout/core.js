@@ -15,7 +15,7 @@ const fmtD = (s, est) => { const x = toDate(s).toLocaleDateString(loc(), {month:
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state. store.js loads and saves it ---------- */
-const S = {unit:'lb', len:'cm', programs:[], active:'mine', next:0, ses:null, logs:[], foods:[], meals:{}, ok:{}, custom:[], rest:120, bell:'ding', loud:false, restEnd:0, bars:{}, aim:{}, steps:{}, notes:{}, rests:{}, timed:{}, targets:{}, home:[], me:{}, before:false, lang:'', theme:'', ui:{}};
+const S = {unit:'lb', len:'cm', programs:[], active:'mine', next:0, ses:null, logs:[], foods:[], meals:{}, ok:{}, custom:[], rest:120, bell:'ding', loud:false, restEnd:0, bars:{}, aim:{}, steps:{}, notes:{}, rests:{}, timed:{}, targets:{}, home:[], bar:[], me:{}, before:false, lang:'', theme:'', ui:{}};
 const starters = () => ['mine','ul4','ppl6','fb3'].map(k => ({...make(k), id:k}));   // built in, only saved once edited
 
 /* ---------- exercises ---------- */
@@ -252,9 +252,10 @@ function planDiff(s) {
     const x = has(I.ex); return x && x.sets !== sets && I.sets.every(z => z.done) ? [{...c, n:x.sets}] : []; });
 }
 /* sets to get ready with: the empty bar, then half and three quarters of the weight. Kept apart from the real sets, so they never count for records, targets or trends */
+const canWarm = n => (stepped(n) || isBar(n)) && EX(n).k !== 'assist' && !tUnit(n);
 function warmUp(n, w) {
-  const bar = barOf(n), k = EX(n).k, q = S.unit === 'kg' ? (isBar(n) ? 5 : 2.5) * LB : isBar(n) ? 10 : 5, one = stepped(n) && S.steps[n] || q, rd = v => Math.max(bar, bar + Math.floor((v - bar) / one + .01) * one), out = [];
-  if (!stepped(n) && !isBar(n) || k === 'assist' || tUnit(n) || w < (bar ? bar * 1.4 : 30)) return out;
+  const bar = barOf(n), q = S.unit === 'kg' ? (isBar(n) ? 5 : 2.5) * LB : isBar(n) ? 10 : 5, one = stepped(n) && S.steps[n] || q, rd = v => Math.max(bar, bar + Math.floor((v - bar) / one + .01) * one), out = [];
+  if (!canWarm(n) || w < (bar ? bar * 1.4 : 30)) return out;
   const put = (v, r) => { if (v > (out.at(-1)?.w || 0) + .1 && v < w * .92) out.push({w:v, r, done:0}); };
   if (bar) put(bar, 10); put(rd(w * .5), bar ? 5 : 8); put(rd(w * .75), 3); if (w >= 275) put(rd(w * .88), 1); return out;
 }
