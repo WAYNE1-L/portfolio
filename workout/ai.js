@@ -247,7 +247,7 @@ function aiSesDo(q) {
     if (op === 'add') { mine(a.ex); s.items.push({...sesItem(a), add:1}); b.x.push([op, now(s.items.length - 1)]); return; }
     if (op === 'sets') {   // sets that are done stay. The rest go from the end, or more like the last one come
       const i = s.items.findIndex(I => I.ex === a && I.sets.some(z => !z.done)), I = s.items[i]; if (!I) return; const L = I.sets, cut = [], more = [];
-      while (L.length > to) { const k = L.findLastIndex(z => !z.done && !z.run); if (k < 0) break; cut.push([k, L.splice(k, 1)[0]]); aiSets(i, k, -1); } while (L.length < to) { const l = L.at(-1); L.push({w:l.tw ?? l.w, tw:l.tw, r:l.r, ...(l.t ? {t:l.t} : {}), x:0, done:0}); more.push(aiSetKey(L.at(-1))); }
+      while (L.length > to) { const k = L.findLastIndex(z => !z.done && !z.run); if (k < 0) break; cut.push([k, L.splice(k, 1)[0]]); aiSets(i, k, -1); } while (L.length < to) { const l = L.at(-1); L.push({w:l.tw ?? l.w, tw:l.tw, r:l.r, ...(l.t ? {t:l.t} : {}), ...(l.lo ? {lo:l.lo} : {}), x:0, done:0}); more.push(aiSetKey(L.at(-1))); }
       if (cut.length || more.length) b.x.push([op, [I.ex, ...aiNth(I)], cut, more, L.length]); return;
     }
     const i = s.items.findIndex(I => I.ex === a && !aiHas(I)), I = s.items[i]; if (!I) return;

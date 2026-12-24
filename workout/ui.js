@@ -146,7 +146,7 @@ const A = {
   tick(x) { doneSet(+x.e, +x.s); },
   wt(x) { const I = S.ses.items[+x.e], w0 = I.sets[+x.s].w, w = Math.max(EX(I.ex).k === 'bar' ? barOf(I.ex) : 0, w0 + x.by * (x.big ? 4 : 1) * stepOf(I.ex)); setW(I, +x.s, w); feel('tap'); },
   xp(x) { gotX = clamp(gotX + +x.by, 0, 10); feel('tap'); },
-  setAdd(x) { const I = S.ses.items[+x.e], L = I.sets, z = L.at(-1), l = !z.t === !tUnit(I.ex) ? z : sesItem(it(I.ex, 1, I.lo, I.hi)).sets[0]; S.ses.own = 1; L.push({w:l.w, tw:l.tw, r:l.r, ...(l.t ? {t:l.t} : {}), x:0, done:0}); }, setDel(x) { const L = S.ses.items[+x.e].sets; if (L.length > 1) L.pop(); },
+  setAdd(x) { const I = S.ses.items[+x.e], L = I.sets, z = L.at(-1), l = !z.t === !tUnit(I.ex) ? z : sesItem(it(I.ex, 1, I.lo, I.hi)).sets[0]; S.ses.own = 1; L.push({w:l.w, tw:l.tw, r:l.r, ...(l.t ? {t:l.t} : {}), ...(l.lo ? {lo:l.lo} : {}), x:0, done:0}); }, setDel(x) { const L = S.ses.items[+x.e].sets; if (L.length > 1) L.pop(); },
   useAlt(x) { const I = S.ses.items[+x.e], w = Math.min(MAXW, I.alt.w), r = I.alt.r, {why, alt, k, rw} = I, old = I.sets.map(s => [s, s.w, s.tw, s.r]);
     undoable(tx`Using ${wl(I.ex, w)}`, () => { old.forEach(([s, w0, tw, r0]) => { if (s.w === w) s.w = w0; if (s.r === r) s.r = r0; s.tw = tw; }); Object.assign(I, {why, alt, k, rw}); }); I.sets.forEach(s => Object.assign(s, {w, tw:w, r})); I.why = `Using ${wlEn(I.ex, w)}. Aim for ${r}.`; delete I.alt; delete I.k; delete I.rw; S.ses.own = 1; feel('tap'); },
   load(x) { const I = S.ses.items[+x.e]; openPlates(I.ex, I.sets[+x.s].w, w => setW(I, +x.s, w)); },

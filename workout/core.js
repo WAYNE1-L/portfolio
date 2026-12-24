@@ -83,7 +83,7 @@ const okKey = s => [DATA.ex[s[0]].n, s[1], s[2], s[3]].join('|');   // stays val
 function histOf(n) {             // [{d,w,r,x,est,held,i,mine}] oldest first
   const i = DATA.ex.findIndex(e => e.n === n), out = [];
   if (i >= 0) DATA.sets.forEach((s, k) => { if (s[0] === i) out.push({d:s[1], w:s[2], r:s[3], x:s[4], est:s[5], held: s[6] && !S.ok[okKey(s)] ? s[6] : 0, i:okKey(s), k}); });
-  S.logs.forEach(l => l.sets.forEach(s => { if (s.ex === n) out.push({d:l.d, w:s.w, r:s.r, x:s.x||0, est:0, held:0, mine:1, k:s.k, rw:s.rw, ...(s.t ? {t:s.t} : {})}); }));
+  S.logs.forEach(l => l.sets.forEach(s => { if (s.ex === n) out.push({d:l.d, w:s.w, r:s.r, x:s.x||0, est:0, held:0, mine:1, k:s.k, rw:s.rw, ...(s.up ? {up:1} : {}), ...(s.t ? {t:s.t} : {})}); }));
   return out;
 }
 function rec(n) {
@@ -128,11 +128,18 @@ function timeGoal(n, lo, hi) {
   const b = L.reduce((a, s) => s.w > a.w + .1 || (s.w > a.w - .1 && s.t > a.t) ? s : a), t = u === 60 ? Math.max(1, Math.round(b.t / 60)) * 60 : b.t >= hi ? b.t : Math.min(hi, (Math.floor(b.t / 5) + 1) * 5);
   return {w: aim ?? b.w, r:1, t, why: aim != null ? AIWHY : `Last time ${b.w ? wlEn(n, b.w) + ', ' : ''}${durEn(b.t)}.` + (t > b.t && u === 1 ? ` Aim for ${durEn(t)}.` : '')};
 }
+/* the weights an exercise can have: one step up, the nearest one there is, and which of two is heavier (less help is) */
+function gridOf(n) {
+  const k = EX(n).k, help = k === 'assist', own = k === 'bw' || help, kg = S.unit === 'kg', one = stepped(n) && S.steps[n], st = one || (own ? (kg ? 2.5 * LB : 5) : stepOf(n)), unit = one || (kg ? 2.5 * LB : k === 'stack' ? 2.5 : 5);
+  return {k, help, own, kg, one, st, heavier: (a, b) => help ? a < b - .1 : a > b + .1, rd: w => Math.max(barOf(n), Math.round(w / unit) * unit),
+    up: w => help ? Math.max(0, one ? (Math.ceil(w / one - .01) - 1) * one : w - st) : one ? (Math.floor(w / one + .01) + 1) * one : w + st};
+}
+/* r reps with w were too few: the weight for one more than lo. The same w when it can't be less */
+const easier = (n, w, r, lo) => { const {rd, heavier} = gridOf(n), v = rd(pctLighter(n, w, 1 - (1 + r / 30) / (1 + (lo + 1) / 30))); return heavier(v, w) ? w : v; };
+/* up: a first set that was too easy, so the weight went up right after it (trainer.js). The sets after it say how strong you are, or it would send you back to the old weight */
 function suggest(n, lo, hi, sets = 3) {
   if (tUnit(n)) return timeGoal(n, lo, hi);
-  const k = EX(n).k, help = k === 'assist', own = k === 'bw' || help, kg = S.unit === 'kg', one = stepped(n) && S.steps[n], st = one || (own ? (kg ? 2.5 * LB : 5) : stepOf(n));
-  const unit = one || (kg ? 2.5 * LB : k === 'stack' ? 2.5 : 5), heavier = (a, b) => help ? a < b - .1 : a > b + .1, up = w => help ? Math.max(0, one ? (Math.ceil(w / one - .01) - 1) * one : w - st) : one ? (Math.floor(w / one + .01) + 1) * one : w + st;
-  const rd = w => Math.max(barOf(n), Math.round(w / unit) * unit), all = sessionsOf(n).map(L => L.filter(s => !s.t)).filter(L => L.length), last = all.at(-1), name = w => own ? wlEn(n, w) : W(w);
+  const {k, help, own, kg, one, st, heavier, up, rd} = gridOf(n), all = sessionsOf(n).map(L => { const M = L.filter(s => !s.t), B = M.filter(s => !s.up); return B.length ? B : M; }).filter(L => L.length), last = all.at(-1), name = w => own ? wlEn(n, w) : W(w);
   if (!last) return {w: k === 'bar' ? barOf(n) : own ? 0 : one ? Math.max(1, Math.round((kg ? 10 * LB : 20) / one)) * one : Math.max(barOf(n), kg ? 10 * LB : 20), r: lo, why:NEWWHY};
   const est = s => e1rm(loadOf(n, s.w), s.r), bestOf = L => L.reduce((a, b) => est(b) > est(a) ? b : a), topped = (L, w) => L.filter(s => !heavier(w, s.w) && s.r >= hi).length;
   const base = all.filter(L => !L.some(s => s.k === 'light')), L = base.at(-1) || last, t = bestOf(L), txt = 'Last time ' + name(t.w) + ' for ' + t.r + '. ', more = Math.min(hi, Math.floor(t.r) + 1), aim = S.aim[n];   // aim: a weight agreed with the assistant, for the next workout only
@@ -141,7 +148,7 @@ function suggest(n, lo, hi, sets = 3) {
   const usual = () => {
     const need = needTop(sets), prev = base.at(-2), hits = topped(L, t.w) + (sets === 1 && prev && !heavier(t.w, bestOf(prev).w) ? Math.min(1, topped(prev, t.w)) : 0);
     if (hits >= need && !(help && t.w <= 0)) return {w: own || one ? up(t.w) : rd(t.w + st), r: lo, why: txt + (help ? 'Time for less help.' : 'Time to add weight.'), ...(k === 'bw' && !t.w ? {alt:{w:0, r:hi}} : {})};
-    if (t.r < lo) { let w = rd(pctLighter(n, t.w, 1 - (1 + t.r / 30) / (1 + (lo + 1) / 30))); if (heavier(w, t.w)) w = t.w; const less = heavier(t.w, w), r = own && !less ? Math.max(1, more) : lo;
+    if (t.r < lo) { const w = easier(n, t.w, t.r, lo), less = heavier(t.w, w), r = own && !less ? Math.max(1, more) : lo;
       return {w, r, why: txt + (less ? help ? 'More help, aim' : 'Go lighter, aim' : 'Aim') + ' for ' + r + '.'}; }
     if (t.r >= hi) return {w:t.w, r:hi, why: txt + (help && t.w <= 0 ? `Aim for ${hi}.` : `Get ${hi} ${sets === 1 ? 'once more' : `on ${need} sets`}, then ${help ? 'use less help' : 'add weight'}.`)};
     return {w:t.w, r:more, why: txt + 'Aim for ' + more + '.'};
@@ -221,7 +228,7 @@ function doneSet(ii, si) {
   const I = S.ses.items[ii], s = I.sets[si];
   if (s.done) { s.done = 0; s.pr = null; return; }
   if (I.k) { s.k = I.k; s.rw = I.rw; } else { delete s.k; delete s.rw; }   // settled as it is logged: what is agreed with the assistant later is about the sets still to come
-  s.pr = prOf(I.ex, s);
+  delete s.up; s.pr = prOf(I.ex, s);
   s.done = 1; S.ses.t = S.ses.end = Date.now(); s.rt = restOf(I.ex); S.restEnd = s.rt && Date.now() + s.rt * 1000;
 }
 /* rt: seconds rested after a set. It is what the countdown ran, with nothing to tap: +15 s adds, stopping early takes off what was left */
@@ -236,7 +243,7 @@ const setCut = (I, n) => { if (n) I.cut = n; else delete I.cut; };
 function cutRest() { const z = restSet(), left = (S.restEnd - Date.now()) / 1000; if (z?.rt && left > 0) z.rt = Math.max(0, Math.round(z.rt - left)); S.restEnd = 0; }
 function finishSes() {
   const end = restSet(); if (end) end.rt = 0;   // no set came after it
-  const sets = S.ses.items.flatMap(i => i.sets.filter(s => s.done).map(s => ({ex:i.ex, w:s.w, r:s.r, ...(s.t ? {t:s.t} : {}), x:s.x, tw:s.tw, lo:i.lo, rt:s.rt || 0, ...(s.k && (s.tw === s.rw || (EX(i.ex).k === 'assist' ? s.w > s.rw : s.w < s.rw)) ? {k:s.k, rw:s.rw} : {}), pr:s.pr ? s.pr.t : ''})));
+  const sets = S.ses.items.flatMap(i => i.sets.filter(s => s.done).map(s => ({ex:i.ex, w:s.w, r:s.r, ...(s.t ? {t:s.t} : {}), x:s.x, tw:s.tw, lo:s.lo ?? i.lo, ...(s.up ? {up:1} : {}), rt:s.rt || 0, ...(s.k && (s.tw === s.rw || (EX(i.ex).k === 'assist' ? s.w > s.rw : s.w < s.rw)) ? {k:s.k, rw:s.rw} : {}), pr:s.pr ? s.pr.t : ''})));
   const id = Date.now().toString(36) + uid(), warm = [...(S.ses.warm || []).map(({ex, w, r, t}) => ({ex, w, r, ...(t ? {t} : {})})), ...S.ses.items.flatMap(warmDid)], L = planDiff(S.ses);
   if (sets.length) { S.logs.push({id, d:ymd(new Date(S.ses.at)), at:S.ses.at, ...(S.ses.end ? {end:S.ses.end} : {}), day:S.ses.day, note:S.ses.note || '', ...(warm.length ? {warm} : {}), sets}); S.ui.chg = L.length ? {log:id, pid:S.ses.pid, di:S.ses.di, day:S.ses.day, L} : null; byDay(S.logs); if (S.ses.pid === S.active && S.ses.di >= 0) S.next = S.ses.di + 1; S.aim = {...S.aim}; sets.forEach(s => delete S.aim[s.ex]); dirtyRec(); }
   S.ses = null; S.restEnd = 0; S.ui.day = null; return id;

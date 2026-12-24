@@ -5,7 +5,7 @@
    For assisted lifts, less help counts as more weight. */
 const judge = s => s.tw == null || s.t ? null : {w: EX(s.ex).k === 'assist' ? s.w <= s.tw + .1 : s.w >= s.tw - .1, r: s.r >= s.lo};
 const back1 = n => { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); };
-const live0 = () => S.ses ? S.ses.items.flatMap(i => i.sets.filter(z => z.done).map(z => ({...z, ex:i.ex, lo:i.lo}))) : [];
+const live0 = () => S.ses ? S.ses.items.flatMap(i => i.sets.filter(z => z.done).map(z => ({...z, ex:i.ex, lo:z.lo ?? i.lo}))) : [];
 function tally(L) { const o = {n:0, ok:0, light:0, few:0, both:0}; L.forEach(s => { const j = judge(s); if (!j) return; o.n++; o[j.w && j.r ? 'ok' : j.w ? 'few' : j.r ? 'light' : 'both']++; }); o.pct = o.n ? Math.round(o.ok / o.n * 100) : 0; return o; }
 const sesDay = () => ymd(new Date(S.ses.at));   // a workout belongs to the day it started, also past midnight
 const setsIn = (from, to) => S.logs.filter(l => l.d >= from && l.d <= to).flatMap(l => l.sets).concat(S.ses && sesDay() >= from && sesDay() <= to ? live0() : []);

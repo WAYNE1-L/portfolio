@@ -42,7 +42,7 @@ Object.assign(A, {
       undoable('', () => { const k = s.items.indexOf(N); if (S.ses !== s || k < 0 || aiHas(N)) return; s.items[k] = I; if (w0) s.warm = w0; else delete s.warm; }); return toast(tx`Exercise swapped`, keptT(I, 0, run), 1); }
     keepLast(() => { I.sets = did; s.items.splice(e + 1, 0, N); }); if (cur === e) s.sel = null; if (cur >= e) s.cur++;
     undoable('', () => { const k = s.items.indexOf(N); if (S.ses !== s || k < 0 || aiHas(N)) return; let by = N.sets.length - size; keepLast(() => { s.items.splice(k, 1); I.sets = [...all, ...I.sets.filter(z => !all.includes(z))]; });
-      for (; by > 0; by--) { const {w, tw, r, t} = I.sets.at(-1); I.sets.push({w, tw, r, ...(t ? {t} : {}), x:0, done:0}); } for (; by < 0 && !I.sets.at(-1).done; by++) I.sets.pop();   // a set added or taken off since stays that way
+      for (; by > 0; by--) { const {w, tw, r, t, lo} = I.sets.at(-1); I.sets.push({w, tw, r, ...(t ? {t} : {}), ...(lo ? {lo} : {}), x:0, done:0}); } for (; by < 0 && !I.sets.at(-1).done; by++) I.sets.pop();   // a set added or taken off since stays that way
       if (s.cur === k) { s.cur = k - 1; s.sel = cur === e ? sel : null; } else if (s.cur > k) s.cur--; }); toast(tx`Exercise swapped`, keptT(I, did.length, run), 1);
   }, I.ex, s.items.map(y => y.ex), 1); }
 });
