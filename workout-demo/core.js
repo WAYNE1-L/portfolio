@@ -15,7 +15,7 @@ const fmtD = (s, est) => { const x = toDate(s).toLocaleDateString(loc(), {month:
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state. store.js loads and saves it ---------- */
-const S = {unit:'lb', len:'cm', programs:[], active:'mine', next:0, ses:null, logs:[], foods:[], meals:{}, ok:{}, custom:[], rest:120, bell:'ding', loud:false, restEnd:0, bars:{}, aim:{}, steps:{}, notes:{}, rests:{}, timed:{}, targets:{}, home:[], bar:[], me:{}, before:false, lang:'', theme:'', tint:'', mono:false, ui:{}};
+const S = {unit:'lb', len:'cm', programs:[], active:'mine', next:0, ses:null, logs:[], foods:[], meals:{}, combos:[], ok:{}, custom:[], rest:120, bell:'ding', loud:false, restEnd:0, bars:{}, aim:{}, steps:{}, notes:{}, rests:{}, timed:{}, targets:{}, home:[], bar:[], me:{}, before:false, lang:'', theme:'', tint:'', mono:false, ui:{}};
 const starters = () => ['mine','ul4','ppl6','fb3'].map(k => ({...make(k), id:k}));   // built in, only saved once edited
 
 /* ---------- exercises ---------- */
@@ -106,9 +106,9 @@ function prCheck(n, w, r, t, now = []) {
   const top = (low ? Math.min : Math.max)(...L.map(s => s.w)), most = L => Math.max(0, ...L.map(s => s.t || s.r));
   if (!hard(top, w)) return low ? {t:'Least help ever', s: wlEn(n,w) + ', was ' + wlEn(n,top)} : {t: k === 'bw' ? 'Most added weight' : 'Heaviest ever', s: t ? wlEn(n,w) + ' × ' + durEn(t) : k === 'bw' ? wlEn(n,w) : wlEn(n,w) + ' beats ' + wlEn(n,top)};
   if (t) { const m = most(L.filter(s => hard(s.w, w))); return t > m ? {t: w ? 'Longest at ' + wlEn(n,w) : 'Longest ever', s: durEn(t) + ', was ' + durEn(m)} : null; }   // longer with this weight, or with more, than ever before
-  const e1 = Math.max(...L.map(s => e1rm(s.w, s.r))), m = most(L.filter(s => conv(s.w) === conv(w)));
+  const e1 = Math.max(...L.map(s => e1rm(s.w, s.r))), m = most(L.filter(s => conv(s.w) === conv(w)));   // m: the most with this weight
   if (k !== 'bw' && !low && w && e1rm(w,r) > e1 + .5) return {t:'Best estimated max', s: estW(e1rm(w,r)) + ', was ' + estW(e1)};
-  return m && r > m ? {t:'Most reps at ' + wlEn(n,w), s: r + ' reps, was ' + m} : null;
+  return m && r > most(L.filter(s => hard(s.w, w))) ? {t:'Most reps at ' + wlEn(n,w), s: r + ' reps, was ' + m} : null;   // nor as many with more weight
 }
 /* ---------- weight suggestions ----------
    Fill the rep range, then add weight once enough sets reached its top. After time off, or when a lift is stuck, the weight is lighter.
@@ -222,7 +222,7 @@ const sesItem = i => { const {w:w0, r, t, ...g} = suggest(i.ex, i.lo, i.hi, i.se
 /* what you did to get ready for an exercise. It stays in the workout when the exercise goes */
 const warmDid = I => (I.warm || []).filter(z => z.done).map(({w, r, t}) => ({ex:I.ex, w, r, ...(t ? {t} : {})}));
 /* the record a set makes, also against the other sets of this workout */
-const prOf = (ex, s) => prCheck(ex, s.w, s.r, s.t, S.ses.items.flatMap(x => x.ex === ex ? x.sets.filter(y => y.done && y !== s) : []));
+const prOf = (ex, s) => S.ses.try ? null : prCheck(ex, s.w, s.r, s.t, S.ses.items.flatMap(x => x.ex === ex ? x.sets.filter(y => y.done && y !== s) : []));
 const restDef = n => tUnit(n) === 60 ? 0 : S.rest, restOf = n => S.rests[n] ?? restDef(n);   // seconds to rest after a set. 0: no countdown
 function doneSet(ii, si) {
   const I = S.ses.items[ii], s = I.sets[si];
@@ -242,6 +242,7 @@ const swapOf = (I, some) => ({...(I.add ? {add:1} : {was:srcOf(I)}), ...(I.two ?
 const setCut = (I, n) => { if (n) I.cut = n; else delete I.cut; };
 function cutRest() { const z = restSet(), left = (S.restEnd - Date.now()) / 1000; if (z?.rt && left > 0) z.rt = Math.max(0, Math.round(z.rt - left)); S.restEnd = 0; }
 function finishSes() {
+  if (S.ses.try) return dropSes();   // practice
   const end = restSet(); if (end) end.rt = 0;   // no set came after it
   const sets = S.ses.items.flatMap(i => i.sets.filter(s => s.done).map(s => ({ex:i.ex, w:s.w, r:s.r, ...(s.t ? {t:s.t} : {}), x:s.x, tw:s.tw, lo:s.lo ?? i.lo, ...(s.up ? {up:1} : {}), rt:s.rt || 0, ...(s.k && (s.tw === s.rw || (EX(i.ex).k === 'assist' ? s.w > s.rw : s.w < s.rw)) ? {k:s.k, rw:s.rw} : {}), pr:s.pr ? s.pr.t : ''})));
   const id = Date.now().toString(36) + uid(), warm = [...(S.ses.warm || []).map(({ex, w, r, t}) => ({ex, w, r, ...(t ? {t} : {})})), ...S.ses.items.flatMap(warmDid)], L = planDiff(S.ses);

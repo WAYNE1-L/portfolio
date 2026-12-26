@@ -116,7 +116,7 @@ Object.assign(A, {
     if (layDoc(q)) { AIS.talk = [{q, auto:0, at:Date.now(), who:'app', st:'', text:tx`Don’t train with this today. See a doctor first.`, stop:1, ch:[], pid:P().id, unit:S.unit, len:S.len, days:[], seen:1}, ...AIS.talk].slice(0, 30); aiSave(); return toTop(); } layAsk(q); },
   layTune(x) { const m = layM(), o = LY = {...m.lay, bad:coMe('limits')}; if (x.k === 'swap') o.skip = [...new Set([...o.skip, ...layPlanOf(m).days.flatMap(d => d.items.map(y => y.ex))])]; else { o.skip = []; if (x.k === 'short') coPut('minutes', String(o.min = LAYM.findLast(n => n < o.min) || 30)); else o.days = clamp(o.days + (x.k === 'more' ? 1 : -1), 2, 6); } layOwn(); },
   layUse() {
-    const m = layM(), hi = S.ui.hi; if (!m || layStop()) return; m.off = []; A.aiDo({n:AIS.talk.indexOf(m)}); const done = layM(); if (done?.st !== 'done') return; if (S.ui.demo) ownLog(); web('layDone'); if (hi && S.ui.hb === 1) S.ui.tip = 1; S.ui.hi = 0; S.ui.page = ''; S.ui.tab = hi ? 'train' : 'plan'; S.ui.lay = 0; LY = null; toTop();
+    const m = layM(), hi = S.ui.hi; if (!m || layStop()) return; m.off = []; A.aiDo({n:AIS.talk.indexOf(m)}); const done = layM(); if (done?.st !== 'done') return; if (S.ui.demo) ownLog(); web('layDone'); if (hi && S.ui.hb === 1) { S.ui.tip = 1; if (!['some','years'].includes(coMe('level'))) S.ui.gd = {}; } S.ui.hi = 0; S.ui.page = ''; S.ui.tab = hi ? 'train' : 'plan'; S.ui.lay = 0; LY = null; toTop();
     if (hi) toast(tx`Your new plan is in use`); else undoable(tx`Your new plan is in use`, () => { const n = AIS.talk.findIndex(x => x.at === done.at); if (n >= 0) { aiBack(AIS.talk[n]); aiSave(); } });
   }
 });

@@ -26,13 +26,13 @@ const restCue = () => { feel('restEnd'); if (!inApp()) navigator.vibrate?.(250);
 let lit = false, lamp = Promise.resolve();
 const stayLit = () => { const on = !inApp() && !!S.ses && (S.restEnd > Date.now() || !!running()) && !document.hidden; if (on === lit) return; lit = on; lamp = lamp.then(l => on ? navigator.wakeLock?.request('screen') : l?.release()).catch(() => null); };
 addEventListener('visibilitychange', () => stayLit());
-addEventListener('click', () => { if (S.restEnd > Date.now() || running() || S.ui.hi > 3) bellOn(); });
+addEventListener('click', () => { if (S.restEnd > Date.now() || running()) bellOn(); });
 const web = k => window.WEB?.[k]?.() || '';   // what only the web version says or does (web/web.js). Nothing in the iPhone app
 
 /* where we are, as [key, depth, position]: decides whether to slide, and which way */
 function place() {
   if (S.ui.hi === 6 || (!S.ui.hi && S.ui.page === 'lay')) { const [k, n] = layAt(); return ['lay:' + k, S.ui.hi ? 0 : 1, (S.ui.hi ? -4 : 0) + n]; }   // each step of it slides in after the one before
-  if (S.ui.hi) { const t = S.ui.hi > 3 ? tuAt() : '', n = {set:0, rest:1, end:2}[t]; return ['hi' + S.ui.hi + (n || ''), 0, t ? n - 8 : S.ui.hi === 2 ? -5 : S.ui.hi - 10]; }
+  if (S.ui.hi) return ['hi' + S.ui.hi, 0, S.ui.hi === 2 ? -5 : S.ui.hi - 10];
   const in0 = barHas(S.ui.page) ? 0 : 1, at0 = k => barAt(k) * 100;   // a page with a place in the bar lies beside the others, not on top of them
   if (S.ui.page === 'lib') return ['page:lib' + LV.g, in0 + (LV.g ? 1 : 0), at0('lib')];
   if (S.ui.page) return ['page:' + S.ui.page, in0, at0(S.ui.page)];

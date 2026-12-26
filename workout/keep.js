@@ -11,7 +11,7 @@ const keepCopy = () => {
 /* S.ui.seek: this phone had nothing saved for the page. If there is a copy, that is a log that got lost, so it goes back. It stays on until the copy was looked at, however often the app is opened */
 /* a workout begun before the lost log was found stays open. The one that was open in the copy is then saved as it was */
 function bringBack(text) {
-  const {ses, restEnd} = S, open = ses && !ses.demo; if (open) S.ses = null; const n = restore(text);
+  const {ses, restEnd} = S, open = ses && !ses.demo && !ses.try; if (open) S.ses = null; const n = restore(text);
   if (open) { if (S.ses && sesCount()[0]) finishSes(); S.ses = ses; S.restEnd = restEnd; } return n > 0;
 }
 function keepStart() {
@@ -28,7 +28,7 @@ Object.assign(A, {
 });
 /* open since another day, with nothing logged for four hours: you forgot to finish it */
 function forgot() {
-  const s = S.ses; if (!s || !sesCount()[0] || running() || sesDay() === today() || Date.now() - (s.t || s.at) < 4 * 36e5) return false;
+  const s = S.ses; if (!s || s.try || !sesCount()[0] || running() || sesDay() === today() || Date.now() - (s.t || s.at) < 4 * 36e5) return false;
   let id; const back = asWas(() => { id = finishSes(); }, ['aim']); undoable('', () => { back(); if (S.ses) S.ses.t = Date.now(); }); undoTo.log = id; S.ui.away = 0; toast(tx`Your last workout is saved`, tx`You hadn’t tapped Finish`, 1); keepCopy(); return true;
 }
 addEventListener('visibilitychange', () => { if (document.hidden) keepCopy(); else if (forgot()) { toTop(); draw(); } });

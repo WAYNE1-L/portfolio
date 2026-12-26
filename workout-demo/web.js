@@ -11,7 +11,7 @@ Object.assign(ZH, {
   'The first time, form check has to be downloaded: about {} MB. After that it works without a connection.':'第一次用要先下载，大约 {} MB。下载好以后没有网络也能用。', 'Your video stays on this phone.':'视频只在这台手机里处理，不上传。', 'Download and choose a video':'下载并选视频'
 });
 
-const WEBV = ['54898563', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
+const WEBV = ['72711261', 25];   // filled in by web/build.mjs: the version, and how many MB the form check is
 
 /* ---------- the first page, before the introduction: where to open it, and where the log is ---------- */
 const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), isPhone = isIOS || /Android/.test(UA), inChat = /MicroMessenger|QQ\/|Weibo|Instagram|FBAN|Line\//.test(UA);
@@ -132,7 +132,7 @@ async function upFind() {
 async function upSeek() {
   if (document.hidden || !navigator.serviceWorker) return; upFind(); if (navigator.onLine === false || Date.now() - upAt < 6e5) return; upAt = Date.now();
   const see = w => w?.addEventListener('statechange', () => { if (w.state === 'installed') upFind(); if (w.state === 'redundant') upAt = 0; });   // cut off halfway: the next chance is a new one
-  try { const r = await navigator.serviceWorker.register('sw.js'); see(r.installing); r.onupdatefound = () => see(r.installing); await r.update(); } catch (e) { upAt = 0; }
+  try { const r = await navigator.serviceWorker.register('sw.js'); see(r.installing); if (r.waiting) upFind(); r.onupdatefound = () => see(r.installing); await r.update(); } catch (e) { upAt = 0; }
 }
 upSeek(); for (const t of ['visibilitychange','online']) addEventListener(t, upSeek); setInterval(upSeek, 18e5);
 

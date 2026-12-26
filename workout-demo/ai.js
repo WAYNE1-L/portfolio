@@ -166,7 +166,7 @@ function aiOne(c, q, at0) {
   }
   if (kind === 'home') {
     const L = val.split(/[|｜]/).map(s => s.trim()).filter(Boolean).map(s => homeEx(s) ? s.replace(homeEx(s), aiEx(homeEx(s))) : s), was = homeL(q.get('set/home')), now = [...new Set(L)].filter(homeOk); if (!now.length || now.length !== new Set(L).size || aiJ(now) === aiJ(was)) return null;   // one it doesn't have: say no to all of it, rather than leave something out unseen
-    put('set/home', aiJ(now) === aiJ(home0()) ? [] : now); return row(tx`Start screen`, '', '', '', {home:[...now.map(id => [homeN(id), was.includes(id) ? '' : 'new']), ...was.filter(id => !now.includes(id)).map(id => [homeN(id), 'gone'])]});
+    put('set/home', aiJ(now) === aiJ(HOME0) ? [] : now); return row(tx`Start screen`, '', '', '', {home:[...now.map(id => [homeN(id), was.includes(id) ? '' : 'new']), ...was.filter(id => !now.includes(id)).map(id => [homeN(id), 'gone'])]});
   }
   if (['body','fixset','lognote'].includes(kind)) {
     const d = aiDate(c.date, q); if (!d) return null;
@@ -377,7 +377,7 @@ Object.assign(A, {
   aiClear() { AIS.talk = []; aiSave(); }, aiLeave() { const mine = aiOwn(AIS.talk[0]?.who); if (!mine && AIS.talk[0]?.who !== 'hand') A.aiStop(); AIS = {...AI0, free:AIS.free, job:mine || AIS.talk[0]?.who === 'hand' ? AIS.job : null, url:AIS.url, own:AIS.own, hand:AIS.hand, auto:ownIds().length ? AIS.auto : true, talk:AIS.talk}; aiFix(); aiSave(); toast(tx`Disconnected`); toTop(); }
 });
 C.aiWho = v => { const [who, m] = v.split(' '); AIS.who = who; if (m) AIS.own.router.model = m; aiSave(); }; C.aiAuto = (v, x, el) => { AIS.auto = el.checked; aiSave(); };
-addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.id === 'fdq' && aiOn() && FQ.trim() && !foodHits().length) { A.aiEat(); draw(); }
+addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && !e.defaultPrevented && e.target.id === 'fdq' && aiOn() && FQ.trim() && !foodHits().length) { A.aiEat(); draw(); }
   if (e.key === 'Enter' && !e.isComposing && ['i-aiask','i-aicode'].includes(e.target.id)) { A[e.target.id === 'i-aiask' ? 'aiSend' : 'aiJoin'](); draw(); } });
 /* pick up a question that was still open. In the simulator, run.sh hands over a code, so there is nothing to type */
 function aiStart() {
